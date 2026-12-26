@@ -256,7 +256,7 @@ android-companion/        Kotlin SMS forwarder (Android 8+)
 
 **Do not open a public issue.**  
 Use GitHub's private [security advisory form](../../security/advisories/new).  
-See [`SECURITY.md`](SECURITY.md) and [`.github/SECURITY.md`](.github/SECURITY.md) for the full policy.
+See [`docs/SECURITY.md`](docs/SECURITY.md) and [`.github/SECURITY.md`](.github/SECURITY.md) for the full policy.
 
 ---
 
@@ -286,13 +286,13 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 
 | Document | Contents |
 |---|---|
-| [`SECURITY.md`](SECURITY.md) | Vulnerability disclosure policy |
-| [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md) | Full code security audit |
-| [`THREAT_MODEL.md`](THREAT_MODEL.md) | STRIDE threat model |
-| [`SECURE_DEPLOYMENT.md`](SECURE_DEPLOYMENT.md) | Production deployment checklist |
-| [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) | Incident response runbook |
-| [`DEPENDENCIES.md`](DEPENDENCIES.md) | Dependency SBOM and audit history |
-| [`PRODUCTION_READINESS_REPORT.md`](PRODUCTION_READINESS_REPORT.md) | Pre-launch readiness checklist |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Vulnerability disclosure policy |
+| [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) | Full code security audit |
+| [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | STRIDE threat model |
+| [`docs/SECURE_DEPLOYMENT.md`](docs/SECURE_DEPLOYMENT.md) | Production deployment checklist |
+| [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md) | Incident response runbook |
+| [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | Dependency SBOM and audit history |
+| [`docs/PRODUCTION_READINESS_REPORT.md`](docs/PRODUCTION_READINESS_REPORT.md) | Pre-launch readiness checklist |
 
 ---
 

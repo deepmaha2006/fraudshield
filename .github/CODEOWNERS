@@ -8,8 +8,5 @@ fraudshield-backend/engine/ @deepmaha2006
 fraudshield-backend/routes/account.js @deepmaha2006
 
 # Security and deployment docs
-SECURITY*.md @deepmaha2006
-THREAT_MODEL.md @deepmaha2006
-SECURE_DEPLOYMENT.md @deepmaha2006
-INCIDENT_RESPONSE.md @deepmaha2006
+docs/ @deepmaha2006
 .github/workflows/ @deepmaha2006
