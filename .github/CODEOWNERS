@@ -1,0 +1,15 @@
+# Default owner for everything
+* @deepmaha2006
+
+# Detection engine — security-sensitive, requires careful review
+fraudshield-backend/engine/ @deepmaha2006
+
+# Auth routes — security-sensitive
+fraudshield-backend/routes/account.js @deepmaha2006
+
+# Security and deployment docs
+SECURITY*.md @deepmaha2006
+THREAT_MODEL.md @deepmaha2006
+SECURE_DEPLOYMENT.md @deepmaha2006
+INCIDENT_RESPONSE.md @deepmaha2006
+.github/workflows/ @deepmaha2006
