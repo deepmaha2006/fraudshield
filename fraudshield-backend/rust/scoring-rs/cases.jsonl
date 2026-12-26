@@ -1,0 +1,32 @@
+{"fn":"scoreSignals","args":[["a",1]],"ok":0,"post":true}
+{"fn":"scoreSignals","args":[0],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"a":{"b":"c"}}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[[]],"ok":0,"post":true}
+{"fn":"scoreSignals","args":[true],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":["x"],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[null],"error":"Cannot read properties of null (reading 'filter')","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"a":"b"}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"extra":{"keep":"v1"}}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"extra":{"keep":"v1"},"value":null}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"extra":{"keep":"v1"},"value":false}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[{"extra":{"keep":"v1"},"value":0}],"error":"signals.filter is not a function","error_type":"TypeError","post":true}
+{"fn":"scoreSignals","args":[[3,1,2]],"ok":0,"post":true}
+{"fn":"verdictFor","args":[[]],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[["a",1]],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"a":"b"}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[null],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[true],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[0],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"a":{"b":"c"}}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":["x"],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"extra":{"keep":"v1"}}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"extra":{"keep":"v1"},"value":null}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"extra":{"keep":"v1"},"value":false}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[{"extra":{"keep":"v1"},"value":0}],"ok":"legit","post":true}
+{"fn":"verdictFor","args":[[3,1,2]],"ok":"legit","post":true}

@@ -179,4 +179,23 @@ function analyseLexical(url) {
     return { facts, signals };
 }
 
-module.exports = { analyseLexical, normaliseUrl, shannonEntropy };
+// --- Rust port with automatic JS fallback (set ENGINE=js to force JS) ---
+let _rustLexicalFn = null;
+if (process.env.ENGINE !== 'js') {
+    try {
+        _rustLexicalFn = require('../rust/lexical-rs/index.cjs').lexicalFromString;
+    } catch {
+        process.stderr.write('[FraudShield] WARNING: Rust lexical engine unavailable, using JS fallback\n');
+    }
+}
+
+/** N-API boundary / Rust-fast path: takes a URL string, returns { facts, signals }. */
+function lexicalFromString(urlString) {
+    if (_rustLexicalFn) return _rustLexicalFn(String(urlString));
+    return analyseLexical(normaliseUrl(String(urlString)));
+}
+
+module.exports = {
+    analyseLexical: url => _rustLexicalFn ? _rustLexicalFn(url.href) : analyseLexical(url),
+    normaliseUrl, shannonEntropy, lexicalFromString,
+};

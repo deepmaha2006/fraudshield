@@ -12,6 +12,16 @@ const { lookupRdap, analyseRdap } = require('./rdap');
 const VERDICT_MALICIOUS = 65;
 const VERDICT_SUSPICIOUS = 30;
 
+// --- Rust scoring port with automatic JS fallback (set ENGINE=js to force JS) ---
+let _rustScoring = null;
+if (process.env.ENGINE !== 'js') {
+    try {
+        _rustScoring = require('../rust/scoring-rs/index.cjs');
+    } catch {
+        process.stderr.write('[FraudShield] WARNING: Rust scoring engine unavailable, using JS fallback\n');
+    }
+}
+
 // ------------------------------------------------------------- scoring model
 // Risk signals are combined as independent probabilities (noisy-OR), so many
 // weak indicators add up while no single weak one dominates. Trust signals
@@ -19,6 +29,7 @@ const VERDICT_SUSPICIOUS = 30;
 // critical indicators: an old domain hosting a credential-stealing form is
 // still malicious.
 function scoreSignals(signals) {
+    if (_rustScoring) return _rustScoring.scoreSignals(signals);
     const risk = signals.filter(s => s.weight > 0);
     const trust = signals.filter(s => s.weight < 0);
     const noisyOr = list => 1 - list.reduce((acc, s) => acc * (1 - s.weight), 1);
@@ -28,7 +39,7 @@ function scoreSignals(signals) {
     return Math.round(Math.max(raw * trustFactor, criticalFloor) * 100);
 }
 
-const verdictFor = risk => risk >= VERDICT_MALICIOUS ? 'malicious' : risk >= VERDICT_SUSPICIOUS ? 'suspicious' : 'legit';
+const verdictFor = risk => _rustScoring ? _rustScoring.verdictFor(risk) : (risk >= VERDICT_MALICIOUS ? 'malicious' : risk >= VERDICT_SUSPICIOUS ? 'suspicious' : 'legit');
 
 const sortSignals = signals => [...signals].sort((a, b) => b.weight - a.weight);
 

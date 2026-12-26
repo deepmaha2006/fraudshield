@@ -1,0 +1,62 @@
+name: Build Rust native addons (Linux x64)
+
+on:
+  push:
+    branches: [rust-engine, main]
+    paths:
+      - 'fraudshield-backend/rust/**'
+      - 'fraudshield-backend/engine/**'
+      - '.github/workflows/rust-build.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x64:
+    name: Build .node binaries for linux-x64
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fraudshield-backend
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry + build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            fraudshield-backend/rust/lexical-rs
+            fraudshield-backend/rust/content-rs
+            fraudshield-backend/rust/scoring-rs
+
+      - name: Build lexical-rs
+        run: |
+          cargo build --release --manifest-path rust/lexical-rs/Cargo.toml
+          cp rust/lexical-rs/target/release/liblexical_rs.so rust/lexical-rs/lexical_rs.node
+
+      - name: Build content-rs
+        run: |
+          cargo build --release --manifest-path rust/content-rs/Cargo.toml
+          cp rust/content-rs/target/release/libcontent_rs.so rust/content-rs/content_rs.node
+
+      - name: Build scoring-rs
+        run: |
+          cargo build --release --manifest-path rust/scoring-rs/Cargo.toml
+          cp rust/scoring-rs/target/release/libscoring_rs.so rust/scoring-rs/scoring_rs.node
+
+      - name: Commit Linux binaries
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add rust/lexical-rs/lexical_rs.node \
+                  rust/content-rs/content_rs.node \
+                  rust/scoring-rs/scoring_rs.node
+          git diff --cached --quiet || \
+            git commit -m "build(rust): Linux x64 .node binaries [skip ci]"
+          git push

@@ -1,0 +1,96 @@
+{
+  "unit": "engine/index.js",
+  "files": 6,
+  "fingerprint": "25422c3e31b0a333",
+  "file_sha256": {
+    "engine/content.js": "21bb2c83b6e34a71eba2135e02e977eae9553f0c85fc0d76505398ce698eb26d",
+    "engine/index.js": "a046ad6f27889865a769e947b39f9980b9545fac083388865f087452c6bcdb45",
+    "engine/lexical.js": "e3c9818f55b6121456a147300c3c6a083ad576e89e9de0885bfecf4e5b4e9588",
+    "engine/netguard.js": "ba6504ad513be40687995d371c9bca2762e5ae8d7a9bcc8f4dbf2b40b447e251",
+    "engine/probe.js": "9c4189bc8a50d67475f415aa81470a0813b23cf39a6c8077d9640af25bbe35d5",
+    "engine/rdap.js": "f961dcaf534d65b847be60ff6751e7a8389972b0104419f5fbc012543b6885b5"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 32,
+  "cases_hash": "41dc2fa31f9b650b",
+  "coverage": {
+    "lines": 1108,
+    "reached": 136,
+    "files": [
+      {
+        "file": "engine/content.js",
+        "lines": 170,
+        "reached": 15,
+        "missed": "8, 12-14, 19-25, 31-44, 46-51, 53-55, 57-64, 66-69, 71-72, 74-92, 94-103, 105-118, 120-125, 127-139, 141-151, 153-166, 168-180, 183-189"
+      },
+      {
+        "file": "engine/index.js",
+        "lines": 394,
+        "reached": 53,
+        "missed": "35-46, 55-63, 65-75, 79-99, 101-123, 125-143, 146-152, 154-157, 159-189, 191-197, 199-207, 209-214, 216-228, 230-234, 236-240, 242-257, 259-268, 275-286, 288-299, 309-313, 315-321, 323-328, 330-337, 339-342, 344-353, 359-366, 368-374, 376-387, 389-398, 400-402, 404-414, 416-419, 421-434"
+      },
+      {
+        "file": "engine/lexical.js",
+        "lines": 161,
+        "reached": 10,
+        "missed": "8-16, 19-30, 33-43, 46-56, 58-65, 67-80, 82-83, 85-90, 92-95, 97-106, 108-111, 113-118, 120-124, 126-130, 132-136, 138-143, 145-147, 149-151, 153-157, 159-161, 163-167, 169-173, 175-177, 179-180, 183-186"
+      },
+      {
+        "file": "engine/netguard.js",
+        "lines": 63,
+        "reached": 22,
+        "missed": "23-40, 43-47, 51-61, 64-70"
+      },
+      {
+        "file": "engine/probe.js",
+        "lines": 222,
+        "reached": 27,
+        "missed": "17-23, 31-43, 45-61, 63-71, 73-75, 77-88, 91-127, 133-143, 148-154, 156-161, 163-212, 214-236"
+      },
+      {
+        "file": "engine/rdap.js",
+        "lines": 98,
+        "reached": 9,
+        "missed": "11-29, 31-33, 35-36, 38-52, 54-56, 58-72, 74-77, 79-84, 86-94, 96-101, 103-109"
+      }
+    ]
+  },
+  "generated": 32,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "ran": [
+    "engine/content.js",
+    "engine/index.js",
+    "engine/lexical.js",
+    "engine/netguard.js",
+    "engine/probe.js",
+    "engine/rdap.js"
+  ],
+  "runtime": {
+    "program": "node",
+    "version": "v26.13.1",
+    "v8": "14.6.202.34-node.40",
+    "icu": "78.3",
+    "unicode": "17.0",
+    "tz": "2026e",
+    "cldr": "48.0",
+    "intl_locale": "en-US"
+  }
+}
