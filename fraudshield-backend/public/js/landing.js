@@ -66,7 +66,7 @@
         const inp = m.querySelector('input');
         if (inp) inp.focus();
     };
-    document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
+    document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { if (!b.hasAttribute('data-open')) return; e.preventDefault(); open(b.dataset.open); }));
     document.querySelectorAll('[data-switch]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(a.dataset.switch); }));
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { const m = b.closest('.fs-dialog'); if (m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); } }));
     Object.values(modals).forEach(m => m.addEventListener('click', e => { if (e.target === m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); } }));

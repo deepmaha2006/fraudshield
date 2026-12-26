@@ -155,7 +155,7 @@ const NEW_NAME    = /^[A-Za-z0-9_-]{22}\.(png|jpg|webp|gif)$/;
 test('avatar name migration: renames legacy u<id>-* rows and updates user references, --dry-run writes nothing', async () => {
     // Seed a legacy avatar row directly, bypassing the upload handler.
     const email = uniqueEmail('avmigrate');
-    const reg = await new Client(srv.base).signup(email);
+    await new Client(srv.base).signup(email);
     const { id: userId } = await db.get('SELECT id FROM users WHERE email = ?', [email]);
 
     const legacyName = `u${userId}-abc123xyz.png`;

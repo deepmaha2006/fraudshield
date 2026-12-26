@@ -9,21 +9,39 @@
 <link rel="stylesheet" href="/css/fs-tokens.css">
 <link rel="stylesheet" href="/css/fs-base.css">
 <style>
-body.fs { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; padding: 40px 24px; }
+html { background: var(--ink); }
+body.fs { background: var(--ink); color: var(--paper); min-height: 100svh; display: grid; grid-template-rows: 1fr auto; overflow: hidden; }
+#nf-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#nf-characters { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+#nf-characters img { position: absolute; width: 72px; height: 72px; }
+#nf-message { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; padding: 48px 24px; opacity: 0; transition: opacity 0.6s; }
+#nf-message.visible { opacity: 1; }
+body.nf-static #nf-message { opacity: 1; }
+#nf-code { font: 600 var(--m1)/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+#nf-title { font: 700 var(--h2)/1.1 var(--f-head); }
+#nf-text { max-width: 42ch; color: var(--paper); opacity: .7; }
+#nf-detail { font: 500 var(--m2)/1.4 var(--f-mono); opacity: .5; }
+.nf-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+footer { position: relative; z-index: 2; text-align: center; padding: 16px; opacity: .4; font-size: var(--m2); }
 </style>
 </head>
-<body class="fs site">
-<div>
-  <p class="meta" style="margin-bottom:16px">Error 404</p>
-  <h1 class="head h2" id="nf-title">Page not found</h1>
-  <p id="nf-text" style="max-width:36ch;margin:16px auto 32px;color:var(--note)">The page you requested does not exist or has moved.</p>
-  <p id="nf-code" style="font:500 var(--m2)/1 var(--f-mono);color:var(--note);margin-bottom:24px"></p>
-  <div id="nf-detail" hidden style="font-size:var(--b2);color:var(--note);margin-bottom:20px"></div>
-  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="nf-actions">
-    <button class="pill" id="nf-back" type="button" onclick="history.back()">Go back</button>
-    <a class="pill pill-fill" href="/">Go home</a>
+<body class="fs site" data-variant="notfound">
+<canvas id="nf-canvas" aria-hidden="true"></canvas>
+<div id="nf-characters" aria-hidden="true"></div>
+
+<div id="nf-message">
+  <p id="nf-code"></p>
+  <h1 id="nf-title" class="head"></h1>
+  <p id="nf-text"></p>
+  <p id="nf-detail" hidden style="font-size:var(--b2)"></p>
+  <div class="nf-actions">
+    <button class="pill" id="nf-back" type="button">Go back</button>
+    <button class="pill pill-fill" id="nf-home" type="button">Go home</button>
+    <button class="pill" id="nf-retry" type="button" hidden>Try again</button>
   </div>
 </div>
+
+<footer>FraudShield</footer>
 <script src="/js/not-found.js"></script>
 </body>
 </html>

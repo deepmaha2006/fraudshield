@@ -11,14 +11,31 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="css/fs-tokens.css">
 <link rel="stylesheet" href="css/fs-base.css">
+<link rel="stylesheet" href="css/fs-console.css">
 <style>
-.det-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
-.det-filter-btn { padding: 7px 16px; border: 1px solid var(--line-bold); background: none; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; cursor: pointer; color: var(--ink-72); transition: color .2s, border-color .2s; }
-.det-filter-btn[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
-.det-count { margin-left: auto; font: 500 var(--m1)/1 var(--f-mono); color: var(--note); }
-.det-row { grid-template-columns: 100px 1fr 90px 90px 44px; }
-.det-col-head { display: grid; grid-template-columns: 100px 1fr 90px 90px 44px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.det-col-head span { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); }
+.det-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.det-search { flex: 1; min-width: 160px; border: 0; border-bottom: 1px solid var(--line-bold); padding: 7px 0; font: 500 var(--b2)/1 var(--f-body); background: none; color: var(--ink); outline: 0; }
+.det-search:focus { border-bottom-color: var(--ink); }
+.det-select { border: 1px solid var(--line-bold); background: none; padding: 6px 10px; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--ink-72); cursor: pointer; }
+.det-count { margin-left: auto; font: 500 var(--m1)/1 var(--f-mono); color: var(--note); white-space: nowrap; }
+.det-table { font-size: var(--b2); }
+.det-col-head th { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.det-table td { padding: 12px 8px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.det-table tr.clickable { cursor: pointer; transition: background .15s; }
+.det-table tr.clickable:hover, .det-table tr.clickable:focus-within { background: var(--mist); }
+.det-table .cell-main .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
+.det-table .cell-main .s { font-size: var(--m2); color: var(--note); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
+.det-table .dim { color: var(--note); }
+.det-table .nowrap { white-space: nowrap; }
+.det-table .col-id { width: 60px; }
+.det-table .col-time { width: 110px; }
+.det-table .col-src { width: 90px; }
+.det-table .col-verdict { width: 110px; }
+.det-table .col-risk { width: 80px; }
+.det-table .col-status { width: 110px; }
+.det-table .flash { animation: row-flash .8s var(--e-soft,ease); }
+@keyframes row-flash { from { background: var(--mist); } to { background: transparent; } }
+.det-table .empty td { text-align: center; padding: 48px 24px; color: var(--note); }
 .pager { display: flex; gap: 8px; align-items: center; margin-top: 24px; }
 .pager-info { margin-left: auto; font: 500 var(--m2)/1 var(--f-mono); color: var(--note); }
 </style>
@@ -45,26 +62,50 @@
     <button class="pill" id="export-btn"><span data-label>Export CSV</span></button>
   </div>
 
-  <!-- filters -->
-  <div class="det-toolbar" id="filters" aria-label="Verdict filters">
-    <button class="det-filter-btn" aria-pressed="true" data-filter="all">All</button>
-    <button class="det-filter-btn" aria-pressed="false" data-filter="malicious">Malicious</button>
-    <button class="det-filter-btn" aria-pressed="false" data-filter="suspicious">Suspicious</button>
-    <button class="det-filter-btn" aria-pressed="false" data-filter="legit">Legit</button>
+  <!-- filters: must be a <form> so detections.js can use form.elements + FormData -->
+  <form class="det-toolbar" id="filters" aria-label="Filters">
+    <label class="visually-hidden" for="det-q">Search</label>
+    <input class="det-search" id="det-q" name="q" type="search" placeholder="Search…" autocomplete="off">
+    <label class="visually-hidden" for="det-verdict">Verdict</label>
+    <select class="det-select" id="det-verdict" name="verdict">
+      <option value="">All verdicts</option>
+      <option value="malicious">Malicious</option>
+      <option value="suspicious">Suspicious</option>
+      <option value="legit">Legit</option>
+    </select>
+    <label class="visually-hidden" for="det-source">Source</label>
+    <select class="det-select" id="det-source" name="source">
+      <option value="">All sources</option>
+      <option value="gmail">Gmail</option>
+      <option value="sms">SMS</option>
+      <option value="api">API</option>
+      <option value="manual">Manual</option>
+    </select>
+    <label class="visually-hidden" for="det-status">Status</label>
+    <select class="det-select" id="det-status" name="status">
+      <option value="">All statuses</option>
+      <option value="open">Open</option>
+      <option value="closed">Closed</option>
+      <option value="fp">False positive</option>
+    </select>
     <span class="det-count"><span id="count">—</span> results</span>
-  </div>
+  </form>
 
-  <!-- table header -->
-  <div class="det-col-head">
-    <span>When</span>
-    <span>Target / Sender</span>
-    <span>Verdict</span>
-    <span>Risk</span>
-    <span></span>
-  </div>
-
-  <!-- rows -->
-  <div id="rows" role="list" aria-label="Detections"></div>
+  <!-- table: 7 columns as expected by detections.js -->
+  <table class="det-table" style="width:100%;border-collapse:collapse">
+    <thead>
+      <tr class="det-col-head">
+        <th scope="col" class="col-id">ID</th>
+        <th scope="col" class="col-time">When</th>
+        <th scope="col" class="col-src">Source</th>
+        <th scope="col" class="col-msg">Target / Sender</th>
+        <th scope="col" class="col-verdict">Verdict</th>
+        <th scope="col" class="col-risk">Risk</th>
+        <th scope="col" class="col-status">Status</th>
+      </tr>
+    </thead>
+    <tbody id="rows" aria-label="Detections" aria-live="polite"></tbody>
+  </table>
 
   <!-- pagination -->
   <div class="pager">
@@ -76,6 +117,8 @@
 
 <div id="drawer-root"></div>
 <script src="js/core.js"></script>
+<script src="js/report.js"></script>
+<script src="js/drawer.js"></script>
 <script src="js/detections.js"></script>
 </body>
 </html>

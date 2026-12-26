@@ -1,9 +1,18 @@
 // js/fs-motion.js : needs gsap, ScrollTrigger and Lenis loaded before it.
 window.FSMotion = (() => {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // motion is on unless the visitor turns it off in the header (see fs-motion-pref.js)
+  const root = document.documentElement.classList;
+  const calm = root.contains('motion-on') ? false : root.contains('motion-off') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const desk = () => innerWidth > 767;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   gsap.registerPlugin(ScrollTrigger);
+
+  // Plays an animation the first time an element is really on screen. Uses the browser's own
+  // visibility check, so a late layout change can never leave text hidden.
+  const onView = (el, anim, margin = '0px 0px -12% 0px') => {
+    anim.pause(); new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { ob.disconnect(); anim.play(); } }, { rootMargin: margin }).observe(el);
+    return anim;
+  };
 
   let lenis = null;
   function smooth() {
@@ -49,31 +58,27 @@ window.FSMotion = (() => {
     document.fonts.ready.then(() => {
       const html = el.innerHTML, rows = lines(el);
       el.replaceChildren(...rows);
-      gsap.to(rows, {
-        '--p': 100, duration: 1.2, ease: 'power1.inOut', stagger: .1, delay,
-        scrollTrigger: { trigger, start: 'top 85%', once: true },
-        onComplete: () => { el.innerHTML = html; }
-      });
+      onView(trigger, gsap.to(rows, { '--p': 100, duration: 1.2, ease: 'power1.inOut', stagger: .1, delay, onComplete: () => { el.innerHTML = html; } }));
     });
   }
 
-  const rise = (el, delay = 0) => calm || gsap.from(el, { y: 32, opacity: 0, duration: 1, ease: 'power3', delay, clearProps: 'all', scrollTrigger: { trigger: el, start: 'top bottom', once: true } });
-  const rule = el => calm || gsap.from(el, { scaleX: 0, transformOrigin: 'left', duration: 1.2, ease: 'power1.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+  const rise = (el, delay = 0) => calm || onView(el, gsap.from(el, { y: 32, opacity: 0, duration: 1, ease: 'power3', delay, clearProps: 'transform,opacity' }), '0px');
+  const rule = el => calm || onView(el.parentElement, gsap.from(el, { scaleX: 0, transformOrigin: 'left', duration: 1.2, ease: 'power1.out', delay: .15 }));
 
   function open(el) {
     if (calm) return;
     const inner = el.firstElementChild;
-    gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 85%', once: true } })
+    onView(el, gsap.timeline()
       .fromTo(el, { clipPath: 'inset(20%)' }, { clipPath: 'inset(0%)', duration: 2, ease: 'expo.out' })
-      .fromTo(inner, { scale: 1.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 2, ease: 'expo.out' }, 0);
+      .fromTo(inner, { scale: 1.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 2, ease: 'expo.out' }, 0));
   }
 
   function count(el) {
     const to = +el.dataset.count, dp = (el.dataset.count.split('.')[1] || '').length;
     if (calm) return;
     const o = { v: 0 };
-    gsap.to(o, { v: to, duration: 1, ease: 'power1.out', scrollTrigger: { trigger: el, start: 'top 85%', once: true },
-      onUpdate: () => { el.textContent = o.v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }); } });
+    onView(el, gsap.to(o, { v: to, duration: 1, ease: 'power1.out',
+      onUpdate: () => { el.textContent = o.v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }); } }));
   }
 
   function shuffle(btn) {
@@ -101,11 +106,12 @@ window.FSMotion = (() => {
     let last = scrollY;
     const run = () => {
       const y = scrollY, h = el.offsetHeight;
-      el.classList.toggle('stuck', y > 40);
-      if (Math.abs(y - last) > 4) { el.classList.toggle('away', y > h * 3 && y > last); last = y; }
+      el.classList.toggle('stuck', y > 40); el.classList.toggle('packed', y > innerHeight * .25);
+      if (Math.abs(y - last) > 4) { el.classList.toggle('away', y > h * 3 && y > last && !el.classList.contains('open')); last = y; }
       const at = dark.filter(s => s.getBoundingClientRect().top <= 60).at(-1);
       el.classList.toggle('dark', at?.dataset.top === 'dark');
     };
+    new MutationObserver(run).observe(document.body, { subtree: true, attributeFilter: ['data-top'] });
     addEventListener('scroll', run, { passive: true }); run();
   }
 
@@ -127,6 +133,7 @@ window.FSMotion = (() => {
     addEventListener('pointermove', e => { x(e.clientX); y(e.clientY); }, { passive: true });
     const bar = el.querySelector('.bar');
     ScrollTrigger.create({ start: 0, end: 'max', onUpdate: s => bar.setAttribute('stroke-dasharray', `${s.progress * 100} 100`) });
+    const dot = document.createElement('i'); el.append(dot);
     document.addEventListener('pointerover', e => gsap.to(el, { opacity: e.target.closest('a,button,input,textarea,select,summary') ? 0 : 1, duration: .3 }));
   }
 

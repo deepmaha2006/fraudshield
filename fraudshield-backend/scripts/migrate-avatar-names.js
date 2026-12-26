@@ -18,7 +18,7 @@ const crypto = require('crypto');
 // env must be set before requiring db / config
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-const { run, get, all, tx, migrate, close } = require('../db');
+const { run, all, tx, migrate, close } = require('../db');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 

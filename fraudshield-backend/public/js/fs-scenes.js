@@ -58,7 +58,7 @@ window.FSScenes = (() => {
     });
   }
 
-  function wordmark(canvas, text) {
+  function wordmark(canvas, text, { calm: still = calm } = {}) {
     let g, dots = [], id = 0; const m = { x: -999, y: -999 };
     const build = () => {
       g = fit(canvas); const { x, w, h } = g, step = 5;
@@ -82,9 +82,26 @@ window.FSScenes = (() => {
       paint(); id = live ? requestAnimationFrame(tick) : 0;
     };
     document.fonts.load('700 100px Oxanium').then(build); addEventListener('resize', build);
-    if (calm) return;
+    if (still) return;
+    // the word gathers itself out of scattered dots the first time it is seen
+    new IntersectionObserver(([e], ob) => { if (!e.isIntersecting || !g) return; ob.disconnect(); dots.forEach(p => { p.x = p.ox + (Math.random() - .5) * 260; p.y = p.oy + (Math.random() - .5) * g.h * 1.4; }); if (!id) id = requestAnimationFrame(tick); }, { threshold: .35 }).observe(canvas);
     canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(); m.x = e.clientX - r.left; m.y = e.clientY - r.top; if (!id) id = requestAnimationFrame(tick); });
     canvas.addEventListener('pointerleave', () => { m.x = m.y = -999; });
+  }
+
+  // small picture in the intro: traffic moving along curved lanes, a few of them flagged
+  function lanes(canvas, still) {
+    if (!canvas) return; const P = [], N = 9; let on = false;
+    for (let i = 0; i < 46; i++) P.push({ l: i % N, u: Math.random(), s: .05 + Math.random() * .09, c: i % 11 === 3 ? '#ff5a1c' : i % 3 ? '#8f9cff' : '#ffffff' });
+    const at = (l, u, w, h) => { const k = (l - N / 2) / N; return [w * (.5 + k * 1.15 + Math.sin(u * 5.2 + l * .16) * .17), h * (1.12 - u * 1.24)]; };
+    let last = 0; const draw = ms => {
+      const g = canvas.width === Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2)) ? { x: canvas.getContext('2d'), w: canvas.clientWidth, h: canvas.clientHeight } : fit(canvas), { x, w, h } = g, dt = Math.min(.05, (ms - last) / 1000); last = ms;
+      x.fillStyle = '#05060f'; x.fillRect(0, 0, w, h); x.lineCap = 'round';
+      for (let l = 0; l < N; l++) { x.beginPath(); for (let i = 0; i <= 40; i++) { const [a, b] = at(l, i / 40, w, h); if (i) x.lineTo(a, b); else x.moveTo(a, b); } x.strokeStyle = l % 3 ? '#141a52' : '#1f2a8c'; x.lineWidth = w * .042; x.stroke(); }
+      P.forEach(p => { p.u = (p.u + p.s * dt * (p.l % 2 ? 1 : -1) + 1) % 1; for (let i = 0; i < 9; i++) { const [a, b] = at(p.l, p.u - i * .011 * (p.l % 2 ? 1 : -1), w, h); x.globalAlpha = 1 - i / 9; x.fillStyle = p.c; x.beginPath(); x.arc(a, b, w * .008, 0, TAU); x.fill(); } x.globalAlpha = 1; });
+      if (on && !still) requestAnimationFrame(draw);
+    };
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) requestAnimationFrame(draw); }).observe(canvas);
   }
 
   function dotIcon(rows, size = 64) {
@@ -103,5 +120,5 @@ window.FSScenes = (() => {
     phone:  ['...ooooo...','...o...o...','...o...o...','...o...o...','...o...o...','...o...o...','...o...o...','...ooooo...','...o.o.o...','...ooooo...','...........'],
     shield: ['...........','.....o.....','..ooooooo..','.oo.....oo.','.o.....o.o.','.o....o..o.','.o.o.o...o.','..o.o...o..','...o...o...','....ooo....','...........']
   };
-  return { sphere, wordmark, dotIcon, ICONS };
+  return { sphere, wordmark, lanes, dotIcon, ICONS };
 })();

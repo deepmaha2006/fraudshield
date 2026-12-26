@@ -11,6 +11,46 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="css/fs-tokens.css">
 <link rel="stylesheet" href="css/fs-base.css">
+<link rel="stylesheet" href="css/fs-console.css">
+<style>
+.pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+@media (max-width:767px) { .pf-grid { grid-template-columns: 1fr; } }
+.pf-card { border: 1px solid var(--line); padding: clamp(24px,3vw,36px); }
+.pf-card-danger { border-color: var(--malicious-bg); }
+.pf-card h2 { margin-bottom: 24px; }
+.pf-avatar-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.pf-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--mist); display: flex; align-items: center; justify-content: center; font: 700 20px/1 var(--f-head); overflow: hidden; flex-shrink: 0; }
+.pf-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pf-avatar-actions { display: flex; flex-direction: column; gap: 8px; }
+.pf-email-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--b2); }
+.pf-member { font-size: var(--m2); color: var(--note); font-family: var(--f-mono); margin-top: 6px; }
+.pf-verify-status { margin-bottom: 12px; }
+.pf-sessions-table { width: 100%; border-collapse: collapse; font-size: var(--b2); }
+.pf-sessions-table td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pf-sessions-table td:last-child { text-align: right; white-space: nowrap; }
+.hint { color: var(--note); font-size: var(--m2); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width:480px) { .form-row { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); }
+.input, .select { border: 0; border-bottom: 1px solid var(--line-bold); padding: 8px 0; font: 400 var(--b2)/1.3 var(--f-body); background: none; color: var(--ink); outline: 0; width: 100%; }
+.input:focus, .select:focus { border-bottom-color: var(--ink); }
+.select { cursor: pointer; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border: 1px solid var(--line-bold); background: none; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; cursor: pointer; color: var(--ink); transition: border-color .2s, color .2s; white-space: nowrap; }
+.btn:hover { border-color: var(--ink); }
+.btn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn-primary:hover { opacity: .85; }
+.btn-ghost { border-color: transparent; }
+.btn-sm { padding: 5px 12px; font-size: var(--m2); }
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; border-radius: 2px; }
+.badge.legit { background: var(--legit-bg); color: var(--legit); }
+.badge.suspicious { background: var(--suspicious-bg); color: var(--suspicious); }
+.badge.malicious { background: var(--malicious-bg); color: var(--malicious); }
+.badge.info { background: var(--mist); color: var(--note); }
+.badge.neutral { background: var(--mist); color: var(--note); }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.muted { color: var(--note); font-size: var(--b2); }
+</style>
 </head>
 <body class="fs console">
 <nav class="console-bar">
@@ -31,68 +71,108 @@
 <main class="console-main" data-page="settings">
   <h1 class="head h4" style="margin-bottom:36px">Settings</h1>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+  <div class="pf-grid">
     <!-- profile -->
-    <section style="border:1px solid var(--line);padding:clamp(24px,3vw,40px)" aria-labelledby="profile-heading">
-      <h2 id="profile-heading" class="head h6" style="margin-bottom:24px">Profile</h2>
-      <form id="profile-form" style="display:flex;flex-direction:column;gap:20px">
+    <section class="pf-card" aria-labelledby="profile-heading">
+      <h2 id="profile-heading" class="head h6">Profile</h2>
+
+      <!-- avatar -->
+      <div class="pf-avatar-row">
+        <div class="pf-avatar" id="avatar" aria-label="Profile photo"></div>
+        <div class="pf-avatar-actions">
+          <label class="btn btn-sm" style="cursor:pointer">
+            Upload photo
+            <input type="file" id="avatar-input" name="avatar" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;pointer-events:none">
+          </label>
+          <button class="btn btn-sm btn-ghost hidden" id="avatar-remove" type="button">Remove</button>
+        </div>
+      </div>
+
+      <form id="profile-form" class="stack">
         <div class="err-strip" data-error role="alert" style="display:none;padding:12px;background:var(--malicious-bg);color:var(--malicious);font-size:var(--b2)"></div>
-        <label class="field-l">
-          <input type="text" id="pf-name" name="fullName" required maxlength="120" placeholder=" " autocomplete="name">
-          <span>Full name</span>
-        </label>
-        <label class="field-l">
-          <input type="email" id="pf-email" name="email" required placeholder=" " autocomplete="email">
-          <span>Email</span>
-        </label>
-        <button class="pill pill-fill" type="submit"><span data-label>Save changes</span></button>
+        <div class="field">
+          <label for="p-name">Full name</label>
+          <input class="input" type="text" id="p-name" name="fullName" required maxlength="120" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="p-phone">Phone number</label>
+          <input class="input" type="tel" id="p-phone" name="phoneNumber" maxlength="30" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="p-email">Email</label>
+          <input class="input" type="email" id="p-email" name="email" required autocomplete="email">
+        </div>
+        <div class="pf-email-row" id="verify-email-row"></div>
+        <p class="pf-member" id="member-since"></p>
+        <button class="btn btn-primary" type="submit">Save changes</button>
       </form>
     </section>
 
     <!-- change password -->
-    <section style="border:1px solid var(--line);padding:clamp(24px,3vw,40px)" aria-labelledby="pw-heading">
-      <h2 id="pw-heading" class="head h6" style="margin-bottom:24px">Change password</h2>
-      <form id="password-form" style="display:flex;flex-direction:column;gap:20px">
+    <section class="pf-card" aria-labelledby="pw-heading">
+      <h2 id="pw-heading" class="head h6">Change password</h2>
+      <form id="password-form" class="stack">
         <div class="err-strip" data-error role="alert" style="display:none;padding:12px;background:var(--malicious-bg);color:var(--malicious);font-size:var(--b2)"></div>
-        <label class="field-l">
-          <input type="password" id="pw-current" name="currentPassword" required placeholder=" " autocomplete="current-password">
-          <span>Current password</span>
-        </label>
-        <label class="field-l">
-          <input type="password" id="pw-new" name="newPassword" required minlength="8" placeholder=" " autocomplete="new-password">
-          <span>New password (8+ characters)</span>
-        </label>
-        <button class="pill pill-fill" type="submit"><span data-label>Update password</span></button>
+        <div class="field">
+          <label for="cur-pass">Current password</label>
+          <input class="input" type="password" id="cur-pass" name="currentPassword" required autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="new-pass">New password (8+ characters)</label>
+          <input class="input" type="password" id="new-pass" name="newPassword" required minlength="8" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label for="new-pass2">Confirm new password</label>
+          <input class="input" type="password" id="new-pass2" name="newPassword2" required minlength="8" autocomplete="new-password">
+        </div>
+        <button class="btn btn-primary" type="submit">Update password</button>
       </form>
     </section>
 
     <!-- alert preferences -->
-    <section style="border:1px solid var(--line);padding:clamp(24px,3vw,40px)" aria-labelledby="alerts-heading">
-      <h2 id="alerts-heading" class="head h6" style="margin-bottom:24px">Alert preferences</h2>
-      <form id="alert-form" style="display:flex;flex-direction:column;gap:16px">
-        <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-          <span style="font-size:var(--b2)">Email on malicious verdict</span>
-          <input type="checkbox" id="al-malicious" name="emailMalicious" value="true" role="switch">
+    <section class="pf-card" aria-labelledby="alerts-heading">
+      <h2 id="alerts-heading" class="head h6">Alert preferences</h2>
+      <form id="prefs-form" class="stack">
+        <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:16px">
+          <span style="font-size:var(--b2)">Email on high-risk verdict</span>
+          <input type="checkbox" id="pref-high-risk" name="emailHighRisk" value="true" role="switch">
         </label>
-        <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
-          <span style="font-size:var(--b2)">Email on suspicious verdict</span>
-          <input type="checkbox" id="al-suspicious" name="emailSuspicious" value="true" role="switch">
-        </label>
-        <button class="pill pill-fill" type="submit"><span data-label>Save alerts</span></button>
+        <button class="btn btn-primary" type="submit">Save preferences</button>
       </form>
     </section>
 
-    <!-- danger zone -->
-    <section style="border:1px solid var(--malicious-bg);padding:clamp(24px,3vw,40px)" aria-labelledby="danger-heading">
-      <h2 id="danger-heading" class="head h6" style="margin-bottom:16px;color:var(--malicious)">Danger zone</h2>
-      <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:20px">These actions cannot be undone. All detections and integrations will be removed.</p>
-      <button class="pill" id="delete-account-btn" style="--bd:var(--malicious);color:var(--malicious)"><span data-label>Delete account</span></button>
+    <!-- identity verification -->
+    <section class="pf-card" aria-labelledby="verify-heading">
+      <h2 id="verify-heading" class="head h6">Identity verification</h2>
+      <div class="pf-verify-status" id="verify-status"></div>
+      <div id="verify-body"></div>
     </section>
   </div>
 
+  <!-- active sessions -->
+  <section style="margin-top:24px;border:1px solid var(--line);padding:clamp(24px,3vw,36px)" aria-labelledby="sessions-heading">
+    <h2 id="sessions-heading" class="head h6" style="margin-bottom:16px">Active sessions</h2>
+    <table class="pf-sessions-table">
+      <tbody id="sessions"></tbody>
+    </table>
+  </section>
+
+  <!-- danger zone -->
+  <section class="pf-card pf-card-danger" style="margin-top:24px" aria-labelledby="danger-heading">
+    <h2 id="danger-heading" class="head h6" style="margin-bottom:12px;color:var(--malicious)">Danger zone</h2>
+    <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:20px">These actions cannot be undone. All detections and integrations will be removed.</p>
+    <form id="delete-form" class="stack">
+      <div class="field">
+        <label for="del-pass">Confirm your password to delete account</label>
+        <input class="input" type="password" id="del-pass" name="password" required autocomplete="current-password">
+      </div>
+      <button class="btn" type="submit" style="--bd:var(--malicious);border-color:var(--malicious);color:var(--malicious)">Delete account permanently</button>
+    </form>
+  </section>
+
   <!-- sign out -->
   <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--line)">
-    <button class="pill" id="signout-btn"><span data-label>Sign out</span></button>
+    <button class="btn" id="signout-btn" type="button">Sign out</button>
   </div>
 </main>
 
