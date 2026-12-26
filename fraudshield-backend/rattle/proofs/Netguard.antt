@@ -1,0 +1,31 @@
+-- proofs/Netguard.antt
+-- Proofs for netguard.rt: IP-block classification correctness.
+
+import ThisTarget
+import specs.Netguard
+
+open mod (this_target {𝓁})
+
+-- ── in_block ─────────────────────────────────────────────────────────────────
+
+-- Goal: result ≡ specs.inBlock ip { base := block.base, mask := block.mask }
+-- The Rattle compiler generates `needs.in_block-needs` from the ensures clause.
+pub val in_block-needs : needs.in_block-needs {𝓁} =
+  λ known. grind_qf {}
+
+-- ── is_private_ipv4 ──────────────────────────────────────────────────────────
+
+-- Loop invariant: i ≤ 14  ×  all V4_BLOCKS[0..i] did not match `ip`.
+-- Measure: 14 - i (decreases by 1 each iteration, natural number).
+pub val is_private_ipv4-invariants : needs.is_private_ipv4-invariants {𝓁} =
+  λ known.
+    -- invariant-i-holds: i ≤ 14
+    { inv := λ i _. i ≤ 14
+    -- measure-i: 14 - i, decreases each step
+    , measure := λ i _. 14 - i
+    -- proved by auto since i < 14 and i = i + 1
+    , step := auto
+    }
+
+pub val is_private_ipv4-needs : needs.is_private_ipv4-needs {𝓁} =
+  λ known. auto

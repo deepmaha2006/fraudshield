@@ -32,6 +32,8 @@ sbom.cdx.json
 # ---- dependencies & builds ----
 node_modules/
 coverage/
+fraudshield-backend/rattle/target/
+fraudshield-backend/rattle/bin/
 android-companion/.gradle/
 android-companion/build/
 android-companion/app/build/

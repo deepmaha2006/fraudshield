@@ -5,12 +5,8 @@
 
 const { parse: parseDomain } = require('tldts');
 const { analyseLexical, normaliseUrl } = require('./lexical');
-const { probeDns, probeTls, probeHttp, withTimeout } = require('./probe');
+const { probeDns, probeTls, probeHttp, withTimeout, lookupRdap, analyseRdap } = require('./rattle-bridge');
 const { analyseContent } = require('./content');
-const { lookupRdap, analyseRdap } = require('./rdap');
-
-const VERDICT_MALICIOUS = 65;
-const VERDICT_SUSPICIOUS = 30;
 
 // ------------------------------------------------------------- scoring model
 // Risk signals are combined as independent probabilities (noisy-OR), so many
@@ -18,6 +14,9 @@ const VERDICT_SUSPICIOUS = 30;
 // scale the result down, but cannot push it below the combined weight of the
 // critical indicators: an old domain hosting a credential-stealing form is
 // still malicious.
+const VERDICT_MALICIOUS  = 65;
+const VERDICT_SUSPICIOUS = 30;
+
 function scoreSignals(signals) {
     const risk = signals.filter(s => s.weight > 0);
     const trust = signals.filter(s => s.weight < 0);

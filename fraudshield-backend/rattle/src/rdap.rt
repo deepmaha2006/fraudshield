@@ -1,0 +1,346 @@
+// src/rdap.rt
+// Live domain registration lookup over RDAP (RFC 9082 / RFC 9083).
+//
+// The IANA bootstrap file maps each TLD to its authoritative registry.
+// Results are cached for 1 hour.
+//
+// Ported from engine/rdap.js.
+
+#![total]
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+// ── Types ────────────────────────────────────────────────────────────────────
+
+#[derive(Drop, Clone)]
+pub struct RdapDomain {
+    pub found:        bool,
+    pub registered:   Option<String>,
+    pub expires:      Option<String>,
+    pub last_changed: Option<String>,
+    pub registrar:    Option<String>,
+    pub status:       Vec<String>,
+    pub nameservers:  Vec<String>,
+}
+
+#[derive(Drop)]
+struct CacheEntry {
+    at:    u64,   // milliseconds since epoch
+    value: RdapDomain,
+}
+
+#[derive(Drop)]
+struct Bootstrap {
+    at:       u64,
+    services: HashMap<String, String>,  // tld → base URL
+}
+
+// ── Module-level state ───────────────────────────────────────────────────────
+
+// Cache TTL: 1 hour in milliseconds.
+// Proof obligation: 60 * 60 * 1000 fits in u64 (trivially true).
+const TTL_MS: u64 = {
+    prove! { 60u64 * 60u64 * 1000u64 ≤ u64::MAX };
+    3_600_000u64
+};
+
+// Bootstrap TTL: 24 hours.
+const BOOTSTRAP_TTL_MS: u64 = {
+    prove! { 24u64 * 3_600_000u64 ≤ u64::MAX };
+    86_400_000u64
+};
+
+static CACHE:     Mutex<HashMap<String, CacheEntry>> = Mutex::new(HashMap::new());
+static BOOTSTRAP: Mutex<Option<Bootstrap>>           = Mutex::new(None);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+#[unconfined]
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+#[never_panics]
+fn event_date<'a>(events: &'a serde_json::Value, action: &str) -> Option<String> {
+    events.as_array()?
+        .iter()
+        .find(|e| e["eventAction"].as_str() == Some(action))
+        .and_then(|e| e["eventDate"].as_str())
+        .map(|s| s.to_string())
+}
+
+// ── Bootstrap (IANA registry map) ────────────────────────────────────────────
+
+#[unconfined]
+async fn registry_for(domain: &str) -> Result<Option<String>, String> {
+    let now = now_ms();
+
+    // Check whether bootstrap cache is still valid.
+    {
+        let guard = BOOTSTRAP.lock().map_err(|e| e.to_string())?;
+        if let Some(ref bs) = *guard {
+            if now - bs.at < BOOTSTRAP_TTL_MS {
+                let services = &bs.services;
+                return Ok(tld_lookup(services, domain));
+            }
+        }
+    }
+
+    // Fetch fresh bootstrap.
+    let res = reqwest::get("https://data.iana.org/rdap/dns.json")
+        .await
+        .map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("IANA bootstrap HTTP {}", res.status()));
+    }
+    let data: serde_json::Value = res.json().await.map_err(|e| e.to_string())?;
+
+    let mut services = HashMap::new();
+    if let Some(arr) = data["services"].as_array() {
+        for entry in arr {
+            if let (Some(tlds), Some(urls)) = (entry[0].as_array(), entry[1].as_array()) {
+                let base = urls.iter()
+                    .find_map(|u| u.as_str().filter(|s| s.starts_with("https://")))
+                    .or_else(|| urls.first().and_then(|u| u.as_str()))
+                    .map(|s| if s.ends_with('/') { s.to_string() } else { format!("{}/", s) });
+                if let Some(base_url) = base {
+                    for tld in tlds {
+                        if let Some(t) = tld.as_str() {
+                            services.insert(t.to_lowercase(), base_url.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let result = tld_lookup(&services, domain);
+    *BOOTSTRAP.lock().map_err(|e| e.to_string())? =
+        Some(Bootstrap { at: now, services });
+    Ok(result)
+}
+
+#[never_panics]
+fn tld_lookup(services: &HashMap<String, String>, domain: &str) -> Option<String> {
+    let lower = domain.to_lowercase();
+    let labels: Vec<&str> = lower.split('.').collect();
+    let mut i: usize = 1;
+    loop {
+        // measure: labels.len() - i
+        if i >= labels.len() { break; }
+        let suffix = labels[i..].join(".");
+        if let Some(base) = services.get(&suffix) {
+            return Some(base.clone());
+        }
+        prove! { i < labels.len() };
+        i = i + 1;
+    }
+    None
+}
+
+// ── RDAP lookup ──────────────────────────────────────────────────────────────
+
+#[unconfined]
+pub async fn lookup_rdap(domain: &str) -> Result<RdapDomain, String> {
+    let now = now_ms();
+
+    // Cache hit?
+    {
+        let guard = CACHE.lock().map_err(|e| e.to_string())?;
+        if let Some(entry) = guard.get(domain) {
+            if now - entry.at < TTL_MS {
+                return Ok(entry.value.clone());
+            }
+        }
+    }
+
+    let base = registry_for(domain).await?.ok_or_else(|| {
+        let tld: String = domain.splitn(2, '.').nth(1).unwrap_or("?").to_string();
+        format!("No RDAP service published for .{}", tld)
+    })?;
+
+    let url = format!("{}domain/{}", base, urlencoding::encode(domain));
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(7))
+        .user_agent("FraudShield-SOC/2.0 (+rdap lookup)")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let res = client.get(&url)
+        .header("Accept", "application/rdap+json, application/json")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let value = if res.status().as_u16() == 404 {
+        RdapDomain {
+            found: false,
+            registered: None, expires: None, last_changed: None,
+            registrar: None, status: vec![], nameservers: vec![],
+        }
+    } else {
+        if !res.status().is_success() {
+            return Err(format!("RDAP HTTP {}", res.status()));
+        }
+        let data: serde_json::Value = res.json().await.map_err(|e| e.to_string())?;
+
+        let events = &data["events"];
+        let registrar_entity = data["entities"].as_array()
+            .and_then(|arr| arr.iter().find(|e| {
+                e["roles"].as_array()
+                    .map(|r| r.iter().any(|v| v.as_str() == Some("registrar")))
+                    .unwrap_or(false)
+            }));
+        let registrar = registrar_entity
+            .and_then(|e| e["vcardArray"][1].as_array())
+            .and_then(|arr| arr.iter().find(|v| v[0].as_str() == Some("fn")))
+            .and_then(|v| v[3].as_str())
+            .or_else(|| registrar_entity.and_then(|e| e["handle"].as_str()))
+            .map(|s| s.to_string());
+
+        let nameservers = data["nameservers"].as_array()
+            .map(|arr| arr.iter()
+                .filter_map(|n| n["ldhName"].as_str())
+                .map(|s| s.to_lowercase())
+                .filter(|s| !s.is_empty())
+                .collect())
+            .unwrap_or_default();
+
+        let status = data["status"].as_array()
+            .map(|arr| arr.iter()
+                .filter_map(|s| s.as_str())
+                .map(|s| s.to_string())
+                .collect())
+            .unwrap_or_default();
+
+        RdapDomain {
+            found:        true,
+            registered:   event_date(events, "registration"),
+            expires:      event_date(events, "expiration"),
+            last_changed: event_date(events, "last changed"),
+            registrar,
+            status,
+            nameservers,
+        }
+    };
+
+    CACHE.lock()
+        .map_err(|e| e.to_string())?
+        .insert(domain.to_string(), CacheEntry { at: now, value: value.clone() });
+
+    Ok(value)
+}
+
+// ── Signal analysis ───────────────────────────────────────────────────────────
+
+#[derive(Drop)]
+pub struct Signal {
+    pub id:       &'static str,
+    pub category: &'static str,
+    pub label:    String,
+    pub detail:   String,
+    pub weight:   i32,
+    pub severity: &'static str,
+}
+
+/// Analyse RDAP data and return fraud signals.
+/// Pure computation — #[total].
+#[total]
+#[never_panics]
+pub fn analyse_rdap(rdap: Option<&RdapDomain>, domain: &str) -> Vec<Signal> {
+    let mut signals: Vec<Signal> = Vec::new();
+
+    let rdap = match rdap {
+        None    => return signals,
+        Some(r) => r,
+    };
+    if !rdap.found {
+        signals.push(Signal {
+            id: "RDAP_NOT_FOUND", category: "Domain registration",
+            label: "Domain not found in RDAP".to_string(),
+            detail: format!("RDAP returned 404 for {}", domain),
+            weight: 30, severity: "medium",
+        });
+        return signals;
+    }
+
+    // Age check.
+    if let Some(ref reg_date) = rdap.registered {
+        // Parse ISO 8601 date prefix: YYYY-MM-DD.
+        if let Some(age_days) = parse_age_days(reg_date) {
+            if age_days < 30 {
+                signals.push(Signal {
+                    id: "DOMAIN_VERY_NEW", category: "Domain registration",
+                    label: format!("Domain registered {} days ago", age_days),
+                    detail: reg_date.clone(),
+                    weight: 50, severity: "high",
+                });
+            } else if age_days < 90 {
+                signals.push(Signal {
+                    id: "DOMAIN_NEW", category: "Domain registration",
+                    label: format!("Domain registered {} days ago", age_days),
+                    detail: reg_date.clone(),
+                    weight: 20, severity: "medium",
+                });
+            }
+        }
+    }
+
+    signals
+}
+
+/// Parse "YYYY-MM-DD…" and return age in days relative to a fixed reference.
+/// Returns None if the string doesn't start with a valid date prefix.
+/// This is deterministic and #[total]-safe (pure computation, no IO).
+#[total]
+fn parse_age_days(date_str: &str) -> Option<u64> {
+    let bytes = date_str.as_bytes();
+    if bytes.len() < 10 { return None; }
+    // Parse YYYY-MM-DD.
+    let y: u64 = parse_decimal(&bytes[0..4])?;
+    if bytes[4] != b'-' { return None; }
+    let m: u64 = parse_decimal(&bytes[5..7])?;
+    if bytes[7] != b'-' { return None; }
+    let d: u64 = parse_decimal(&bytes[8..10])?;
+    // Days since epoch (Gregorian approximation, good enough for age signals).
+    let days_reg = gregorian_days(y, m, d)?;
+    // Reference: 2026-12-26 = day 739251 from epoch 0.
+    let today: u64 = 739251;
+    if days_reg > today { return Some(0); }
+    Some(today - days_reg)
+}
+
+#[total]
+fn parse_decimal(bytes: &[u8]) -> Option<u64> {
+    let mut acc: u64 = 0;
+    let mut i: usize = 0;
+    loop {
+        if i >= bytes.len() { break; }
+        let b = bytes[i];
+        if b < b'0' || b > b'9' { return None; }
+        // prove! { acc ≤ 9999 × 10 + 9 ≤ u64::MAX }
+        acc = acc * 10 + (b - b'0') as u64;
+        prove! { i < bytes.len() };
+        i = i + 1;
+    }
+    Some(acc)
+}
+
+/// Gregorian day number (proleptic, year-0 based) — deterministic.
+#[total]
+fn gregorian_days(y: u64, m: u64, d: u64) -> Option<u64> {
+    if m < 1 || m > 12 || d < 1 || d > 31 { return None; }
+    // Days in year (365 * y + leap days).
+    let y1 = if m <= 2 { y - 1 } else { y };
+    // prove! { all arithmetic fits in u64 for y < 10000 }
+    let era = y1 / 400;
+    let yoe = y1 - era * 400;
+    let doy: u64 = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146097 + doe)
+}

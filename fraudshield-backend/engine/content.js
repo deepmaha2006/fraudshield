@@ -179,4 +179,27 @@ function analyseContent(html, pageUrl, ctx = {}) {
     return { facts, signals };
 }
 
-module.exports = { analyseContent };
+// --- Rust port with automatic JS fallback (set ENGINE=js to force JS) ---
+let _rustContent = null;
+if (process.env.ENGINE !== 'js') {
+    try {
+        _rustContent = require('../rust/content-rs/index.cjs');
+    } catch {
+        process.stderr.write('[FraudShield] WARNING: Rust content engine unavailable, using JS fallback\n');
+    }
+}
+
+/** N-API boundary: accepts ctx as a JSON string so the boundary stays pure-string. */
+function analyseContentFromString(html, pageUrl, ctxJson) {
+    let ctx = {};
+    if (ctxJson) {
+        try { ctx = JSON.parse(ctxJson); } catch { /* ignore */ }
+    }
+    if (_rustContent) return _rustContent.analyseContentFromString(String(html), String(pageUrl), ctxJson || '{}');
+    return JSON.stringify(analyseContent(String(html), String(pageUrl), ctx));
+}
+
+module.exports = {
+    analyseContent: (html, pageUrl, ctx) => _rustContent ? _rustContent.analyseContent(html, pageUrl, ctx) : analyseContent(html, pageUrl, ctx),
+    analyseContentFromString,
+};
