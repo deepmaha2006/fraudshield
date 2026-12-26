@@ -90,8 +90,74 @@
     $('history').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) Drawer.open(tr.dataset.id); });
 
     // Deep link: analyzer.html?url=...
-    const pre = new URLSearchParams(location.search).get('url');
+    const params = new URLSearchParams(location.search);
+    const pre = params.get('url');
     if (pre) { $('url-input').value = pre; }
+
+    // Share target: service worker stored shared content in IndexedDB.
+    if (params.get('from') === 'share') {
+        try {
+            const db = await new Promise((res, rej) => {
+                const r = indexedDB.open('fs-share', 1);
+                r.onupgradeneeded = () => r.result.createObjectStore('pending');
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => rej(r.error);
+            });
+            const payload = await new Promise((res, rej) => {
+                const tx = db.transaction('pending', 'readwrite');
+                const req = tx.objectStore('pending').get('pending');
+                tx.objectStore('pending').delete('pending');
+                req.onsuccess = () => res(req.result);
+                req.onerror = () => rej(req.error);
+            });
+            if (payload) {
+                const text = [payload.title, payload.text, payload.url].filter(Boolean).join('\n').trim();
+                if (payload.hasImage && payload.imageDataUrl) {
+                    // Convert data URL back to File and pre-load screenshot tab.
+                    const res = await fetch(payload.imageDataUrl);
+                    const blob = await res.blob();
+                    const f = new File([blob], 'shared.jpg', { type: blob.type });
+                    setFile(f);
+                    selectTab('screenshot');
+                } else if (text) {
+                    $('msg-text').value = text;
+                    selectTab('message');
+                }
+                if (text || payload.hasImage) {
+                    const confirmed = confirm('FraudShield received shared content. Scan it now?');
+                    if (confirmed) {
+                        if (payload.hasImage) $('form-screenshot').dispatchEvent(new Event('submit'));
+                        else $('form-message').dispatchEvent(new Event('submit'));
+                    }
+                }
+            }
+        } catch { /* ignore IndexedDB errors (private mode, etc.) */ }
+    }
+
+    // iOS: share_target POST is not supported. Show a banner with quick-action buttons.
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+    if (isIos) {
+        const iosBanner = document.createElement('div');
+        iosBanner.className = 'callout info';
+        iosBanner.style.cssText = 'margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center';
+        iosBanner.innerHTML = 'On iPhone, tap <b>Paste message</b> or <b>Upload screenshot</b> after copying suspicious content.';
+        const pasteBtn = document.createElement('button');
+        pasteBtn.className = 'btn btn-sm';
+        pasteBtn.textContent = 'Paste message';
+        pasteBtn.addEventListener('click', async () => {
+            try {
+                const txt = await navigator.clipboard.readText();
+                if (txt) { $('msg-text').value = txt; selectTab('message'); }
+            } catch { selectTab('message'); $('msg-text').focus(); }
+        });
+        const uploadBtn = document.createElement('button');
+        uploadBtn.className = 'btn btn-sm';
+        uploadBtn.textContent = 'Upload screenshot';
+        uploadBtn.addEventListener('click', () => { selectTab('screenshot'); shotInput.click(); });
+        iosBanner.appendChild(pasteBtn);
+        iosBanner.appendChild(uploadBtn);
+        result.parentElement.insertBefore(iosBanner, result.parentElement.firstChild);
+    }
 
     loadHistory().catch(() => {});
 })();

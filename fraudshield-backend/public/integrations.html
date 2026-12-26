@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
 <title>Integrations · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261228">
-<link rel="stylesheet" href="css/fs-base.css?v=20261228">
-<link rel="stylesheet" href="css/fs-console.css?v=20261228">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261229">
+<link rel="stylesheet" href="css/fs-base.css?v=20261229">
+<link rel="stylesheet" href="css/fs-console.css?v=20261229">
 <style>
 .int-panel { border: 1px solid var(--line); padding: clamp(24px, 3vw, 40px); margin-bottom: 24px; }
 .int-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
@@ -20,7 +21,14 @@
 .int-status.connected::before { background: var(--legit); }
 .int-status.waiting::before { background: var(--suspicious-d); }
 .device-row { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.pair-code { font: 600 48px/1 var(--f-mono); letter-spacing: .18em; color: var(--blue); padding: 24px; border: 2px solid var(--blue); display: inline-block; }
+.pair-code { font: 600 36px/1 var(--f-mono); letter-spacing: .22em; color: var(--blue); padding: 20px 24px; border: 2px solid var(--blue); display: inline-block; }
+.qr-box { width: 160px; height: 160px; flex-shrink: 0; }
+.qr-box svg { width: 100%; height: 100%; display: block; }
+/* Gmail wizard step indicators */
+.wizard-step { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--mist); color: var(--note); font: 500 var(--m2)/1 var(--f-mono); }
+.wizard-step.active { background: var(--ink); color: var(--paper); }
+.wizard-step.done { background: var(--legit); color: #fff; }
+.wizard-sep { margin: 0 6px; color: var(--note); font-size: var(--m2); }
 </style>
 </head>
 <body class="fs console">
@@ -35,6 +43,7 @@
   </div>
   <div class="console-bar-right">
     <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="pill pwa-install-btn" hidden aria-label="Install FraudShield app">Install app</button>
     <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
   </div>
 </nav>
@@ -58,15 +67,16 @@
     <div class="int-panel-head">
       <h2 id="android-heading" class="head h5">Android SMS</h2>
     </div>
-    <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:20px">Name the phone and press Pair device. You get a server address and a one-time device token: enter both in the FraudShield companion app or any SMS-forwarder app. Every SMS it forwards is analysed here.</p>
-    <form id="pair-form" style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+    <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:12px">FraudShield analyses every SMS your Android phone receives. Install the companion app, then scan the QR code below to pair it in seconds.</p>
+    <p style="margin-bottom:20px"><a class="btn" href="https://github.com/deepmaha2006/fraudshield/releases/latest" target="_blank" rel="noopener noreferrer">Download Android app (APK)</a></p>
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px">
       <label class="field-l" style="flex:1;min-width:200px">
         <input type="text" id="pair-name" name="deviceName" maxlength="60" placeholder=" " autocomplete="off">
         <span>Phone name, e.g. My Android</span>
       </label>
-      <button class="pill pill-fill" type="submit"><span data-label>Pair device</span></button>
-    </form>
-    <div id="pair-result" style="margin-top:16px"></div>
+      <button class="pill pill-fill" id="pair-get-btn"><span data-label>Get pairing code</span></button>
+    </div>
+    <div id="pair-result"></div>
 
     <!-- paired devices -->
     <div style="margin-top:28px">
@@ -83,7 +93,7 @@
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261228"></script>
-<script src="js/integrations.js?v=20261228"></script>
+<script src="js/core.js?v=20261229"></script>
+<script src="js/integrations.js?v=20261229"></script>
 </body>
 </html>

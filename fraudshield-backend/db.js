@@ -291,6 +291,20 @@ const MIGRATIONS = [
             else await run('UPDATE users SET avatar_url = NULL WHERE id = ?', [u.id]);
         }
     },
+
+    // 5: one-time 8-character pairing codes that the Android companion app exchanges for a
+    //    device token. Each code expires after 10 minutes and can only be used once.
+    async () => {
+        await run(`CREATE TABLE IF NOT EXISTS device_pair_codes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            code_hash TEXT NOT NULL UNIQUE,
+            expires_at TEXT NOT NULL,
+            used_at TEXT,
+            created_at TEXT NOT NULL DEFAULT ${NOW}
+        )`);
+        await run('CREATE INDEX IF NOT EXISTS idx_pair_codes_user ON device_pair_codes(user_id)');
+    },
 ];
 
 if (MIGRATIONS.length !== require('./lib/schema').SCHEMA_VERSION || (PG && pg.MIGRATIONS.length !== MIGRATIONS.length)) {
@@ -369,7 +383,8 @@ async function purgeExpired() {
     const s = await run('DELETE FROM sessions WHERE expires_at < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)', [week, week]);
     const r = await run('DELETE FROM password_resets WHERE expires_at < ?', [week]);
     const v = await run('DELETE FROM email_verifications WHERE expires_at < ?', [week]);
-    return { detections: d.changes, sessions: s.changes, passwordResets: r.changes, emailVerifications: v.changes };
+    const p = await run('DELETE FROM device_pair_codes WHERE expires_at < ?', [week]);
+    return { detections: d.changes, sessions: s.changes, passwordResets: r.changes, emailVerifications: v.changes, pairCodes: p.changes };
 }
 
 let closed = false;

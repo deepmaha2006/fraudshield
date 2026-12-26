@@ -3,7 +3,7 @@
 const express = require('express');
 const os = require('os');
 const crypto = require('crypto');
-const { run, get, all, purgeExpired } = require('../db');
+const { run, get, all } = require('../db');
 const config = require('../lib/config');
 const { log } = require('../lib/logger');
 const { authenticate, requireCsrf, rateLimit, validate, httpError, EMAIL } = require('../lib/http');
@@ -12,6 +12,15 @@ const { recordDetection } = require('../lib/detections');
 const { publish } = require('../lib/realtime');
 const { analyzeMessage } = require('../engine');
 const gmail = require('../integrations/gmail');
+const QRCode = require('qrcode');
+
+// 32-character alphabet that avoids look-alike characters (0,1,I,O).
+const PAIR_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genPairCode() {
+    const bytes = crypto.randomBytes(8);
+    return Array.from(bytes).map(b => PAIR_CHARS[b % 32]).join('');
+}
+const PAIR_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 const router = express.Router();
 
@@ -178,6 +187,48 @@ router.delete('/integrations/devices/:id', async (req, res) => {
     publish(req.user.id, 'integration', { type: 'device', id, status: 'revoked' });
     log.security('integration.device_revoked', { rid: req.id, uid: req.user.id, device: id, level: 'info' });
     res.json({ message: 'Device revoked. Its token no longer works.' });
+});
+
+// ---------------------------------------------------------------- QR / 8-char pairing code
+const pairCodeLimiter = rateLimit({ name: 'pair-code', windowMs: 10 * 60 * 1000, max: 10, keyFn: req => `pc${req.user.id}` });
+
+router.post('/integrations/devices/pair-code', pairCodeLimiter, async (req, res) => {
+    // Invalidate any unexpired codes for this user so only one is live at a time.
+    await run("DELETE FROM device_pair_codes WHERE user_id = ? AND used_at IS NULL AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')", [req.user.id]);
+    const code = genPairCode();
+    const expiresAt = new Date(Date.now() + PAIR_TTL_MS).toISOString();
+    await run('INSERT INTO device_pair_codes (user_id, code_hash, expires_at) VALUES (?, ?, ?)', [req.user.id, sha256(code), expiresAt]);
+
+    // Deep link handled by the Android app; fallback URL works in a browser.
+    const deepLink = `fraudshield://pair/${code}`;
+    const qrSvg = await QRCode.toString(deepLink, { type: 'svg', errorCorrectionLevel: 'M', width: 200, margin: 2 });
+    res.json({ code, qrSvg, expiresAt });
+});
+
+// ---------------------------------------------------------------- App exchanges the pair code for a device token (no session auth)
+const pairExchangeLimiter = rateLimit({ name: 'pair-exchange', windowMs: 10 * 60 * 1000, max: 20, keyFn: req => req.ip, perIp: true, message: 'Too many pairing attempts.' });
+
+router.post('/ingest/pair', ingestIpLimiter, pairExchangeLimiter, validate({
+    code: { type: 'string', required: true, min: 8, max: 8, pattern: /^[A-Z2-9]{8}$/, label: 'Pairing code' },
+    name: { type: 'string', max: 60, label: 'Device name' },
+}), async (req, res) => {
+    const { code, name } = req.valid;
+    const row = await get("SELECT id, user_id FROM device_pair_codes WHERE code_hash = ? AND used_at IS NULL AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')", [sha256(code)]);
+    if (!row) {
+        log.security('pair.code_invalid', { rid: req.id, ip: req.ip });
+        throw httpError(400, 'That code is wrong, expired, or already used. Get a new one from the Integrations page.');
+    }
+    // Mark used immediately (before creating device) to prevent race-condition double-use.
+    await run("UPDATE device_pair_codes SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?", [row.id]);
+
+    const deviceName = name || 'Android phone';
+    const count = await get('SELECT COUNT(*) n FROM devices WHERE user_id = ?', [row.user_id]);
+    if (count.n >= 10) throw httpError(400, 'Device limit reached (10). Revoke an old device first.');
+    const token = `fsd_${randomToken(24)}`;
+    const { lastID } = await run('INSERT INTO devices (user_id, name, token_hash) VALUES (?, ?, ?)', [row.user_id, deviceName, sha256(token)]);
+    publish(row.user_id, 'integration', { type: 'device', id: lastID, status: 'paired' });
+    log.security('integration.device_paired_via_qr', { rid: req.id, uid: row.user_id, device: lastID, level: 'info' });
+    res.status(201).json({ id: lastID, name: deviceName, token, endpoint: '/api/ingest/sms', serverUrl: serverUrls(req)[0] || '' });
 });
 
 module.exports = router;

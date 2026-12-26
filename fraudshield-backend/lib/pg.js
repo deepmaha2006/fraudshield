@@ -21,7 +21,7 @@ const { log } = require('./logger');
 const NOW_SQLITE = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 const NOW = `to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 const ID_TABLES = new Set(['users', 'user_credentials', 'identity_verifications', 'support_tickets', 'detections',
-    'devices', 'sessions', 'password_resets', 'email_verifications']);
+    'devices', 'sessions', 'password_resets', 'email_verifications', 'device_pair_codes']);
 
 // COUNT/SUM return int8 and AVG numeric, which node-postgres yields as strings; SQLite yields numbers.
 const PARSERS = { 20: Number, 1700: Number };
@@ -285,6 +285,17 @@ const MIGRATIONS = [
             created_at ${TS}
         )`);
         await run('CREATE INDEX IF NOT EXISTS idx_avatars_user ON avatars(user_id)');
+    },
+    async run => {
+        await run(`CREATE TABLE IF NOT EXISTS device_pair_codes (
+            ${ID},
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            code_hash TEXT NOT NULL UNIQUE,
+            expires_at TEXT NOT NULL,
+            used_at TEXT,
+            created_at ${TS}
+        )`);
+        await run('CREATE INDEX IF NOT EXISTS idx_pair_codes_user ON device_pair_codes(user_id)');
     },
 ];
 

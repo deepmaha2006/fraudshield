@@ -18,10 +18,30 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    // Signing config reads from environment variables set by the CI workflow.
+    // The keystore file is decoded from ANDROID_KEYSTORE_B64 by the workflow.
+    // Local debug builds use the default debug keystore.
+    val ksPath = System.getenv("KEYSTORE_PATH")
+    val ksFile = if (ksPath != null) file(ksPath) else null
+    if (ksFile?.exists() == true) {
+        signingConfigs {
+            create("release") {
+                storeFile = ksFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            if (ksFile?.exists() == true) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
