@@ -155,6 +155,9 @@
         } catch (err) { FS.toast(err.message, 'error'); }
     });
 
+    const signoutBtn = document.getElementById('signout-btn');
+    if (signoutBtn) signoutBtn.addEventListener('click', () => FS.logout());
+
     load().catch(err => FS.toast(err.message, 'error'));
     loadSessions().catch(err => FS.toast(err.message, 'error'));
 })();
