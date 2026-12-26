@@ -39,17 +39,29 @@ async function waitTurn() {
 // Gmail-ingested content, OCR output and engine summaries never reach the DB with NUL.
 const sanitizeParam = v => v === undefined ? null : typeof v === 'string' ? v.replace(/\0/g, '') : v;
 const bind = params => Array.isArray(params) ? params.map(sanitizeParam) : params;
+
+// Log DB time so slow queries surface in Vercel Function logs.
+// Threshold is intentionally low (100 ms) because bom1 → Supabase ap-south-1 round-trips
+// should be < 20 ms; anything higher suggests a missing index or region mismatch.
+const DB_SLOW_MS = 100;
+
 async function execute(sql, params = []) {
-    const t = txContext.getStore();
-    if (PG) {
-        const q = pg.translate(sql);
-        const conn = t || await pg.connect(pool);
-        let r;
-        try { r = await conn.query({ text: q.text, values: bind(params), rowMode: 'array' }); } finally { if (!t) conn.release(); }
-        return { columns: r.fields.map(f => f.name), rows: r.rows, rowsAffected: r.rowCount, lastInsertRowid: q.returnsId ? r.rows[0]?.[r.fields.findIndex(f => f.name === 'id')] : undefined };
+    const t0 = Date.now();
+    try {
+        const t = txContext.getStore();
+        if (PG) {
+            const q = pg.translate(sql);
+            const conn = t || await pg.connect(pool);
+            let r;
+            try { r = await conn.query({ text: q.text, values: bind(params), rowMode: 'array' }); } finally { if (!t) conn.release(); }
+            return { columns: r.fields.map(f => f.name), rows: r.rows, rowsAffected: r.rowCount, lastInsertRowid: q.returnsId ? r.rows[0]?.[r.fields.findIndex(f => f.name === 'id')] : undefined };
+        }
+        if (!t) await waitTurn();
+        return (t || client).execute({ sql, args: bind(params) });
+    } finally {
+        const ms = Date.now() - t0;
+        if (ms > DB_SLOW_MS) process.stderr.write(`[db] slow ${ms}ms: ${sql.replace(/\s+/g, ' ').trimStart().slice(0, 120)}\n`);
     }
-    if (!t) await waitTurn();
-    return (t || client).execute({ sql, args: bind(params) });
 }
 const toObject = (rs, row) => Object.fromEntries(rs.columns.map((c, i) => [c, row[i]]));
 

@@ -43,6 +43,13 @@ function poolerPort(url, serverless) {
 function createPool(config) {
     SCHEMA = config.dbSchema;
     const u = new URL(config.dbUrl);
+    // Log DB host at startup so the Vercel Function log shows which region we are connecting to.
+    // Supabase pooler hostnames look like: aws-0-ap-south-1.pooler.supabase.com
+    // Vercel function region for this project is bom1 (Mumbai = ap-south-1).
+    // If the Supabase region does NOT contain "ap-south-1", move the project in
+    // the Supabase dashboard (Settings → General → Region) to ap-south-1 and
+    // regenerate the connection string — this reduces round-trip latency from ~100 ms to ~5 ms.
+    process.stderr.write(`[db] connecting to ${u.hostname} (Vercel region: ${process.env.VERCEL_REGION || 'local'})\n`);
     const local = ['localhost', '127.0.0.1', '::1'].includes(u.hostname);
     // Verified TLS. Supabase signs its database certificates with its own root CA (bundled);
     // DATABASE_CA_FILE points at another provider's CA.

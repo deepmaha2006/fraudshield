@@ -29,6 +29,7 @@
         <td>${verdictBadge(d.verdict)}</td>
         <td>${riskBar(d.risk)}</td>
         <td data-status>${statusChip(d.status)}</td>
+        <td class="col-del"><button class="del-btn" data-del="${d.id}" aria-label="Delete detection ${d.id}" title="Delete">&#x2715;</button></td>
       </tr>`;
 
     async function load() {
@@ -38,7 +39,7 @@
         total = data.total;
         lastItems = data.items;
         $('rows').innerHTML = data.items.length ? data.items.map(row).join('') :
-            `<tr><td colspan="7"><div class="empty">${icon('search')}<div>No detections match these filters.</div></div></td></tr>`;
+            `<tr><td colspan="8"><div class="empty">${icon('search')}<div>No detections match these filters.</div></div></td></tr>`;
         $('count').textContent = `${total.toLocaleString()} result${total === 1 ? '' : 's'}`;
         $('page-info').textContent = total ? `${offset + 1}–${Math.min(offset + PAGE, total)} of ${total.toLocaleString()}` : '';
         $('prev').disabled = offset === 0;
@@ -51,9 +52,59 @@
     $('prev').addEventListener('click', () => { offset = Math.max(0, offset - PAGE); load(); });
     $('next').addEventListener('click', () => { offset += PAGE; load(); });
 
+    // ---- delete with undo ----
+    let _undoTimer = null;
+    function showUndoToast(id, tr) {
+        // Remove any existing toast first.
+        clearTimeout(_undoTimer);
+        document.getElementById('undo-toast')?.remove();
+        const toast = document.createElement('div');
+        toast.id = 'undo-toast';
+        toast.className = 'undo-toast';
+        toast.setAttribute('role', 'status');
+        toast.innerHTML = 'Detection deleted. <button id="undo-btn">Undo</button>';
+        document.body.appendChild(toast);
+
+        _undoTimer = setTimeout(async () => {
+            toast.remove();
+            _undoTimer = null;
+            try {
+                await FS.api(`/detections/${id}`, { method: 'DELETE' });
+                total--;
+                $('count').textContent = `${total.toLocaleString()} result${total === 1 ? '' : 's'}`;
+            } catch (err) {
+                tr.classList.remove('del-pending');
+                FS.toast(err.message || 'Could not delete. Please try again.', 'error');
+            }
+        }, 10000);
+
+        document.getElementById('undo-btn').addEventListener('click', () => {
+            clearTimeout(_undoTimer);
+            _undoTimer = null;
+            toast.remove();
+            tr.classList.remove('del-pending');
+        });
+    }
+
     const openRow = tr => tr && Drawer.open(tr.dataset.id);
-    $('rows').addEventListener('click', e => openRow(e.target.closest('tr[data-id]')));
-    $('rows').addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e.target.closest('tr[data-id]')); });
+    $('rows').addEventListener('click', e => {
+        const btn = e.target.closest('[data-del]');
+        if (btn) {
+            e.stopPropagation();
+            const tr = btn.closest('tr');
+            tr.classList.add('del-pending');
+            showUndoToast(btn.dataset.del, tr);
+            return;
+        }
+        openRow(e.target.closest('tr[data-id]'));
+    });
+    $('rows').addEventListener('keydown', e => {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+            const btn = e.currentTarget.querySelector(`tr[data-id="${e.target.closest('tr[data-id]')?.dataset.id}"] [data-del]`);
+            if (btn && e.target.closest('tr[data-id]')) { e.preventDefault(); btn.click(); return; }
+        }
+        if (e.key === 'Enter') openRow(e.target.closest('tr[data-id]'));
+    });
 
     Drawer.onStatus((id, status) => {
         const cell = document.querySelector(`tr[data-id="${id}"] [data-status]`);

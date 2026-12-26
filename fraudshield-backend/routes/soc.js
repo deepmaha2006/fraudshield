@@ -181,6 +181,13 @@ router.patch('/detections/:id', validate({
     res.json({ message: 'Status updated.', status });
 });
 
+// Ownership enforced in WHERE clause: another user's detection is indistinguishable from missing.
+router.delete('/detections/:id', async (req, res) => {
+    const { changes } = await run('DELETE FROM detections WHERE id = ? AND user_id = ?', [detectionId(req), req.user.id]);
+    if (!changes) throw httpError(404, 'Detection not found.');
+    res.json({ message: 'Detection deleted.' });
+});
+
 // ---------------------------------------------------------------- overview & reports
 const daysAgoIso = d => new Date(Date.now() - d * 86400000).toISOString();
 
@@ -215,7 +222,8 @@ router.get('/overview', async (req, res) => {
     const uid = req.user.id;
     const since24 = daysAgoIso(1);
     const since7 = daysAgoIso(7);
-    const [k24, k7, open, rows7, recent, gmailRow, devices] = await Promise.all([
+    // All 8 queries run in a single parallel batch → one network round-trip to Supabase.
+    const [k24, k7, open, rows7, recent, gmailRow, devices, trendRows] = await Promise.all([
         get(`SELECT COUNT(*) total, SUM(CASE WHEN verdict = 'malicious' THEN 1 ELSE 0 END) malicious, SUM(CASE WHEN verdict = 'suspicious' THEN 1 ELSE 0 END) suspicious, SUM(CASE WHEN verdict = 'legit' THEN 1 ELSE 0 END) legit
              FROM detections WHERE user_id = ? AND created_at >= ?`, [uid, since24]),
         get(`SELECT COUNT(*) total, SUM(CASE WHEN verdict = 'malicious' THEN 1 ELSE 0 END) malicious, AVG(confidence) confidence FROM detections WHERE user_id = ? AND created_at >= ?`, [uid, since7]),
@@ -225,11 +233,11 @@ router.get('/overview', async (req, res) => {
              FROM detections WHERE user_id = ? ORDER BY id DESC LIMIT 25`, [uid]),
         get('SELECT email, status, last_error, messages_scanned, last_event_at, enabled FROM gmail_accounts WHERE user_id = ?', [uid]),
         all('SELECT id, name, platform, messages_received, last_seen_at FROM devices WHERE user_id = ? ORDER BY id', [uid]),
+        // 12-day daily totals for the dashboard bar chart — merged into the parallel batch
+        // to save one sequential round-trip (was separate await after Promise.all).
+        all(`SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM detections
+             WHERE user_id = ? AND created_at >= ? GROUP BY day`, [uid, daysAgoIso(12)]),
     ]);
-
-    // 12-day daily totals for the dashboard bar chart (aggregated in SQL; scoped to the user).
-    const trendRows = await all(`SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS n FROM detections
-                                 WHERE user_id = ? AND created_at >= ? GROUP BY day`, [uid, daysAgoIso(12)]);
     const trendMap = new Map(trendRows.map(r => [r.day, r.n]));
     const trend = [];
     for (let i = 11; i >= 0; i--) {

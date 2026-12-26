@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261227">
-<link rel="stylesheet" href="css/fs-base.css?v=20261227">
-<link rel="stylesheet" href="css/fs-console.css?v=20261227">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261228">
+<link rel="stylesheet" href="css/fs-base.css?v=20261228">
+<link rel="stylesheet" href="css/fs-console.css?v=20261228">
 <style>
 .ov-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .chart-wrap { border: 1px solid var(--line); padding: 20px; }
@@ -84,12 +84,12 @@
 </nav>
 
 <main class="console-main" data-page="overview">
-  <!-- KPI strip -->
+  <!-- KPI strip — values start as skeletons, replaced by dashboard.js -->
   <div class="kpi-strip" id="metrics" style="border:1px solid var(--line);margin-bottom:24px" aria-label="Key metrics">
-    <div class="kpi"><div class="kpi-val" id="kpi-total">—</div><div class="kpi-label">Analysed</div></div>
-    <div class="kpi"><div class="kpi-val" id="kpi-malicious" style="color:var(--malicious)">—</div><div class="kpi-label">Malicious</div></div>
-    <div class="kpi"><div class="kpi-val" id="kpi-open">—</div><div class="kpi-label">Open incidents</div></div>
-    <div class="kpi"><div class="kpi-val" id="kpi-ttv">—</div><div class="kpi-label">Avg. time to verdict</div></div>
+    <div class="kpi"><div class="kpi-val"><span class="skel" style="display:inline-block;width:3ch;height:1em"></span></div><div class="kpi-label">Analysed</div></div>
+    <div class="kpi"><div class="kpi-val" style="color:var(--malicious)"><span class="skel" style="display:inline-block;width:2ch;height:1em"></span></div><div class="kpi-label">Malicious</div></div>
+    <div class="kpi"><div class="kpi-val"><span class="skel" style="display:inline-block;width:2ch;height:1em"></span></div><div class="kpi-label">Open incidents</div></div>
+    <div class="kpi"><div class="kpi-val"><span class="skel" style="display:inline-block;width:4ch;height:1em"></span></div><div class="kpi-label">Avg. time to verdict</div></div>
   </div>
 
   <!-- main content -->
@@ -111,7 +111,12 @@
           <span class="mono">Recent detections</span>
           <a class="meta u-line" href="/detections.html">View all</a>
         </div>
-        <ul id="activity" class="ld-row-list" aria-live="polite" aria-label="Recent detection feed"></ul>
+        <ul id="activity" class="ld-row-list" aria-live="polite" aria-label="Recent detection feed">
+          <!-- skeleton items replaced by dashboard.js on first load -->
+          <li class="skel-row" aria-hidden="true" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="width:32px;height:32px;border-radius:50%;flex-shrink:0" class="skel"></span><span style="flex:1;height:14px" class="skel"></span></li>
+          <li class="skel-row" aria-hidden="true" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="width:32px;height:32px;border-radius:50%;flex-shrink:0" class="skel"></span><span style="flex:1;height:14px" class="skel"></span></li>
+          <li class="skel-row" aria-hidden="true" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="width:32px;height:32px;border-radius:50%;flex-shrink:0" class="skel"></span><span style="flex:1;height:14px" class="skel"></span></li>
+        </ul>
         <p class="meta" id="activity-sub" style="padding-top:12px;color:var(--note)"></p>
       </div>
     </div>
@@ -134,9 +139,9 @@
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261227"></script>
-<script src="js/report.js?v=20261227"></script>
-<script src="js/drawer.js?v=20261227"></script>
-<script src="js/dashboard.js?v=20261227"></script>
+<script src="js/core.js?v=20261228"></script>
+<script src="js/report.js?v=20261228"></script>
+<script src="js/drawer.js?v=20261228"></script>
+<script src="js/dashboard.js?v=20261228"></script>
 </body>
 </html>

@@ -163,6 +163,15 @@ const ALLOWED_PORTS = new Set([80, 443, 8000, 8008, 8080, 8443, 8888]);
 
 const settle = p => p.then(v => v, () => null);
 
+// Codes from the system resolver (or Vercel sandbox) that do NOT mean "domain exists but
+// is unreachable". Instead they mean the resolver itself is unavailable or busy, so we
+// fall back to a direct DNS resolver before deciding whether the domain exists.
+// EBUSY  — Vercel: non-existent domain lookup returns EBUSY on the sandbox resolver
+// EAI_AGAIN — transient resolver failure (e.g. resolver restarting)
+// ESERVFAIL — upstream resolver returned SERVFAIL (not authoritative NXDOMAIN)
+// ETIMEOUT is intentionally NOT here: a resolver timeout is not evidence of nxdomain.
+const TRANSIENT_DNS_CODES = new Set(['EBUSY', 'EAI_AGAIN', 'ESERVFAIL']);
+
 let workingResolver = null;
 async function getResolver() {
     if (workingResolver) return workingResolver;
@@ -185,9 +194,11 @@ async function probeDns(host, registrable) {
         addresses = await dns.promises.lookup(host, { all: true, verbatim: true });
     } catch (e) {
         nxdomain = e.code === 'ENOTFOUND' || e.code === 'ENODATA';
-        if (!nxdomain && e.code === 'EAI_AGAIN') {
+        if (!nxdomain && TRANSIENT_DNS_CODES.has(e.code)) {
             const r = await getResolver();
             if (r) {
+                // Only ENOTFOUND/ENODATA from the direct resolver mean nxdomain.
+                // ETIMEOUT, ECONNREFUSED, etc. from the resolver are NOT nxdomain.
                 try { await r.resolve4(host); } catch (e2) { nxdomain = e2.code === 'ENOTFOUND' || e2.code === 'ENODATA'; }
             }
         }
