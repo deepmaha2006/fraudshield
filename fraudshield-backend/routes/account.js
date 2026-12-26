@@ -83,7 +83,13 @@ router.post('/register', authLimiter, requireTurnstile, validate({
             return lastID;
         });
         log.security('account.registered', { rid: req.id, ip: req.ip, uid: userId, level: 'info' });
-        await issueVerification({ id: userId, full_name: fullName, email }, req);
+        // Send verification email but do not block registration if the mailer fails —
+        // the account exists and the user can request a new link from Settings after sign-in.
+        try {
+            await issueVerification({ id: userId, full_name: fullName, email }, req);
+        } catch (mailErr) {
+            log.error('account.verify_email_send_failed', { rid: req.id, uid: userId, err: mailErr.message });
+        }
     } catch (err) {
         if (!/UNIQUE/.test(err.message) && err.code !== '23505') throw err; // SQLite / PostgreSQL unique violation
         // Same response as success: registration must not reveal which e-mails exist.

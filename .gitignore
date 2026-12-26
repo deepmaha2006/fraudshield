@@ -48,3 +48,5 @@ android-companion/.idea/
 Thumbs.db
 .vscode/
 .idea/
+
+.vercel
