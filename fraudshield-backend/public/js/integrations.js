@@ -23,7 +23,7 @@
         if (!g) {
             if ($('gmail-form') && !$('g-toggle')) return; // keep what the user is typing
             $('gmail-body').innerHTML = `
-              <p class="muted" style="margin:0">FraudShield signs in over IMAP and holds an IDLE connection, so Gmail pushes each new message instantly.
+              <p class="muted" style="margin:0">${state.polling ? 'FraudShield signs in over IMAP and checks for new mail every minute while it is open, and once a day in the background.' : 'FraudShield signs in over IMAP and holds an IDLE connection, so Gmail pushes each new message instantly.'}
                 Every e-mail gets SPF/DKIM/DMARC checks, sender-spoofing checks, and live analysis of each link it contains. Malicious mail is labelled <span class="mono">FraudShield/Threat</span> in Gmail.</p>
               <ol class="steps">
                 <li>Turn on <b>2-Step Verification</b> for the Google account.</li>
@@ -108,7 +108,7 @@
 
     $('pair-form').addEventListener('submit', async e => {
         e.preventDefault();
-        const name = e.target.name.value.trim();
+        const name = $('pair-name').value.trim() || undefined;
         try {
             const r = await FS.api('/integrations/devices', { method: 'POST', body: { name } });
             e.target.reset();

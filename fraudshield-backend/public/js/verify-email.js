@@ -2,13 +2,16 @@
 // (never sent in the request line or Referer) and is removed immediately.
 
 (async () => {
-    document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = FS.icon(el.dataset.icon, el.className); });
-    const status = document.getElementById('status');
+    const $ = id => document.getElementById(id);
     const token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
     history.replaceState(null, '', location.pathname);
-    const show = (cls, msg) => { status.className = `callout ${cls}`; status.textContent = msg; };
+    const show = (title, msg) => {
+        $('verify-title').textContent = title;
+        $('verify-message').textContent = msg;
+        $('verify-next').hidden = false;
+    };
 
-    if (!/^[\w-]{20,100}$/.test(token)) return show('danger', 'This confirmation link is incomplete. Request a new one from Settings.');
+    if (!/^[\w-]{20,100}$/.test(token)) return show('Link not valid', 'This confirmation link is incomplete. Request a new one from your profile page.');
     try {
         const res = await fetch('/api/email/verify', {
             method: 'POST',
@@ -16,8 +19,8 @@
             body: JSON.stringify({ token }),
         });
         const data = await res.json().catch(() => ({}));
-        show(res.ok ? 'ok' : 'danger', data.message || 'Confirmation failed.');
+        show(res.ok ? 'E-mail confirmed' : 'Link not valid', data.message || 'Confirmation failed. Try the link again.');
     } catch {
-        show('danger', 'Could not reach the server. Try the link again.');
+        show('No connection', 'Could not reach the server. Open the link again when you are online.');
     }
 })();

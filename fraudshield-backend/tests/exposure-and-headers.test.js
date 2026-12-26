@@ -36,7 +36,7 @@ test('security headers are present on pages and API responses', async () => {
     const page = await fetch(`${srv.base}/index.html`);
     const csp = page.headers.get('content-security-policy');
     assert.match(csp, /default-src 'self'/);
-    assert.match(csp, /script-src 'self' https:\/\/cdnjs\.cloudflare\.com https:\/\/challenges\.cloudflare\.com(;|$)/, 'no unsafe-inline / unsafe-eval scripts');
+    assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/, 'no unsafe-inline / unsafe-eval scripts');
     assert.match(csp, /frame-ancestors 'none'/);
     assert.match(csp, /object-src 'none'/);
     assert.equal(page.headers.get('x-content-type-options'), 'nosniff');

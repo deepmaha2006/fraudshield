@@ -148,20 +148,60 @@ const FS = (() => {
     const emit = (event, data) => (listeners[event] || []).forEach(fn => fn(data));
     let streamState = 'connecting';
 
+    function onDetection(d) {
+        emit('detection', d);
+        if (d.verdict === 'malicious' && d.source !== 'manual') {
+            toast(`${SOURCES[d.source]?.label || d.source}: ${d.subject || d.sender || d.target}`, 'alert', `Malicious · risk ${d.risk}`);
+        }
+        bumpOpenCount(d);
+    }
+
     function connectStream() {
+        if (session.live === 'poll') return startPolling();
         const es = new EventSource('/api/stream', { withCredentials: true }); // same-origin cookie; no token in the URL
         const setState = s => { streamState = s; emit('stream', s); renderFeedState(); };
         es.addEventListener('hello', () => setState('live'));
-        es.addEventListener('detection', e => {
-            const d = JSON.parse(e.data);
-            emit('detection', d);
-            if (d.verdict === 'malicious' && d.source !== 'manual') {
-                toast(`${SOURCES[d.source]?.label || d.source}: ${d.subject || d.sender || d.target}`, 'alert', `Malicious · risk ${d.risk}`);
-            }
-            bumpOpenCount(d);
-        });
+        es.addEventListener('detection', e => onDetection(JSON.parse(e.data)));
         es.addEventListener('integration', e => emit('integration', JSON.parse(e.data)));
         es.onerror = () => setState(es.readyState === EventSource.CLOSED ? 'down' : 'reconnecting');
+    }
+
+    // Hosts without long-lived connections: ask for news every few seconds while the page is visible.
+    const POLL_MS = 15000;
+    const GMAIL_SYNC_MS = 60000;
+    function startPolling() {
+        let cursor = null, gmailKey = null, lastSync = 0, busy = false, syncing = false;
+        const setState = s => { if (s !== streamState) { streamState = s; emit('stream', s); } renderFeedState(); };
+        async function tick() {
+            if (busy || document.hidden) return;
+            busy = true;
+            try {
+                const res = await fetch(`/api/live${cursor === null ? '' : `?after=${cursor}`}`, { credentials: 'same-origin', cache: 'no-store' });
+                if (res.status === 401) return toLogin();
+                if (!res.ok) throw new Error('unavailable');
+                const d = await res.json();
+                cursor = d.cursor;
+                setState('live');
+                d.items.forEach(onDetection);
+                const g = d.gmail;
+                const key = g ? `${g.status}|${g.enabled}|${g.messages_scanned}` : '';
+                if (gmailKey !== null && key !== gmailKey) emit('integration', { type: 'gmail', status: g ? g.status : 'disconnected', error: g?.last_error, email: g?.email });
+                gmailKey = key;
+                if (g && g.enabled && g.status !== 'auth_failed' && !syncing && (g.status === 'connecting' || Date.now() - lastSync > GMAIL_SYNC_MS)) {
+                    lastSync = Date.now();
+                    syncing = true;
+                    fetch('/api/integrations/gmail/sync', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': session.csrf || '' } })
+                        .catch(() => {}).finally(() => { syncing = false; tick(); });
+                }
+            } catch {
+                setState('reconnecting');
+            } finally {
+                busy = false;
+            }
+        }
+        tick();
+        setInterval(tick, POLL_MS);
+        document.addEventListener('visibilitychange', tick);
     }
 
     function renderFeedState() {
@@ -293,7 +333,7 @@ const FS = (() => {
         if (res.status >= 500) { toServerError(); return false; }
         if (!res.ok) { toLogin(); return false; }
         const data = await res.json();
-        session = { user: data.user || {}, csrf: data.csrf };
+        session = { user: data.user || {}, csrf: data.csrf, live: data.live };
         if (shell) buildShell();
         connectStream();
         Promise.all([
@@ -301,6 +341,24 @@ const FS = (() => {
             api('/detections?status=open&verdict=suspicious&limit=1'),
         ]).then(([m, s]) => setOpenCount(m.total + s.total)).catch(() => {});
         return true;
+    }
+
+    /**
+     * Stacked bar chart made of plain elements: no chart library, nothing to load or be blocked.
+     * labels: one per bar; series: [{ name, color, values }]. The page keeps a data table for screen readers.
+     */
+    function bars(el, labels, series) {
+        const totals = labels.map((_, i) => series.reduce((sum, s) => sum + s.values[i], 0));
+        const max = Math.max(1, ...totals);
+        const every = Math.ceil(labels.length / 6);
+        el.classList.add('bars');
+        el.setAttribute('role', 'img');
+        el.setAttribute('aria-label', `Bar chart, ${labels[0]} to ${labels.at(-1)}, highest day ${Math.max(0, ...totals)}`);
+        el.innerHTML = labels.map((l, i) => {
+            const title = `${l}: ${series.length > 1 ? series.map(s => `${s.values[i]} ${s.name}`).join(', ') : totals[i]}`;
+            const parts = series.map(s => s.values[i] ? `<i style="height:${s.values[i] / max * 100}%;background:${s.color}"></i>` : '').join('');
+            return `<div class="bars-col" title="${esc(title)}"><b>${labels.length <= 14 && totals[i] ? totals[i] : ''}</b><div class="bars-stack">${parts}</div><span>${(labels.length - 1 - i) % every === 0 ? esc(l) : ''}</span></div>`;
+        }).join('');
     }
 
     function download(filename, text, type = 'application/json') {
@@ -372,7 +430,7 @@ const FS = (() => {
     return {
         banner,
         icon, esc, defang, verdictBadge, riskBar, riskColor, sourceLabel, timeAgo, fmtTime, fmtNum,
-        api, toast, on, init, user, updateUser, logout, download, copy, initials,
+        api, toast, on, init, bars, user, updateUser, logout, download, copy, initials,
         VERDICT_COLOR, VERDICT_LABEL, SOURCES, STATUS_LABEL, setOpenCount,
     };
 })();

@@ -185,3 +185,7 @@ html.motion-off *, html.motion-off *::before, html.motion-off *::after { animati
 .coverage-grid .cell .dot-icon .lit { transform: scale(.82); opacity: .82; } .coverage-grid .cell:hover .dot-icon .lit { transform: none; opacity: 1; }
 @media (min-width: 992px) and (max-height: 800px) { .site .top .nav-list { gap: 5px; } .hx-lead { margin: 2.6svh 0 3.4svh !important; } }
 .site .toasts[hidden] { display: none; }
+
+/* Message kept in the sign-in dialog after sign-up or a reset request. */
+.login-note { margin: 0 0 24px; padding: 14px 16px; background: var(--mist); border-left: 3px solid var(--ink); font-size: var(--b2); line-height: 1.5; }
+.login-note.hidden { display: none; }

@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
-<link rel="stylesheet" href="css/fs-console.css">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
+<link rel="stylesheet" href="css/fs-console.css?v=20261226">
 <style>
 .det-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
 .det-search { flex: 1; min-width: 160px; border: 0; border-bottom: 1px solid var(--line-bold); padding: 7px 0; font: 500 var(--b2)/1 var(--f-body); background: none; color: var(--ink); outline: 0; }
@@ -77,22 +77,23 @@
     <select class="det-select" id="det-source" name="source">
       <option value="">All sources</option>
       <option value="gmail">Gmail</option>
-      <option value="sms">SMS</option>
-      <option value="api">API</option>
+      <option value="sms">Android SMS</option>
+      <option value="screenshot">Screenshot</option>
       <option value="manual">Manual</option>
     </select>
     <label class="visually-hidden" for="det-status">Status</label>
     <select class="det-select" id="det-status" name="status">
       <option value="">All statuses</option>
       <option value="open">Open</option>
-      <option value="closed">Closed</option>
-      <option value="fp">False positive</option>
+      <option value="acknowledged">Acknowledged</option>
+      <option value="resolved">Resolved</option>
+      <option value="false_positive">False positive</option>
     </select>
-    <span class="det-count"><span id="count">—</span> results</span>
+    <span class="det-count" id="count">—</span>
   </form>
 
   <!-- table: 7 columns as expected by detections.js -->
-  <table class="det-table" style="width:100%;border-collapse:collapse">
+  <div class="table-scroll"><table class="det-table" style="width:100%;border-collapse:collapse">
     <thead>
       <tr class="det-col-head">
         <th scope="col" class="col-id">ID</th>
@@ -105,7 +106,7 @@
       </tr>
     </thead>
     <tbody id="rows" aria-label="Detections" aria-live="polite"></tbody>
-  </table>
+  </table></div>
 
   <!-- pagination -->
   <div class="pager">
@@ -116,9 +117,9 @@
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js"></script>
-<script src="js/report.js"></script>
-<script src="js/drawer.js"></script>
-<script src="js/detections.js"></script>
+<script src="js/core.js?v=20261226"></script>
+<script src="js/report.js?v=20261226"></script>
+<script src="js/drawer.js?v=20261226"></script>
+<script src="js/detections.js?v=20261226"></script>
 </body>
 </html>

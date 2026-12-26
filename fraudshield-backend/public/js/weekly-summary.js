@@ -4,9 +4,7 @@
     if (!(await FS.init())) return;
     const { esc, icon, riskBar, sourceLabel, fmtTime, fmtNum, defang, SOURCES, STATUS_LABEL } = FS;
     const $ = id => document.getElementById(id);
-    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     const VERDICTS = [['legit', 'Legit', '--legit'], ['suspicious', 'Suspicious', '--suspicious'], ['malicious', 'Malicious', '--malicious']];
-    let chart;
 
     $('print-btn').innerHTML = `${icon('print')}Print / PDF`;
     $('print-btn').addEventListener('click', () => window.print());
@@ -38,11 +36,11 @@
             ['Suspicious', fmtNum(r.byVerdict.suspicious), pct(r.byVerdict.suspicious)],
             ['Legit', fmtNum(r.byVerdict.legit), pct(r.byVerdict.legit)],
             ['Still open', fmtNum(r.byStatus.open), 'need triage'],
-        ].map(([l, v, m]) => `<div class="panel kpi"><div class="eyebrow">${l}</div><div class="value">${v}</div><div class="meta">${m}</div></div>`).join('');
+        ].map(([l, v, m]) => `<div class="kpi"><div class="eyebrow">${l}</div><div class="value">${v}</div><div class="meta">${m}</div></div>`).join('');
 
-        hbars($('sources'), Object.entries(r.bySource).map(([k, n]) => ({ label: SOURCES[k]?.label || k, count: n })), 'var(--info)');
-        hbars($('statuses'), Object.entries(r.byStatus).map(([k, n]) => ({ label: STATUS_LABEL[k], count: n })), 'var(--text-3)');
-        hbars($('indicators'), r.topIndicators.map(i => ({ label: i.label, count: i.count })), 'var(--serious)');
+        hbars($('sources'), Object.entries(r.bySource).map(([k, n]) => ({ label: SOURCES[k]?.label || k, count: n })), 'var(--ink)');
+        hbars($('statuses'), Object.entries(r.byStatus).map(([k, n]) => ({ label: STATUS_LABEL[k], count: n })), 'var(--note)');
+        hbars($('indicators'), r.topIndicators.map(i => ({ label: i.label, count: i.count })), 'var(--suspicious)');
 
         $('high').innerHTML = r.highRisk.length ? r.highRisk.map(d => `
           <tr class="clickable" data-id="${d.id}"><td class="nowrap dim">${esc(fmtTime(d.created_at))}</td><td>${sourceLabel(d.source)}</td>
@@ -52,29 +50,10 @@
         const series = fillDays(r.daily, days);
         const labels = series.map(d => new Date(d.day + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
         $('legend').innerHTML = VERDICTS.map(([, l, v]) => `<span><i style="background:var(${v})"></i>${l}</span>`).join('');
-        $('daily-table').innerHTML = `<table class="data"><thead><tr><th>Day</th>${VERDICTS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>
-          <tbody>${series.filter(d => d.legit + d.suspicious + d.malicious).map((d, i) => `<tr><td>${esc(d.day)}</td>${VERDICTS.map(([k]) => `<td class="mono">${d[k]}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="4" class="dim">No data</td></tr>'}</tbody></table>`;
+        $('daily-table').innerHTML = `<thead><tr><th>Day</th>${VERDICTS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>
+          <tbody>${series.filter(d => d.legit + d.suspicious + d.malicious).map((d, i) => `<tr><td>${esc(d.day)}</td>${VERDICTS.map(([k]) => `<td class="mono">${d[k]}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="4" class="dim">No data</td></tr>'}</tbody>`;
 
-        chart?.destroy();
-        chart = new Chart($('daily'), {
-            type: 'bar',
-            data: {
-                labels,
-                datasets: VERDICTS.map(([k, l, v]) => ({
-                    label: l, data: series.map(d => d[k]), backgroundColor: css(v),
-                    borderColor: css('--surface-1'), borderWidth: { top: 2 }, borderSkipped: false, borderRadius: 3, maxBarThickness: 28,
-                })),
-            },
-            options: {
-                maintainAspectRatio: false, animation: { duration: 250 },
-                interaction: { mode: 'index', intersect: false },
-                plugins: { legend: { display: false }, tooltip: { backgroundColor: css('--surface-3'), borderColor: css('--border-strong'), borderWidth: 1, titleColor: css('--text'), bodyColor: css('--text-2'), padding: 10 } },
-                scales: {
-                    x: { stacked: true, grid: { display: false }, ticks: { color: css('--text-3'), maxRotation: 0, autoSkipPadding: 12, font: { size: 11 } }, border: { color: css('--border') } },
-                    y: { stacked: true, beginAtZero: true, ticks: { color: css('--text-3'), precision: 0, font: { size: 11 } }, grid: { color: css('--border') }, border: { display: false } },
-                },
-            },
-        });
+        FS.bars($('daily'), labels, VERDICTS.map(([k, l, v]) => ({ name: l.toLowerCase(), color: `var(${v})`, values: series.map(d => d[k]) })));
     }
 
     $('high').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) Drawer.open(tr.dataset.id); });

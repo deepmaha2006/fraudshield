@@ -9,16 +9,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
-<link rel="stylesheet" href="css/fs-console.css">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
+<link rel="stylesheet" href="css/fs-console.css?v=20261226">
 <style>
 @media print {
   .console-bar, .no-print { display: none !important; }
   body { background: white !important; }
   .console-main { padding: 0 !important; }
 }
-.report-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); margin-bottom: 32px; }
+.report-kpi { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1px solid var(--line); margin-bottom: 32px; }
 .report-kpi .kpi { padding: 20px 24px; border-right: 1px solid var(--line); }
 .report-kpi .kpi:last-child { border-right: 0; }
 .chart-block { border: 1px solid var(--line); padding: 20px; margin-bottom: 24px; }
@@ -67,7 +67,7 @@
   <div class="report-row">
     <div class="chart-block">
       <div class="mono" style="margin-bottom:16px">Daily verdicts <span class="meta" id="legend"></span></div>
-      <div id="daily" style="height:120px;position:relative"></div>
+      <div id="daily"></div>
       <table class="visually-hidden" id="daily-table"></table>
     </div>
     <div class="chart-block">
@@ -90,14 +90,14 @@
 
   <div class="chart-block">
     <div class="mono" style="margin-bottom:16px">High-severity detections</div>
-    <div id="high"></div>
+    <div class="table-scroll"><table class="det-table" style="width:100%;border-collapse:collapse"><tbody id="high"></tbody></table></div>
   </div>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js"></script>
-<script src="js/report.js"></script>
-<script src="js/drawer.js"></script>
-<script src="js/weekly-summary.js"></script>
+<script src="js/core.js?v=20261226"></script>
+<script src="js/report.js?v=20261226"></script>
+<script src="js/drawer.js?v=20261226"></script>
+<script src="js/weekly-summary.js?v=20261226"></script>
 </body>
 </html>

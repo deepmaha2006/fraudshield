@@ -2,7 +2,8 @@
 
 const express = require('express');
 const os = require('os');
-const { run, get, all } = require('../db');
+const crypto = require('crypto');
+const { run, get, all, purgeExpired } = require('../db');
 const config = require('../lib/config');
 const { log } = require('../lib/logger');
 const { authenticate, requireCsrf, rateLimit, validate, httpError, EMAIL } = require('../lib/http');
@@ -83,6 +84,21 @@ router.get('/ingest/ping', ingestIpLimiter, authenticateDevice, async (req, res)
     res.json({ ok: true, device: req.device.name });
 });
 
+// ---------------------------------------------------------------- scheduled maintenance (hosts without a long-running process)
+// Called by Vercel Cron (or any scheduler) with "Authorization: Bearer <CRON_SECRET>".
+router.get('/cron', async (req, res) => {
+    const given = Buffer.from(req.get('authorization') || '');
+    const want = Buffer.from(`Bearer ${config.cronSecret}`);
+    if (config.cronSecret.length < 16 || given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+        log.security('cron.rejected', { rid: req.id, ip: req.ip, configured: Boolean(config.cronSecret) });
+        return res.status(401).json({ message: 'Authentication required.' });
+    }
+    const purged = await purgeExpired();
+    const mailboxes = await gmail.syncAll();
+    log.info('cron.done', { ...purged, mailboxes });
+    res.json({ ok: true });
+});
+
 // ---------------------------------------------------------------- everything below needs a console session
 router.use('/integrations', authenticate, requireCsrf);
 
@@ -91,7 +107,7 @@ router.get('/integrations', async (req, res) => {
         get('SELECT email, enabled, status, last_error, messages_scanned, last_event_at, created_at FROM gmail_accounts WHERE user_id = ?', [req.user.id]),
         all('SELECT id, name, platform, messages_received, last_seen_at, created_at FROM devices WHERE user_id = ? ORDER BY id', [req.user.id]),
     ]);
-    res.json({ gmail: g ? { ...g, live: gmail.watcherStatus(req.user.id) } : null, devices, serverUrls: serverUrls(req) });
+    res.json({ gmail: g ? { ...g, live: gmail.watcherStatus(req.user.id) } : null, devices, serverUrls: serverUrls(req), polling: config.serverless });
 });
 
 router.post('/integrations/gmail', rateLimit({ name: 'gmail-connect', windowMs: 10 * 60 * 1000, max: 8, keyFn: req => `g${req.user.id}` }), validate({
@@ -108,21 +124,30 @@ router.post('/integrations/gmail', rateLimit({ name: 'gmail-connect', windowMs: 
                ON CONFLICT(user_id) DO UPDATE SET email = excluded.email, secret = excluded.secret, enabled = 1,
                status = 'connecting', last_error = NULL, last_uid = NULL, uid_validity = NULL`,
         [req.user.id, email, encrypt(appPassword)]);
-    gmail.startWatcher(req.user.id).catch(err => log.error('gmail.start_failed', { uid: req.user.id, message: err.message }));
+    // Serverless: the console page triggers the first sync right after this response.
+    if (!config.serverless) gmail.startWatcher(req.user.id).catch(err => log.error('gmail.start_failed', { uid: req.user.id, message: err.message }));
     log.security('integration.gmail_connected', { rid: req.id, uid: req.user.id, level: 'info' });
-    res.json({ message: `Monitoring ${email} in real time. The latest messages are being analysed now.` });
+    res.json({ message: `${config.serverless ? `Connected to ${email}. New mail is checked every minute while FraudShield is open.` : `Monitoring ${email} in real time.`} The latest messages are being analysed now.` });
 });
 
 router.patch('/integrations/gmail', validate({ enabled: { type: 'boolean', required: true } }), async (req, res) => {
     const { enabled } = req.valid;
     const { changes } = await run('UPDATE gmail_accounts SET enabled = ?, status = ? WHERE user_id = ?', [+enabled, enabled ? 'connecting' : 'paused', req.user.id]);
     if (!changes) throw httpError(404, 'No Gmail account connected.');
-    if (enabled) gmail.startWatcher(req.user.id).catch(err => log.error('gmail.start_failed', { uid: req.user.id, message: err.message }));
-    else {
+    if (enabled) {
+        if (!config.serverless) gmail.startWatcher(req.user.id).catch(err => log.error('gmail.start_failed', { uid: req.user.id, message: err.message }));
+    } else {
         await gmail.stopWatcher(req.user.id);
         publish(req.user.id, 'integration', { type: 'gmail', status: 'paused' });
     }
     res.json({ message: enabled ? 'Gmail monitoring resumed.' : 'Gmail monitoring paused.' });
+});
+
+// Serverless hosts only: check the mailbox now. The console calls this while it is open.
+router.post('/integrations/gmail/sync', rateLimit({ name: 'gmail-sync', windowMs: 60 * 1000, max: 6, keyFn: req => `g${req.user.id}` }), async (req, res) => {
+    if (!config.serverless) return res.json({ synced: false }); // the IDLE watcher already does it
+    const synced = await gmail.syncOnce(req.user.id).catch(err => { log.warn('gmail.sync_failed', { uid: req.user.id, message: err.message }); return false; });
+    res.json({ synced });
 });
 
 router.delete('/integrations/gmail', async (req, res) => {
@@ -147,7 +172,7 @@ router.post('/integrations/devices', validate({ name: { type: 'string', max: 60,
 
 router.delete('/integrations/devices/:id', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id)) throw httpError(404, 'Device not found.');
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw httpError(404, 'Device not found.');
     const { changes } = await run('DELETE FROM devices WHERE id = ? AND user_id = ?', [id, req.user.id]);
     if (!changes) throw httpError(404, 'Device not found.');
     publish(req.user.id, 'integration', { type: 'device', id, status: 'revoked' });

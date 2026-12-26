@@ -25,7 +25,7 @@ function createApp() {
             useDefaults: false,
             directives: {
                 defaultSrc: ["'self'"],
-                scriptSrc: ["'self'", 'https://cdnjs.cloudflare.com', 'https://challenges.cloudflare.com'],
+                scriptSrc: ["'self'", 'https://challenges.cloudflare.com'],
                 // Inline style attributes are used for computed widths/colours; no inline scripts are allowed.
                 styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
                 fontSrc: ["'self'", 'https://fonts.gstatic.com'],

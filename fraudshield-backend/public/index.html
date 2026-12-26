@@ -9,24 +9,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
-<link rel="stylesheet" href="css/fs-scenes.css">
-<link rel="stylesheet" href="css/fs-landing.css">
-<script src="js/fs-motion-pref.js"></script>
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
+<link rel="stylesheet" href="css/fs-scenes.css?v=20261226">
+<link rel="stylesheet" href="css/fs-landing.css?v=20261226">
+<script src="js/fs-motion-pref.js?v=20261226"></script>
+<script src="js/vendor/gsap.min.js?v=20261226" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js?v=20261226" defer></script>
+<script src="js/vendor/lenis.min.js?v=20261226" defer></script>
+<script src="js/vendor/three.min.js?v=20261226" defer></script>
+<script src="js/fs-world.js?v=20261226" defer></script>
+<script src="js/fs-globe.js?v=20261226" defer></script>
+<script src="js/fs-journey.js?v=20261226" defer></script>
+<script src="js/fs-motion.js?v=20261226" defer></script>
+<script src="js/fs-scenes.js?v=20261226" defer></script>
+<script src="js/core.js?v=20261226" defer></script>
+<script src="js/landing.js?v=20261226" defer></script>
+<script src="js/fs-landing.js?v=20261226" defer></script>
+<!-- Last: it calls _onTurnstileLoad, which landing.js defines. -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
-<script src="js/vendor/gsap.min.js" defer></script>
-<script src="js/vendor/ScrollTrigger.min.js" defer></script>
-<script src="js/vendor/lenis.min.js" defer></script>
-<script src="js/vendor/three.min.js" defer></script>
-<script src="js/fs-world.js" defer></script>
-<script src="js/fs-globe.js" defer></script>
-<script src="js/fs-journey.js" defer></script>
-<script src="js/fs-motion.js" defer></script>
-<script src="js/fs-scenes.js" defer></script>
-<script src="js/core.js" defer></script>
-<script src="js/landing.js" defer></script>
-<script src="js/fs-landing.js" defer></script>
 </head>
 <body class="fs site">
 <a class="skip" href="#main">Skip to content</a>
@@ -377,6 +378,7 @@
       <h2 id="login-title" style="margin:0">Sign in</h2>
       <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
     </div>
+    <p class="login-note hidden" id="login-note" role="status"></p>
     <form id="login-form" style="display:flex;flex-direction:column;gap:24px">
       <div class="err-strip" data-error role="alert"></div>
       <label class="field-l">

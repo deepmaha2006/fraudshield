@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
 <style>
 body.fs { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; }
 .auth-card { width: min(440px, 100%); }
@@ -21,10 +21,11 @@ body.fs { min-height: 100svh; display: flex; flex-direction: column; align-items
 <div class="auth-card">
   <a href="/" class="head h6" style="display:block;margin-bottom:36px;letter-spacing:.04em">FraudShield</a>
   <div id="verify-state" aria-live="polite">
-    <h1 class="head h4" style="margin-bottom:16px">Verifying your email…</h1>
-    <p style="color:var(--note);font-size:var(--b2)">Please wait.</p>
+    <h1 class="head h4" id="verify-title" style="margin-bottom:16px">Verifying your email…</h1>
+    <p id="verify-message" style="color:var(--note);font-size:var(--b2)">Please wait.</p>
   </div>
+  <p id="verify-next" hidden style="margin-top:24px"><a class="pill pill-fill" href="/dashboard.html">Open FraudShield</a></p>
 </div>
-<script src="js/verify-email.js"></script>
+<script src="js/verify-email.js?v=20261226"></script>
 </body>
 </html>

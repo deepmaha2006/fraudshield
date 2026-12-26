@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
-<link rel="stylesheet" href="css/fs-console.css">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
+<link rel="stylesheet" href="css/fs-console.css?v=20261226">
 <style>
 /* analyzer-specific */
 .analyze-tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 36px; gap: 0; position: relative; }
@@ -111,7 +111,7 @@
     <!-- Message form -->
     <form id="form-message" data-pane="message" class="hidden" style="display:flex;flex-direction:column;gap:16px">
       <label class="field-l">
-        <input type="text" id="msg-sender" name="sender" placeholder=" " maxlength="200" autocomplete="off">
+        <input type="text" id="msg-sender" name="sender" placeholder=" " maxlength="120" autocomplete="off">
         <span>Sender (phone or email)</span>
       </label>
       <label class="field-l">
@@ -124,10 +124,10 @@
     <!-- Screenshot form -->
     <form id="form-screenshot" data-pane="screenshot" class="hidden" style="display:flex;flex-direction:column;gap:16px">
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload screenshot">
-        <input type="file" id="shot-input" name="screenshot" accept="image/*" tabindex="-1">
+        <input type="file" id="shot-input" name="screenshot" accept="image/png,image/jpeg,image/webp,image/bmp" tabindex="-1">
         <p class="mono" style="margin-bottom:8px">Drop a screenshot or tap to browse</p>
         <p style="font-size:var(--b2);color:var(--note)">PNG, JPG, WebP — English and Hindi text is extracted</p>
-        <p class="mono" style="margin-top:12px;font-size:var(--m2)" id="shot-name">PNG, JPEG, WebP · max 6 MB</p>
+        <p class="mono" style="margin-top:12px;font-size:var(--m2)" id="shot-name">PNG, JPEG, WebP · max 4 MB</p>
       </div>
       <button class="pill pill-fill" id="shot-submit" type="submit" disabled><span data-label>Analyse screenshot</span></button>
     </form>
@@ -140,17 +140,17 @@
       <div style="margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
         <span class="mono">Recent checks</span>
       </div>
-      <table style="width:100%;border-collapse:collapse">
+      <div class="table-scroll"><table class="det-table" style="width:100%;border-collapse:collapse">
         <tbody id="history"></tbody>
-      </table>
+      </table></div>
     </section>
   </div>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js"></script>
-<script src="js/report.js"></script>
-<script src="js/drawer.js"></script>
-<script src="js/analyzer.js"></script>
+<script src="js/core.js?v=20261226"></script>
+<script src="js/report.js?v=20261226"></script>
+<script src="js/drawer.js?v=20261226"></script>
+<script src="js/analyzer.js?v=20261226"></script>
 </body>
 </html>

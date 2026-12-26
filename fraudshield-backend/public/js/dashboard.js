@@ -53,33 +53,12 @@
 
     const dayLabel = iso => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-    let chart;
     function renderTrend(trend) {
         $('range-text').textContent = `${dayLabel(trend[0].day)} – ${dayLabel(trend.at(-1).day)}, ${trend.at(-1).day.slice(0, 4)}`;
-        $('trend-table').innerHTML = `<table class="data"><thead><tr><th>Day</th><th>Detections</th></tr></thead><tbody>${
-            trend.map(d => `<tr><td>${esc(dayLabel(d.day))}</td><td class="mono">${d.total}</td></tr>`).join('')}</tbody></table>`;
+        $('trend-table').innerHTML = `<thead><tr><th>Day</th><th>Detections</th></tr></thead><tbody>${
+            trend.map(d => `<tr><td>${esc(dayLabel(d.day))}</td><td class="mono">${d.total}</td></tr>`).join('')}</tbody>`;
 
-        const labels = trend.map(d => dayLabel(d.day));
-        const data = trend.map(d => d.total);
-        if (chart) { chart.data.labels = labels; chart.data.datasets[0].data = data; chart.update(); return; }
-        chart = new Chart($('trend'), {
-            type: 'bar',
-            data: { labels, datasets: [{ label: 'Detections', data, backgroundColor: '#18181b', hoverBackgroundColor: '#3f3f46', borderRadius: 4, borderSkipped: 'start', maxBarThickness: 44 }] },
-            options: {
-                maintainAspectRatio: false,
-                animation: { duration: 300 },
-                interaction: { mode: 'index', intersect: false },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { backgroundColor: '#18181b', titleColor: '#fff', bodyColor: '#e4e4e7', padding: 10, displayColors: false,
-                        callbacks: { label: c => `${c.parsed.y} detection${c.parsed.y === 1 ? '' : 's'}` } },
-                },
-                scales: {
-                    x: { grid: { display: false }, border: { display: false }, ticks: { color: '#777780', font: { size: 12 }, maxRotation: 0, autoSkipPadding: 10 } },
-                    y: { beginAtZero: true, grid: { display: false }, border: { display: false }, ticks: { color: '#777780', font: { size: 12 }, precision: 0, maxTicksLimit: 6 } },
-                },
-            },
-        });
+        FS.bars($('trend'), trend.map(d => dayLabel(d.day)), [{ name: 'detections', color: 'var(--ink)', values: trend.map(d => d.total) }]);
     }
 
     function renderActivity(recent, total7d) {

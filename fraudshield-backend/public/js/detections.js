@@ -69,7 +69,7 @@
         tbody.insertAdjacentHTML('afterbegin', row(d));
         tbody.firstElementChild.classList.add('flash');
         total++;
-        $('count').textContent = `${total.toLocaleString()} results`;
+        $('count').textContent = `${total.toLocaleString()} result${total === 1 ? '' : 's'}`;
     });
 
     $('export-btn').addEventListener('click', () => {

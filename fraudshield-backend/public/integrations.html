@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
-<link rel="stylesheet" href="css/fs-console.css">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
+<link rel="stylesheet" href="css/fs-console.css?v=20261226">
 <style>
 .int-panel { border: 1px solid var(--line); padding: clamp(24px, 3vw, 40px); margin-bottom: 24px; }
 .int-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
@@ -49,8 +49,7 @@
       <span class="int-status" id="gmail-state">Not connected</span>
     </div>
     <div id="gmail-body">
-      <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:20px">When connected, every new email is scanned as it arrives. FraudShield adds a label for malicious messages.</p>
-      <a class="pill pill-fill" href="/api/auth/google" id="gmail-connect">Connect Gmail account</a>
+      <p style="font-size:var(--b2);color:var(--ink-72);margin:0">Loading…</p>
     </div>
   </section>
 
@@ -59,11 +58,11 @@
     <div class="int-panel-head">
       <h2 id="android-heading" class="head h5">Android SMS</h2>
     </div>
-    <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:20px">Install the FraudShield companion app and enter the code shown here. SMS messages with links are forwarded automatically.</p>
+    <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:20px">Name the phone and press Pair device. You get a server address and a one-time device token: enter both in the FraudShield companion app or any SMS-forwarder app. Every SMS it forwards is analysed here.</p>
     <form id="pair-form" style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
       <label class="field-l" style="flex:1;min-width:200px">
-        <input type="text" id="pair-code-input" name="code" maxlength="8" placeholder=" " autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em;font-size:1.1em">
-        <span>Pair code from app</span>
+        <input type="text" id="pair-name" name="deviceName" maxlength="60" placeholder=" " autocomplete="off">
+        <span>Phone name, e.g. My Android</span>
       </label>
       <button class="pill pill-fill" type="submit"><span data-label>Pair device</span></button>
     </form>
@@ -72,19 +71,19 @@
     <!-- paired devices -->
     <div style="margin-top:28px">
       <div class="mono" style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)">Paired devices</div>
-      <div id="devices"></div>
+      <div style="overflow-x:auto"><table class="pf-sessions-table int-devices"><tbody id="devices"></tbody></table></div>
     </div>
   </section>
 
   <!-- event log -->
   <section class="int-panel" aria-labelledby="events-heading">
     <h2 id="events-heading" class="head h6" style="margin-bottom:16px">Integration events</h2>
-    <div id="events" style="font-size:var(--b2);color:var(--ink-72)">Loading…</div>
+    <ul id="events" class="int-events" style="font-size:var(--b2);color:var(--ink-72)"><li class="dim">No events yet. New mail and SMS appear here.</li></ul>
   </section>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js"></script>
-<script src="js/integrations.js"></script>
+<script src="js/core.js?v=20261226"></script>
+<script src="js/integrations.js?v=20261226"></script>
 </body>
 </html>

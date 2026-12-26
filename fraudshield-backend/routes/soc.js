@@ -8,6 +8,7 @@ const path = require('path');
 const { createWorker } = require('tesseract.js');
 const { run, get, all } = require('../db');
 const { authenticate, requireCsrf, rateLimit, validate, httpError } = require('../lib/http');
+const config = require('../lib/config');
 const { log } = require('../lib/logger');
 const { subscribe } = require('../lib/realtime');
 const { recordDetection, toRow } = require('../lib/detections');
@@ -22,12 +23,30 @@ const analysisLimiter = rateLimit({ name: 'analysis-user', windowMs: 60 * 1000, 
 const ocrLimiter = rateLimit({ name: 'ocr-user', windowMs: 10 * 60 * 1000, max: 10, keyFn: req => `u${req.user.id}`, message: 'Screenshot limit reached (10 per 10 minutes).' });
 const screenshotUpload = multer({
     dest: os.tmpdir(),
-    limits: { fileSize: 6 * 1024 * 1024, files: 1, fields: 0 },
+    limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 0 },
     fileFilter: (req, file, cb) => cb(null, /^image\/(png|jpeg|webp|bmp)$/.test(file.mimetype)),
 });
 
 // ---------------------------------------------------------------- live stream
-router.get('/stream', (req, res) => subscribe(req.user.id, res));
+router.get('/stream', (req, res) => {
+    // Serverless instances share no memory and are cut off after a minute: pages poll /api/live instead.
+    // 204 tells EventSource to stop reconnecting (pages cached from before this change).
+    if (config.serverless) return res.status(204).end();
+    subscribe(req.user.id, res);
+});
+
+/** Polling counterpart of /stream: detections newer than `after`, plus connector state. */
+router.get('/live', async (req, res) => {
+    const after = Number(req.query.after);
+    const known = req.query.after !== undefined && Number.isInteger(after) && after >= 0 && after <= 2147483647;
+    const [items, top, g] = await Promise.all([
+        known ? all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at
+             FROM detections WHERE user_id = ? AND id > ? ORDER BY id LIMIT 50`, [req.user.id, after]) : [],
+        known ? null : get('SELECT COALESCE(MAX(id), 0) AS id FROM detections WHERE user_id = ?', [req.user.id]),
+        get('SELECT email, enabled, status, last_error, messages_scanned FROM gmail_accounts WHERE user_id = ?', [req.user.id]),
+    ]);
+    res.json({ cursor: known ? (items.at(-1)?.id ?? after) : top.id, items, gmail: g || null });
+});
 
 // ---------------------------------------------------------------- analysis
 router.post('/analyze/url', analysisLimiter, validate({ url: { type: 'string', required: true, max: 2048, label: 'URL' } }), async (req, res) => {
@@ -86,10 +105,10 @@ async function recognise(filePath) {
 }
 
 router.post('/analyze/screenshot', ocrLimiter, (req, res, next) => screenshotUpload.single('screenshot')(req, res, err => {
-    if (err) return next(httpError(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400, err.code === 'LIMIT_FILE_SIZE' ? 'Screenshot must be under 6 MB.' : 'Upload rejected.'));
+    if (err) return next(httpError(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400, err.code === 'LIMIT_FILE_SIZE' ? 'Screenshot must be under 4 MB.' : 'Upload rejected.'));
     next();
 }), async (req, res) => {
-    if (!req.file) throw httpError(400, 'Upload a PNG, JPEG, WebP or BMP screenshot under 6 MB.');
+    if (!req.file) throw httpError(400, 'Upload a PNG, JPEG, WebP or BMP screenshot under 4 MB.');
     try {
         try {
             await inspectImage(req.file.path, ['png', 'jpeg', 'webp', 'bmp']);
@@ -122,7 +141,7 @@ router.get('/detections', async (req, res) => {
     if (['open', 'acknowledged', 'resolved', 'false_positive'].includes(status)) { where.push('status = ?'); params.push(status); }
     if (q) {
         where.push('(target LIKE ? OR sender LIKE ? OR subject LIKE ? OR summary LIKE ?)');
-        const like = `%${String(q).slice(0, 100).replace(/[%_]/g, m => '\\' + m)}%`;
+        const like = `%${String(q).slice(0, 100).replace(/[%_\\]/g, m => '\\' + m)}%`;
         params.push(like, like, like, like);
     }
     // SQLite treats a negative LIMIT as "no limit": clamp both ends.
@@ -139,7 +158,7 @@ router.get('/detections', async (req, res) => {
 
 const detectionId = req => {
     const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id < 1) throw httpError(404, 'Detection not found.');
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw httpError(404, 'Detection not found.');
     return id;
 };
 
@@ -254,7 +273,7 @@ router.get('/overview', async (req, res) => {
         topMaliciousHosts: [...maliciousHosts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([host, count]) => ({ host, count })),
         recent,
         integrations: {
-            gmail: gmailRow ? { ...gmailRow, live: gmail.watcherStatus(uid) } : null,
+            gmail: gmailRow ? { ...gmailRow, live: gmail.watcherStatus(uid) || (config.serverless ? gmailRow.status : null) } : null,
             devices,
         },
     });

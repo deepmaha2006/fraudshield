@@ -43,7 +43,9 @@ async function execute(sql, params = []) {
     const t = txContext.getStore();
     if (PG) {
         const q = pg.translate(sql);
-        const r = await (t || pool).query({ text: q.text, values: bind(params), rowMode: 'array' });
+        const conn = t || await pg.connect(pool);
+        let r;
+        try { r = await conn.query({ text: q.text, values: bind(params), rowMode: 'array' }); } finally { if (!t) conn.release(); }
         return { columns: r.fields.map(f => f.name), rows: r.rows, rowsAffected: r.rowCount, lastInsertRowid: q.returnsId ? r.rows[0]?.[r.fields.findIndex(f => f.name === 'id')] : undefined };
     }
     if (!t) await waitTurn();
@@ -69,7 +71,7 @@ async function tx(fn) {
     if (txContext.getStore()) return fn();
     if (PG) {
         // The pool hands each transaction its own connection, so no global lock is needed.
-        const conn = await pool.connect();
+        const conn = await pg.connect(pool);
         try {
             await conn.query('BEGIN');
             const result = await txContext.run(conn, fn);
@@ -296,8 +298,29 @@ async function schemaVersion() {
     return legacy;
 }
 
+// Several serverless instances can start at once; only one may change the schema.
+const MIGRATION_LOCK = 7210354;
+
 async function migrate() {
-    if (PG) await pg.prepareSchema(pool);
+    if (PG) {
+        const latest = MIGRATIONS.length;
+        const at = await pg.locate({ query: async (text, values) => {
+            const conn = await pg.connect(pool);
+            try { return await conn.query(text, values); } finally { conn.release(); }
+        } });
+        if (at.version >= latest) return { from: at.version, to: latest }; // the normal case: one round trip, no DDL
+        return tx(async () => {
+            const conn = txContext.getStore();
+            await conn.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]); // released at COMMIT
+            await pg.prepareSchema(conn);
+            const from = await schemaVersion();
+            for (let v = from; v < latest; v++) {
+                await pg.MIGRATIONS[v](run);
+                await run('UPDATE schema_meta SET version = ? WHERE id = 1', [v + 1]);
+            }
+            return { from, to: latest };
+        });
+    }
     if (!REMOTE) {
         await run('PRAGMA busy_timeout = 5000');
         await run('PRAGMA foreign_keys = ON');
@@ -307,7 +330,7 @@ async function migrate() {
     const from = await schemaVersion();
     for (let v = from; v < MIGRATIONS.length; v++) {
         await tx(async () => {
-            await (PG ? pg.MIGRATIONS[v](run) : MIGRATIONS[v]());
+            await MIGRATIONS[v]();
             await run('UPDATE schema_meta SET version = ? WHERE id = 1', [v + 1]);
         });
     }

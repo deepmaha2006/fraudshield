@@ -71,7 +71,9 @@ router.post('/register', authLimiter, requireTurnstile, validate({
     if (!config.allowRegistration) throw httpError(403, 'Registration is closed. Ask an administrator for access.');
     if (!req.valid.termsAccepted) throw httpError(400, 'You must accept the Terms of Service and Privacy Policy to create an account.');
     const { fullName, email, password } = req.valid;
-    const generic = { message: 'If this address can be registered, the account is ready. Sign in to continue.' };
+    // Shown for new and existing addresses alike. It has to say what to do in both cases: otherwise someone
+    // who signed up before believes the password was replaced and then cannot sign in.
+    const generic = { message: 'If this e-mail is new, your account is ready: sign in below. If you signed up with it before, your earlier password still applies. Forgotten it? Choose “Forgot password?”.' };
 
     const hash = await bcrypt.hash(password, BCRYPT_COST);
     try {
@@ -109,7 +111,7 @@ router.post('/login', authLimiter, validate({
     if (!user || !ok) {
         const failures = loginThrottle.fail(key);
         log.security('auth.login_failed', { rid: req.id, ip: req.ip, account: key.slice(0, 12), failures });
-        throw httpError(401, 'Invalid email or password.');
+        throw httpError(401, 'Invalid email or password. If you already had an account, signing up again did not change its password: use “Forgot password?” to set a new one.');
     }
     loginThrottle.succeed(key);
 
@@ -128,7 +130,7 @@ router.post('/login', authLimiter, validate({
 
 router.get('/session', authenticate, (req, res) => {
     const s = req.session;
-    res.json({ user: { name: s.full_name, email: s.email, avatarUrl: s.avatar_url }, csrf: s.csrf_token, expiresAt: s.expires_at });
+    res.json({ user: { name: s.full_name, email: s.email, avatarUrl: s.avatar_url }, csrf: s.csrf_token, expiresAt: s.expires_at, live: config.serverless ? 'poll' : 'stream' });
 });
 
 router.post('/logout', authenticate, requireCsrf, async (req, res) => {
@@ -263,7 +265,7 @@ router.get('/user/sessions', async (req, res) => {
 
 router.delete('/user/sessions/:id', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id)) throw httpError(400, 'Invalid session.');
+    if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw httpError(404, 'Session not found.');
     const { changes } = await run(`UPDATE sessions SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
                                   WHERE id = ? AND user_id = ? AND revoked_at IS NULL`, [id, req.user.id]);
     if (!changes) throw httpError(404, 'Session not found.');

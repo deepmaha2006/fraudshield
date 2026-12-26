@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
-<link rel="stylesheet" href="css/fs-console.css">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
+<link rel="stylesheet" href="css/fs-console.css?v=20261226">
 <style>
 .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 @media (max-width:767px) { .pf-grid { grid-template-columns: 1fr; } }
@@ -96,11 +96,12 @@
         </div>
         <div class="field">
           <label for="p-phone">Phone number</label>
-          <input class="input" type="tel" id="p-phone" name="phoneNumber" maxlength="30" autocomplete="tel">
+          <input class="input" type="tel" id="p-phone" name="phone" maxlength="20" pattern="\+?[0-9 \(\)\-]{6,20}" title="6 to 20 digits, with an optional + in front" autocomplete="tel">
         </div>
         <div class="field">
           <label for="p-email">Email</label>
-          <input class="input" type="email" id="p-email" name="email" required autocomplete="email">
+          <input class="input" type="email" id="p-email" readonly aria-describedby="p-email-hint">
+          <span class="hint" id="p-email-hint">The sign-in address cannot be changed.</span>
         </div>
         <div class="pf-email-row" id="verify-email-row"></div>
         <p class="pf-member" id="member-since"></p>
@@ -123,7 +124,7 @@
         </div>
         <div class="field">
           <label for="new-pass2">Confirm new password</label>
-          <input class="input" type="password" id="new-pass2" name="newPassword2" required minlength="8" autocomplete="new-password">
+          <input class="input" type="password" id="new-pass2" required minlength="8" autocomplete="new-password">
         </div>
         <button class="btn btn-primary" type="submit">Update password</button>
       </form>
@@ -137,7 +138,7 @@
           <span style="font-size:var(--b2)">Email on high-risk verdict</span>
           <input type="checkbox" id="pref-high-risk" name="emailHighRisk" value="true" role="switch">
         </label>
-        <button class="btn btn-primary" type="submit">Save preferences</button>
+        <p class="hint" style="margin:0">Saved as soon as you change it.</p>
       </form>
     </section>
 
@@ -177,7 +178,7 @@
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js"></script>
-<script src="js/profile.js"></script>
+<script src="js/core.js?v=20261226"></script>
+<script src="js/profile.js?v=20261226"></script>
 </body>
 </html>

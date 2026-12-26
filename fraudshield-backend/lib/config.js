@@ -38,7 +38,12 @@ function load() {
         dbAuthToken: env.DATABASE_AUTH_TOKEN || '',
         dbCaFile: env.DATABASE_CA_FILE || '',
         dbSchema: env.DATABASE_SCHEMA || 'fraudshield', // PostgreSQL only
-        dbPoolSize: check('DATABASE_POOL_SIZE', () => int(env.DATABASE_POOL_SIZE, 5, 1, 100)),
+        dbPoolSize: check('DATABASE_POOL_SIZE', () => int(env.DATABASE_POOL_SIZE, env.VERCEL ? 3 : 5, 1, 100)),
+        // Serverless hosts (Vercel sets VERCEL=1): many short-lived instances, no work after the response,
+        // no long-running background tasks.
+        serverless: bool(env.SERVERLESS, Boolean(env.VERCEL)),
+        // Bearer token for the scheduled-maintenance endpoint (/api/cron). Vercel Cron sends it automatically.
+        cronSecret: env.CRON_SECRET || '',
         // User uploads live outside the code tree and outside public/ (read-only images, writable data dir).
         uploadDir: require('path').resolve(__dirname, '..', env.UPLOAD_DIR || 'data/uploads'),
         dataKey: env.DATA_ENCRYPTION_KEY || '',

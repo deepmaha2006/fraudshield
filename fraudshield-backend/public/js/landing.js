@@ -71,7 +71,19 @@
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { const m = b.closest('.fs-dialog'); if (m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); } }));
     Object.values(modals).forEach(m => m.addEventListener('click', e => { if (e.target === m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); } }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
-    if (location.hash === '#login') open('login');
+    if (['#login', '#forgot', '#signup'].includes(location.hash)) open(location.hash.slice(1));
+
+    // Stays visible in the sign-in dialog (a toast disappears before it can be acted on).
+    const note = text => { $('login-note').textContent = text; $('login-note').classList.toggle('hidden', !text); document.querySelector('#login-form [data-error]').classList.add('hidden'); };
+    document.querySelector('#login-form [data-switch="forgot"]').addEventListener('click', () => { $('f-email').value = $('l-email').value; });
+
+    /** The CAPTCHA answer, or a message that says what is wrong instead of a refused request. */
+    function captcha(id) {
+        const token = getTurnstileToken(tsWidgets[id]);
+        if (token || !_tsKey) return token;
+        if (typeof window.turnstile === 'undefined') throw new Error('The security check could not load. Turn off your ad blocker or Brave Shields for this site, then reload the page.');
+        throw new Error('Please wait for the security check to finish, then try again.');
+    }
 
     async function post(path, body) {
         const res = await fetch(`/api${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -108,7 +120,7 @@
     bind($('signup-form'), async data => {
         // Checkbox values arrive as strings from FormData; validate() expects a boolean.
         data.termsAccepted = data.termsAccepted === 'true';
-        const token = getTurnstileToken(tsWidgets['turnstile-signup']);
+        const token = captcha('turnstile-signup');
         if (token) data['cf-turnstile-response'] = token;
         try {
             const r = await post('/register', data);
@@ -117,7 +129,7 @@
             open('login');
             $('l-email').value = data.email;
             $('l-pass').focus();
-            FS.toast(r.message, 'success');
+            note(r.message);
         } catch (ex) {
             resetTurnstile(tsWidgets['turnstile-signup']);
             throw ex;
@@ -125,14 +137,15 @@
     });
 
     bind($('forgot-form'), async data => {
-        const token = getTurnstileToken(tsWidgets['turnstile-forgot']);
+        const token = captcha('turnstile-forgot');
         if (token) data['cf-turnstile-response'] = token;
         try {
             const r = await post('/password/forgot', data);
             $('forgot-form').reset();
             resetTurnstile(tsWidgets['turnstile-forgot']);
-            modals.forgot.classList.remove('is-open'); modals.forgot.setAttribute('aria-hidden', 'true');
-            FS.toast(r.message, 'success');
+            open('login');
+            $('l-email').value = data.email;
+            note(`${r.message} It can take a minute; check the spam folder too.`);
         } catch (ex) {
             resetTurnstile(tsWidgets['turnstile-forgot']);
             throw ex;
@@ -140,7 +153,7 @@
     });
 
     bind($('support-form'), async data => {
-        const token = getTurnstileToken(tsWidgets['turnstile-support']);
+        const token = captcha('turnstile-support');
         if (token) data['cf-turnstile-response'] = token;
         try {
             const r = await post('/support', data);

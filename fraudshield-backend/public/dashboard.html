@@ -9,12 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css">
-<link rel="stylesheet" href="css/fs-base.css">
-<link rel="stylesheet" href="css/fs-console.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261226">
+<link rel="stylesheet" href="css/fs-base.css?v=20261226">
+<link rel="stylesheet" href="css/fs-console.css?v=20261226">
 <style>
-.ov-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+.ov-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .chart-wrap { border: 1px solid var(--line); padding: 20px; }
 .chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 80px; }
 .chart-bar { flex: 1; background: var(--ink-16); min-height: 4px; border-radius: 1px; transition: background-color .3s; }
@@ -86,7 +85,7 @@
 
 <main class="console-main" data-page="overview">
   <!-- KPI strip -->
-  <div class="kpi-strip" id="metrics" style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin-bottom:24px" aria-label="Key metrics">
+  <div class="kpi-strip" id="metrics" style="border:1px solid var(--line);margin-bottom:24px" aria-label="Key metrics">
     <div class="kpi"><div class="kpi-val" id="kpi-total">—</div><div class="kpi-label">Analysed</div></div>
     <div class="kpi"><div class="kpi-val" id="kpi-malicious" style="color:var(--malicious)">—</div><div class="kpi-label">Malicious</div></div>
     <div class="kpi"><div class="kpi-val" id="kpi-open">—</div><div class="kpi-label">Open incidents</div></div>
@@ -98,11 +97,11 @@
     <div>
       <!-- trend chart -->
       <div class="chart-wrap" style="margin-bottom:24px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-bottom:16px">
           <span class="mono">Checks (12 days)</span>
           <span class="meta" id="range-text"></span>
         </div>
-        <div class="chart-bars" id="trend" aria-label="12-day bar chart"></div>
+        <div id="trend"></div>
         <table class="visually-hidden" id="trend-table" aria-label="Daily detection counts"></table>
       </div>
 
@@ -135,9 +134,9 @@
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js"></script>
-<script src="js/report.js"></script>
-<script src="js/drawer.js"></script>
-<script src="js/dashboard.js"></script>
+<script src="js/core.js?v=20261226"></script>
+<script src="js/report.js?v=20261226"></script>
+<script src="js/drawer.js?v=20261226"></script>
+<script src="js/dashboard.js?v=20261226"></script>
 </body>
 </html>

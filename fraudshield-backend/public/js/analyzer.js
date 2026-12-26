@@ -58,9 +58,11 @@
     const shotInput = $('shot-input');
     const dz = $('dropzone');
     let file = null;
+    const MAX_SHOT = 4 * 1024 * 1024; // the hosting platform refuses request bodies over 4.5 MB
     const setFile = f => {
+        if (f && f.size > MAX_SHOT) { FS.toast('Screenshot must be under 4 MB.', 'error'); f = null; shotInput.value = ''; }
         file = f;
-        $('shot-name').textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : 'PNG, JPEG, WebP · max 6 MB';
+        $('shot-name').textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : 'PNG, JPEG, WebP · max 4 MB';
         $('shot-submit').disabled = !f;
     };
     shotInput.addEventListener('change', () => setFile(shotInput.files[0] || null));

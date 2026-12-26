@@ -4,6 +4,7 @@ const { run, get } = require('../db');
 const { publish } = require('./realtime');
 const { sendHighRiskAlert } = require('../mailer');
 const { log } = require('./logger');
+const config = require('./config');
 
 const ALERT_THRESHOLD = 65;
 
@@ -39,13 +40,15 @@ async function recordDetection(userId, { source, sender = null, subject = null, 
     publish(userId, 'detection', toRow(row));
 
     if (report.risk >= ALERT_THRESHOLD) {
-        get('SELECT full_name, email, email_high_risk_enabled, email_verified_at FROM users WHERE id = ?', [userId])
+        const alert = get('SELECT full_name, email, email_high_risk_enabled, email_verified_at FROM users WHERE id = ?', [userId])
             .then(user => {
                 // Only verified addresses: otherwise anyone could register a victim's address and
                 // use FraudShield to mail them.
                 if (user && user.email_high_risk_enabled && user.email_verified_at) return sendHighRiskAlert(user, row, report);
             })
             .catch(err => log.error('alert.failed', { uid: userId, message: err.message }));
+        // A serverless instance is frozen once the response is sent, so the mail has to leave before that.
+        if (config.serverless) await alert;
     }
     return row;
 }

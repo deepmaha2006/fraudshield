@@ -6,11 +6,11 @@
 // answers 502/503/504, the visitor gets the cached "Connection Lost" page,
 // which retries automatically once the connection is back.
 
-const CACHE = 'fraudshield-status-v2';
+const CACHE = 'fraudshield-status-v3';
 const ASSETS = ['/offline.html', '/404.html', '/500.html', '/css/fs-tokens.css', '/css/fs-base.css', '/js/not-found.js'];
 
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+    event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -50,6 +50,6 @@ self.addEventListener('fetch', event => {
                 caches.open(CACHE).then(c => c.put(req, copy));
             }
             return res;
-        }).catch(() => caches.match(req)));
+        }).catch(() => caches.match(req, { ignoreSearch: true })));
     }
 });

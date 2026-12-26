@@ -21,7 +21,9 @@ function parseCookies(header = '') {
         const i = part.indexOf('=');
         if (i < 0) continue;
         const k = part.slice(0, i).trim();
-        if (k && !(k in out)) out[k] = decodeURIComponent(part.slice(i + 1).trim());
+        if (!k || Object.hasOwn(out, k)) continue;
+        const v = part.slice(i + 1).trim();
+        try { out[k] = decodeURIComponent(v); } catch { out[k] = v; } // a stray "%" must not break the request
     }
     return out;
 }
@@ -64,7 +66,7 @@ async function loadSession(req) {
         return null;
     }
     if (now - lastSeen > TOUCH_INTERVAL_MS) {
-        run('UPDATE sessions SET last_seen_at = ? WHERE id = ?', [new Date(now).toISOString(), s.id]).catch(() => {});
+        await run('UPDATE sessions SET last_seen_at = ? WHERE id = ?', [new Date(now).toISOString(), s.id]).catch(() => {});
     }
     return s;
 }

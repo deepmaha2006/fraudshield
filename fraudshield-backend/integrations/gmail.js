@@ -46,9 +46,9 @@ class GmailWatcher {
         this.retryMs = Math.min(this.retryMs * 2, 5 * 60 * 1000);
     }
 
-    async start() {
+    async start({ once = false } = {}) {
         this.stopped = false;
-        await this.setStatus('connecting');
+        if (!once) await this.setStatus('connecting');
         const client = new ImapFlow({
             host: 'imap.gmail.com',
             port: 993,
@@ -61,10 +61,10 @@ class GmailWatcher {
 
         client.on('error', err => log.warn('gmail.client_error', { uid: this.userId, code: err.code, message: err.message }));
         client.on('close', () => {
-            if (this.client !== client || this.stopped) return;
+            if (once || this.client !== client || this.stopped) return;
             this.scheduleRetry('Connection closed');
         });
-        client.on('exists', () => this.enqueueSync());
+        if (!once) client.on('exists', () => this.enqueueSync());
 
         try {
             await client.connect();
@@ -75,7 +75,8 @@ class GmailWatcher {
                 await this.setStatus('auth_failed', 'Gmail rejected the App Password. Generate a new one and reconnect.');
                 throw Object.assign(new Error('Gmail rejected these credentials'), { status: 422 });
             }
-            this.scheduleRetry(err.message);
+            if (once) await this.setStatus('reconnecting', err.message);
+            else this.scheduleRetry(err.message);
             throw err;
         }
 
@@ -83,14 +84,15 @@ class GmailWatcher {
         await client.getMailboxLock('INBOX');
         this.retryMs = 5000;
         await this.setStatus('live');
-        this.enqueueSync();
+        if (!once) this.enqueueSync();
     }
 
     enqueueSync() {
         this.queue = this.queue.then(() => this.sync()).catch(err => log.error('gmail.sync_failed', { uid: this.userId, message: err.message }));
     }
 
-    async sync() {
+    /** Analyse what arrived since the last run. `deadline` (ms timestamp) leaves the rest for the next run. */
+    async sync(deadline = Infinity) {
         const client = this.client;
         if (!client || !client.mailbox) return;
         const { uidNext, uidValidity } = client.mailbox;
@@ -111,12 +113,15 @@ class GmailWatcher {
         }
 
         for (const msg of messages.sort((a, b) => a.uid - b.uid)) {
+            if (Date.now() > deadline) break;
+            // Claim the message first: two instances (or tabs) syncing together must not record it twice.
+            const { changes } = await run('UPDATE gmail_accounts SET last_uid = ? WHERE user_id = ? AND (last_uid IS NULL OR last_uid < ?)', [msg.uid, this.userId, msg.uid]);
+            if (!changes) continue;
             try {
                 await this.analyse(msg);
             } catch (err) {
                 log.error('gmail.message_failed', { uid: this.userId, imapUid: msg.uid, message: err.message });
             }
-            await run('UPDATE gmail_accounts SET last_uid = ? WHERE user_id = ?', [msg.uid, this.userId]);
         }
     }
 
@@ -185,6 +190,41 @@ async function startWatcher(userId) {
     return w;
 }
 
+/**
+ * Serverless hosts cannot hold an IDLE connection open: connect, analyse new mail, disconnect.
+ * Called while a console page is open and by the scheduled job.
+ */
+const syncing = new Set();
+async function syncOnce(userId, budgetMs = 40000) {
+    if (syncing.has(userId)) return false;
+    syncing.add(userId);
+    const deadline = Date.now() + budgetMs;
+    let w;
+    try {
+        const row = await get('SELECT email, secret, enabled, status FROM gmail_accounts WHERE user_id = ?', [userId]);
+        if (!row || !row.enabled || row.status === 'auth_failed') return false; // rejected passwords are not retried
+        w = new GmailWatcher(userId, row.email, decrypt(row.secret));
+        await w.start({ once: true });
+        await w.sync(deadline);
+        return true;
+    } finally {
+        syncing.delete(userId);
+        if (w) await w.stop();
+    }
+}
+
+/** One pass over every connected mailbox, within a time budget (scheduled job). */
+async function syncAll(budgetMs = 45000) {
+    const deadline = Date.now() + budgetMs;
+    let synced = 0;
+    for (const { user_id } of await all('SELECT user_id FROM gmail_accounts WHERE enabled = 1 ORDER BY last_event_at IS NOT NULL, last_event_at')) {
+        const left = deadline - Date.now();
+        if (left < 5000) break;
+        try { if (await syncOnce(user_id, left)) synced++; } catch (err) { log.warn('gmail.sync_failed', { uid: user_id, message: err.message }); }
+    }
+    return synced;
+}
+
 async function stopWatcher(userId) {
     const w = watchers.get(userId);
     watchers.delete(userId);
@@ -205,4 +245,4 @@ async function stopAll() {
     await Promise.all([...watchers.keys()].map(stopWatcher));
 }
 
-module.exports = { testCredentials, startWatcher, stopWatcher, startAll, stopAll, watcherStatus };
+module.exports = { testCredentials, startWatcher, stopWatcher, startAll, stopAll, watcherStatus, syncOnce, syncAll };

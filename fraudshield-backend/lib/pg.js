@@ -6,12 +6,17 @@
 //   IS NOT ?       → IS DISTINCT FROM  LIKE → ILIKE (SQLite LIKE is case-insensitive)
 //   INSERT into a table with an id column → … RETURNING id (for lastID)
 //
+// Table names are schema-qualified in the SQL itself instead of relying on a session-level
+// search_path: a transaction-mode pooler (needed on serverless hosts) shares connections
+// between clients, so session settings do not survive from one statement to the next.
+//
 // Tables live in their own schema (not `public`), so Supabase's auto-generated
 // Data API (PostgREST + the public anon key) cannot reach them.
 
 const fs = require('fs');
 const path = require('path');
 const { Pool, types } = require('pg');
+const { log } = require('./logger');
 
 const NOW_SQLITE = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 const NOW = `to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
@@ -24,6 +29,17 @@ const getTypeParser = (oid, format) => PARSERS[oid] || types.getTypeParser(oid, 
 
 let SCHEMA = 'fraudshield'; // set from config.dbSchema (validated identifier) by createPool
 
+/**
+ * Supabase's shared pooler listens twice on the same host with the same credentials:
+ * 5432 = session mode (one database connection per client, 15 in total on the default size)
+ * 6543 = transaction mode (connections are shared). Serverless instances exhaust session mode
+ * ("EMAXCONNSESSION max clients reached"), so they always use the transaction port.
+ */
+function poolerPort(url, serverless) {
+    const port = Number(url.port) || 5432;
+    return serverless && port === 5432 && url.hostname.endsWith('.pooler.supabase.com') ? 6543 : port;
+}
+
 function createPool(config) {
     SCHEMA = config.dbSchema;
     const u = new URL(config.dbUrl);
@@ -35,19 +51,34 @@ function createPool(config) {
     let sslCa; try { sslCa = fs.readFileSync(caFile, 'utf8'); } catch { /* absent: use OS trust store (works for pooler URLs) */ }
     const pool = new Pool({
         host: u.hostname,
-        port: Number(u.port) || 5432,
+        port: poolerPort(u, config.serverless),
         user: decodeURIComponent(u.username),
         password: decodeURIComponent(u.password),
         database: decodeURIComponent(u.pathname.slice(1)) || 'postgres',
         ssl: local ? false : (sslCa ? { ca: sslCa, rejectUnauthorized: true } : { rejectUnauthorized: true }),
         max: config.dbPoolSize,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 10000,
+        idleTimeoutMillis: config.serverless ? 5000 : 30000,
+        connectionTimeoutMillis: config.serverless ? 5000 : 10000,
         types: { getTypeParser },
-        options: `-c search_path=${SCHEMA}`,
     });
     pool.on('error', () => { /* idle connection dropped by the server; the pool replaces it */ });
     return pool;
+}
+
+// Failures to obtain a connection. The statement has not run yet, so trying again is safe.
+const CONNECT_CODES = new Set(['53300', '57P03', '08001', '08004', '08006', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'EPIPE']);
+const isConnectError = err => CONNECT_CODES.has(err.code) || /max clients|max client conn|too many (clients|connections)|connection timeout|Connection terminated/i.test(err.message);
+
+/** Take a pooled connection; a momentarily full pooler is retried before the request fails with 503. */
+async function connect(pool, delays = [150, 500, 1200]) {
+    const giveUpAt = Date.now() + 8000;
+    for (let i = 0; ; i++) {
+        try { return await pool.connect(); } catch (err) {
+            if (!isConnectError(err)) throw err;
+            if (i >= delays.length || Date.now() > giveUpAt) throw Object.assign(new Error('The service is busy. Please try again in a few seconds.'), { status: 503, expose: true, cause: err });
+            await new Promise(r => setTimeout(r, delays[i]));
+        }
+    }
 }
 
 /** Replace ? with $n outside quoted literals (standard SQL quoting: no backslash escapes). */
@@ -63,6 +94,10 @@ function numberPlaceholders(sql) {
     return out;
 }
 
+const TABLES = [...ID_TABLES, 'schema_meta', 'gmail_accounts', 'avatars'].join('|');
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from the constant table list above
+const TABLE_REF = new RegExp(`\\b(FROM|JOIN|INTO|UPDATE|REFERENCES|ON|TABLE(?:\\s+IF(?:\\s+NOT)?\\s+EXISTS)?)(\\s+)(${TABLES})\\b(?!\\s*\\.)`, 'gi');
+
 const cache = new Map();
 function translate(sql) {
     let hit = cache.get(sql);
@@ -74,12 +109,33 @@ function translate(sql) {
     const table = /^\s*INSERT\s+INTO\s+(\w+)/i.exec(text)?.[1]?.toLowerCase();
     const returnsId = ID_TABLES.has(table) && !/\bRETURNING\b/i.test(text);
     if (returnsId) text += ' RETURNING id';
+    text = text.replace(TABLE_REF, (m, kw, sp, name) => `${kw}${sp}${SCHEMA}.${name}`);
     hit = { text, returnsId };
     if (cache.size < 1000) cache.set(sql, hit);
     return hit;
 }
 
+/**
+ * Where the application's tables are and which version they have (0 = none yet).
+ * An older deployment whose pooler ignored search_path will have created them in `public`;
+ * keep using those rather than silently starting an empty database next to them.
+ */
+async function locate(db) {
+    const { rows: [r] } = await db.query('SELECT to_regclass($1) IS NOT NULL AS own, to_regclass($2) IS NOT NULL AND to_regclass($3) IS NOT NULL AS legacy',
+        [`${SCHEMA}.schema_meta`, 'public.schema_meta', 'public.user_credentials']);
+    if (!r.own && r.legacy) {
+        SCHEMA = 'public';
+        cache.clear();
+        // Supabase's Data API serves `public`; the tables should be moved to their own schema.
+        log.error('db.tables_in_public_schema', { message: 'Application tables are in the public schema. Run scripts/check-supabase.js.' });
+    }
+    if (!r.own && !r.legacy) return { schema: SCHEMA, version: 0 };
+    const { rows: [m] } = await db.query(`SELECT version FROM ${SCHEMA}.schema_meta WHERE id = 1`);
+    return { schema: SCHEMA, version: m ? m.version : 0 };
+}
+
 async function prepareSchema(pool) {
+    if (SCHEMA === 'public') return;
     await pool.query(`CREATE SCHEMA IF NOT EXISTS ${SCHEMA}`);
     // Supabase API roles must never reach application data, even if the schema is exposed later.
     await pool.query(`REVOKE ALL ON SCHEMA ${SCHEMA} FROM PUBLIC`);
@@ -225,4 +281,4 @@ const MIGRATIONS = [
     },
 ];
 
-module.exports = { createPool, translate, prepareSchema, MIGRATIONS };
+module.exports = { createPool, connect, poolerPort, locate, translate, prepareSchema, MIGRATIONS };
