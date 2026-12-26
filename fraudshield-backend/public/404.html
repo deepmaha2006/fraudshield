@@ -1,39 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Page Not Found — FraudShield</title>
-  <!-- Absolute paths: the service worker may serve this page in place of any URL. No CDN/fonts: must work offline. -->
-  <link rel="stylesheet" href="/css/not-found.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Page Not Found — FraudShield</title>
+<link rel="stylesheet" href="/css/fs-tokens.css">
+<link rel="stylesheet" href="/css/fs-base.css">
+<style>
+body.fs { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; padding: 40px 24px; }
+</style>
 </head>
-<body data-variant="notfound">
-  <main class="nf-stage">
-    <div class="nf-message" id="nf-message" role="alert" aria-live="polite">
-      <div class="nf-title" id="nf-title">Page Not Found</div>
-      <div class="nf-code" id="nf-code"></div>
-      <div class="nf-text" id="nf-text"></div>
-      <div class="nf-detail" id="nf-detail" hidden></div>
-      <div class="nf-actions">
-        <button type="button" class="nf-btn nf-btn-outline" id="nf-back">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-          Go Back
-        </button>
-        <button type="button" class="nf-btn nf-btn-outline" id="nf-retry" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
-          Try Again
-        </button>
-        <button type="button" class="nf-btn nf-btn-solid" id="nf-home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          Go Home
-        </button>
-      </div>
-    </div>
-    <div class="nf-characters" id="nf-characters" aria-hidden="true"></div>
-    <canvas class="nf-canvas" id="nf-canvas" aria-hidden="true"></canvas>
-  </main>
-  <script src="/js/not-found.js"></script>
+<body class="fs site">
+<div>
+  <p class="meta" style="margin-bottom:16px">Error 404</p>
+  <h1 class="head h2" id="nf-title">Page not found</h1>
+  <p id="nf-text" style="max-width:36ch;margin:16px auto 32px;color:var(--note)">The page you requested does not exist or has moved.</p>
+  <p id="nf-code" style="font:500 var(--m2)/1 var(--f-mono);color:var(--note);margin-bottom:24px"></p>
+  <div id="nf-detail" hidden style="font-size:var(--b2);color:var(--note);margin-bottom:20px"></div>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" class="nf-actions">
+    <button class="pill" id="nf-back" type="button" onclick="history.back()">Go back</button>
+    <a class="pill pill-fill" href="/">Go home</a>
+  </div>
+</div>
+<script src="/js/not-found.js"></script>
 </body>
 </html>

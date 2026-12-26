@@ -7,7 +7,7 @@
 // which retries automatically once the connection is back.
 
 const CACHE = 'fraudshield-status-v1';
-const ASSETS = ['/offline.html', '/404.html', '/500.html', '/css/not-found.css', '/js/not-found.js'];
+const ASSETS = ['/offline.html', '/404.html', '/500.html', '/css/fs-tokens.css', '/css/fs-base.css', '/js/not-found.js'];
 
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

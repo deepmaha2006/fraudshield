@@ -167,9 +167,10 @@ const FS = (() => {
     function renderFeedState() {
         const el = document.getElementById('feed-state');
         if (!el) return;
-        const map = { live: ['live', 'Live feed connected'], reconnecting: ['warn', 'Reconnecting…'], connecting: ['warn', 'Connecting…'], down: ['down', 'Feed offline'] };
+        const map = { live: ['', 'Live'], reconnecting: ['reconnecting', 'Reconnecting…'], connecting: ['reconnecting', 'Connecting…'], down: ['down', 'Feed down'] };
         const [cls, text] = map[streamState] || map.connecting;
-        el.innerHTML = `<span class="dot ${cls}"></span>${text}`;
+        el.className = `live-dot mono${cls ? ' ' + cls : ''}`;
+        el.textContent = text;
     }
 
     let openCount = 0;
@@ -195,6 +196,32 @@ const FS = (() => {
     ];
 
     function buildShell() {
+        // Skip if the page already has a static console-bar.
+        if (document.querySelector('.console-bar')) {
+            const u = user();
+            const av = document.getElementById('topbar-avatar');
+            if (av) av.textContent = initials(u.name);
+            const umb = document.getElementById('topbar-avatar');
+            if (umb) {
+                const closeMenu = () => { const m = document.getElementById('user-menu'); if (m) m.remove(); };
+                umb.addEventListener('click', e => {
+                    e.stopPropagation();
+                    let menu = document.getElementById('user-menu');
+                    if (menu) { menu.remove(); umb.setAttribute('aria-expanded', 'false'); return; }
+                    menu = document.createElement('div');
+                    menu.id = 'user-menu';
+                    menu.style.cssText = 'position:fixed;right:var(--pad);top:72px;z-index:200;background:var(--paper);border:1px solid var(--line);padding:4px 0;min-width:180px;box-shadow:0 8px 24px rgb(0 0 0/.12)';
+                    menu.innerHTML = `<div style="padding:8px 16px;font-size:var(--m2);font-family:var(--f-mono);text-transform:uppercase;color:var(--note)">${esc(u.email || u.name || '')}</div><a href="/profile.html" style="display:block;padding:10px 16px;font-size:var(--b2)">Profile &amp; settings</a><button id="logout-btn" type="button" style="display:block;width:100%;text-align:left;padding:10px 16px;border:0;background:none;font-size:var(--b2);cursor:pointer;color:var(--malicious)">Sign out</button>`;
+                    document.body.append(menu);
+                    umb.setAttribute('aria-expanded', 'true');
+                    menu.querySelector('#logout-btn').addEventListener('click', logout);
+                    setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0);
+                });
+                document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+            }
+            renderFeedState();
+            return;
+        }
         const page = document.body.dataset.page;
         const main = document.querySelector('main');
         const u = user();

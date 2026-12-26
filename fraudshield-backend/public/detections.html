@@ -1,58 +1,81 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Detections · FraudShield SOC</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/console.css">
-  <link rel="stylesheet" href="css/light.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Detections · FraudShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css">
+<link rel="stylesheet" href="css/fs-base.css">
+<style>
+.det-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.det-filter-btn { padding: 7px 16px; border: 1px solid var(--line-bold); background: none; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; cursor: pointer; color: var(--ink-72); transition: color .2s, border-color .2s; }
+.det-filter-btn[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+.det-count { margin-left: auto; font: 500 var(--m1)/1 var(--f-mono); color: var(--note); }
+.det-row { grid-template-columns: 100px 1fr 90px 90px 44px; }
+.det-col-head { display: grid; grid-template-columns: 100px 1fr 90px 90px 44px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.det-col-head span { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); }
+.pager { display: flex; gap: 8px; align-items: center; margin-top: 24px; }
+.pager-info { margin-left: auto; font: 500 var(--m2)/1 var(--f-mono); color: var(--note); }
+</style>
 </head>
-<body class="light" data-page="detections">
-  <main>
-    <div class="page-head">
-      <div>
-        <h2>Detection queue</h2>
-        <p>Every message and link analysed across all sources. Open an item for the full evidence trail and triage it.</p>
-      </div>
-      <button class="btn" id="export-btn"></button>
-    </div>
+<body class="fs console">
+<nav class="console-bar">
+  <a class="wordmark" href="/">FraudShield</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html">Investigate</a>
+    <a href="/detections.html" aria-current="page">Detections <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
 
-    <section class="panel">
-      <form class="panel-head" id="filters" style="flex-wrap:wrap">
-        <input class="input" name="q" type="search" placeholder="Search sender, subject, URL…" style="max-width:280px" maxlength="100">
-        <select class="select" name="verdict" style="width:auto">
-          <option value="">All verdicts</option><option value="malicious">Malicious</option><option value="suspicious">Suspicious</option><option value="legit">Legit</option>
-        </select>
-        <select class="select" name="source" style="width:auto">
-          <option value="">All sources</option><option value="gmail">Gmail</option><option value="sms">Android SMS</option><option value="manual">Manual</option><option value="screenshot">Screenshot</option>
-        </select>
-        <select class="select" name="status" style="width:auto">
-          <option value="">Any status</option><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option><option value="false_positive">False positive</option>
-        </select>
-        <div class="actions"><span class="sub" id="count"></span></div>
-      </form>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>#</th><th>Time</th><th>Source</th><th>Item</th><th>Verdict</th><th>Risk</th><th>Status</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="pager">
-        <span id="page-info"></span>
-        <div class="row"><button class="btn btn-sm" id="prev">Previous</button><button class="btn btn-sm" id="next">Next</button></div>
-      </div>
-    </section>
-  </main>
+<main class="console-main" data-page="detections">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px">
+    <h1 class="head h4">Detections</h1>
+    <button class="pill" id="export-btn"><span data-label>Export CSV</span></button>
+  </div>
 
-  <div id="drawer-root"></div>
-  <script src="js/core.js"></script>
-  <script src="js/report.js"></script>
-  <script src="js/drawer.js"></script>
-  <script src="js/detections.js"></script>
+  <!-- filters -->
+  <div class="det-toolbar" id="filters" aria-label="Verdict filters">
+    <button class="det-filter-btn" aria-pressed="true" data-filter="all">All</button>
+    <button class="det-filter-btn" aria-pressed="false" data-filter="malicious">Malicious</button>
+    <button class="det-filter-btn" aria-pressed="false" data-filter="suspicious">Suspicious</button>
+    <button class="det-filter-btn" aria-pressed="false" data-filter="legit">Legit</button>
+    <span class="det-count"><span id="count">—</span> results</span>
+  </div>
+
+  <!-- table header -->
+  <div class="det-col-head">
+    <span>When</span>
+    <span>Target / Sender</span>
+    <span>Verdict</span>
+    <span>Risk</span>
+    <span></span>
+  </div>
+
+  <!-- rows -->
+  <div id="rows" role="list" aria-label="Detections"></div>
+
+  <!-- pagination -->
+  <div class="pager">
+    <button class="pill" id="prev"><span data-label>Previous</span></button>
+    <button class="pill" id="next"><span data-label>Next</span></button>
+    <span class="pager-info" id="page-info"></span>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js"></script>
+<script src="js/detections.js"></script>
 </body>
 </html>

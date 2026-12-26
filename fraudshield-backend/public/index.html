@@ -1,156 +1,475 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>FraudShield — Real-time phishing &amp; scam detection</title>
-  <meta name="description" content="FraudShield analyses links, e-mail and SMS in real time — DNS, TLS, redirects, page behaviour and domain age — and streams verdicts into a SOC console.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/console.css">
-  <link rel="stylesheet" href="css/landing.css">
-  <link rel="stylesheet" href="css/light.css">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>FraudShield — Phishing and scam detection</title>
+<meta name="description" content="FraudShield opens links from Gmail, Android SMS or pasted messages on its own server and streams a verdict — DNS, TLS, redirects, page behaviour, domain age — in seconds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css">
+<link rel="stylesheet" href="css/fs-base.css">
+<link rel="stylesheet" href="css/fs-scenes.css">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
+<script src="js/vendor/gsap.min.js" defer></script>
+<script src="js/vendor/ScrollTrigger.min.js" defer></script>
+<script src="js/vendor/lenis.min.js" defer></script>
+<script src="js/fs-motion.js" defer></script>
+<script src="js/fs-scenes.js" defer></script>
+<script src="js/core.js" defer></script>
+<script src="js/landing.js" defer></script>
+<script src="js/fs-landing.js" defer></script>
 </head>
-<body class="light">
-  <header class="l-nav">
-    <div class="l-wrap row" style="justify-content:space-between;flex-wrap:nowrap">
-      <a class="row" href="/" style="color:inherit;text-decoration:none;gap:10px">
-        <span data-icon="shield" class="brand-mark"></span>
-        <span><span class="brand-name">FraudShield</span> <span class="brand-sub" style="margin-left:6px">SOC</span></span>
-      </a>
-      <nav class="row l-links">
-        <a href="#pipeline">Detection</a><a href="#coverage">Coverage</a><a href="#support">Support</a>
-      </nav>
-      <div class="row" id="nav-auth">
-        <button class="btn btn-ghost" data-open="login">Sign in</button>
-        <button class="btn btn-primary" data-open="signup">Create account</button>
-      </div>
-      <div class="row hidden" id="nav-console"><a class="btn btn-primary" href="/dashboard.html">Open console</a></div>
+<body class="fs site">
+
+<!-- loader: first visit only -->
+<div class="fs-loader" id="fs-loader" aria-hidden="true">
+  <div class="fs-loader-dots"><span></span><span></span><span></span></div>
+  <div class="fs-loader-name">FraudShield</div>
+</div>
+
+<!-- ── header ───────────────────────────────────────────────── -->
+<header class="top dark">
+  <div class="top-strip">
+    <span>Verdicts: legit / suspicious / malicious</span>
+    <a class="u-line" href="/privacy.html">Privacy</a>
+  </div>
+  <div class="top-bar">
+    <a class="head h6" href="/" style="letter-spacing:.04em">FraudShield</a>
+    <nav class="mono" aria-label="Main">
+      <a class="u-line" href="#pipeline">Detection</a>
+      <a class="u-line" href="#coverage">Coverage</a>
+      <a class="u-line" href="#support">Support</a>
+    </nav>
+    <div id="nav-auth" style="gap:8px;align-items:center;display:flex">
+      <button class="pill" data-open="login"><span data-label>Sign in</span></button>
+      <button class="pill pill-fill" data-open="signup"><span data-label>Create account</span></button>
     </div>
-  </header>
+    <div id="nav-console" class="hidden">
+      <a class="pill pill-fill" href="/dashboard.html"><span data-label>Open console</span></a>
+    </div>
+    <button class="menu-btn mono" aria-expanded="false" aria-controls="fs-menu">
+      <i aria-hidden="true"><b style="--n:0"></b><b style="--n:1"></b><b style="--n:2"></b><b style="--n:3"></b></i>Menu
+    </button>
+  </div>
+  <nav class="menu head h5" id="fs-menu" aria-label="Mobile">
+    <a href="#pipeline">Detection</a>
+    <a href="#coverage">Coverage</a>
+    <a href="#support">Support</a>
+    <a href="/" data-open="login">Sign in</a>
+    <a href="/" data-open="signup">Create account</a>
+  </nav>
+</header>
 
-  <main>
-    <section class="l-hero l-wrap">
+<!-- ── hero ─────────────────────────────────────────────────── -->
+<section class="hero grid on-ink" data-top="dark">
+  <div class="hero-copy">
+    <p class="head h6 mono" data-wipe style="margin-bottom:20px">Phishing and scam detection</p>
+    <h1 class="head h1" data-wipe=".1">Check every<br>link before<br>you tap it</h1>
+    <p class="lead soft" data-wipe=".2" style="margin:36px 0 44px">FraudShield opens links from your Gmail, Android SMS or a pasted message on its own server and tells you what it found.</p>
+    <div class="hero-actions" data-rise=".3">
+      <button class="pill pill-fill" data-open="signup" id="hero-cta"><span data-label>Start monitoring</span></button>
+      <a class="pill" href="#pipeline"><span data-label>See the checks</span></a>
+    </div>
+  </div>
+  <canvas class="hero-sphere" id="sphere" aria-hidden="true"></canvas>
+  <div aria-live="polite" class="visually-hidden" id="sphere-status"></div>
+</section>
+<div class="hero-dusk" data-top="dark" aria-hidden="true"></div>
+
+<!-- ── intro / stats ─────────────────────────────────────────── -->
+<section class="grid split" data-top="light">
+  <h2 class="head h2 split-l" data-wipe>
+    <span class="ghost">No blocklist.</span> We open the link.
+  </h2>
+  <div class="split-r">
+    <p class="lead" data-wipe style="margin-bottom:0">A phishing site registered this morning is on no list yet. So each link is resolved, connected to and read while you wait.</p>
+    <div class="stat">
+      <div class="head h0"><span data-count="6">6</span></div>
+      <p>Live checks on every link</p>
+    </div>
+    <div class="stat">
+      <div class="head h0"><span data-count="3">3</span></div>
+      <p>Ways in: Gmail, Android SMS, manual</p>
+    </div>
+    <div class="stat">
+      <div class="head h0"><span data-count="0">0</span></div>
+      <p>Static blocklists</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── scan / six live checks ───────────────────────────────── -->
+<section class="scan on-ink" id="pipeline" data-top="light">
+  <div class="scan-stage">
+    <div class="scan-ghost head" aria-hidden="true">Six live checks</div>
+    <p class="scan-gauge mono" style="color:var(--paper)">
+      <span id="risk">00</span> risk <span style="color:var(--note)">(sample)</span>
+    </p>
+    <svg class="scan-packet" viewBox="0 0 760 190" role="img" aria-label="A sample message being scanned">
+      <g fill="none" stroke="#0F1114" stroke-width="2">
+        <rect x="1" y="1" width="640" height="170" fill="#fff"/>
+        <path d="M421 1l110 84 110-84M421 171l78-111M641 171l-78-111" stroke-opacity=".35"/>
+        <path d="M421 1v170" stroke-opacity=".35"/>
+        <path d="M0 171h760v19H0z" fill="#0F1114" stroke="none"/>
+      </g>
+      <text x="28" y="44" font-family="JetBrains Mono" font-size="13" fill="#5F6063">SMS / SAMPLE</text>
+      <text x="28" y="92" font-family="JetBrains Mono" font-size="20" font-weight="600" fill="#0F1114">hxxps://kyc-update[.]example</text>
+      <text x="28" y="124" font-family="JetBrains Mono" font-size="13" fill="#5F6063">FROM VM-BANKXX</text>
+      <g class="beam">
+        <rect x="700" y="0" width="3" height="171" fill="#1A1AE6"/>
+        <rect x="640" y="0" width="60" height="171" fill="#1A1AE6" opacity=".12"/>
+      </g>
+    </svg>
+  </div>
+  <div class="scan-floor">
+    <ol class="scan-track" id="stations" aria-label="Six detection checks"></ol>
+  </div>
+</section>
+
+<!-- ── junction ─────────────────────────────────────────────── -->
+<section class="sec" style="border-top:1px solid var(--line)">
+  <div class="grid" style="margin-bottom:clamp(40px,4vw,80px)">
+    <div style="grid-column:1/span 7">
+      <p class="mono" style="margin-bottom:16px;color:var(--note)">What happens next</p>
+      <h2 class="head h2" data-wipe>Three verdicts. Three paths.</h2>
+    </div>
+  </div>
+  <div class="grid">
+    <div style="grid-column:1/-1">
+      <div class="junction-lanes">
+        <div class="lane legit">
+          <div class="lane-head">Legit</div>
+          <div class="lane-range mono">0 – 29</div>
+          <p class="lane-body">Logged with its full evidence trail. Nothing required from you.</p>
+        </div>
+        <div class="lane suspicious">
+          <div class="lane-head">Suspicious</div>
+          <div class="lane-range mono">30 – 64</div>
+          <p class="lane-body">An incident is opened for you to review in the console.</p>
+        </div>
+        <div class="lane malicious">
+          <div class="lane-head">Malicious</div>
+          <div class="lane-range mono">65 – 100</div>
+          <p class="lane-body">You are alerted. The Gmail message is labelled FraudShield/Threat.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── inbox ─────────────────────────────────────────────────── -->
+<section class="sec on-ink" data-top="dark" style="overflow:hidden">
+  <div class="grid" style="margin-bottom:clamp(40px,4vw,72px)">
+    <div style="grid-column:1/span 7">
+      <p class="mono" style="margin-bottom:16px">Sample inbox</p>
+      <h2 class="head h2" data-wipe><span class="ghost">One message.</span><br>Now 1,500.</h2>
+    </div>
+  </div>
+  <div id="inbox-grid" class="inbox-grid" style="padding-inline:var(--pad)" aria-label="Sample inbox visualisation" aria-hidden="true"></div>
+  <div class="grid" style="margin-top:clamp(40px,4vw,80px);row-gap:clamp(32px,3vw,56px)">
+    <div style="grid-column:1/span 6" data-rise>
+      <p class="head h5" style="margin-bottom:12px">Gmail, pushed.</p>
+      <p class="soft" style="font-size:var(--b1)">Each new email is checked the moment it lands.</p>
+    </div>
+    <div style="grid-column:11/-1" data-rise>
+      <p class="head h5" style="margin-bottom:12px">Android SMS.</p>
+      <p class="soft" style="font-size:var(--b1)">The companion app forwards texts and notifies you about scams.</p>
+    </div>
+    <div style="grid-column:1/span 6" data-rise>
+      <p class="head h5" style="margin-bottom:12px">Paste or upload.</p>
+      <p class="soft" style="font-size:var(--b1)">Drop in a link, a message or a screenshot. English and Hindi are read.</p>
+    </div>
+    <div style="grid-column:11/-1" data-rise>
+      <p class="head h5" style="margin-bottom:12px">One console.</p>
+      <p class="soft" style="font-size:var(--b1)">Every result, with the evidence behind it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── anatomy of a scam ─────────────────────────────────────── -->
+<section class="sec" data-top="light" style="border-top:1px solid var(--line)">
+  <div class="grid" style="margin-bottom:clamp(40px,4vw,80px)">
+    <div style="grid-column:1/span 8">
+      <p class="mono" style="margin-bottom:16px;color:var(--note)">Sample messages · not real senders</p>
+      <h2 class="head h2" data-wipe>Anatomy of a scam</h2>
+    </div>
+  </div>
+  <div class="grid">
+    <div style="grid-column:5/-1">
+      <div class="anatomy-row">
+        <div class="anatomy-msg">
+          <span class="mono" style="color:var(--note);display:block;margin-bottom:8px">KYC text — sample</span>
+          <p>Your account will be blocked today. Update KYC:
+            <mark class="malicious">hxxps://kyc-update[.]example</mark>
+          </p>
+        </div>
+        <div class="anatomy-reasons">
+          <div class="anatomy-reason malicious">Urgency phrase: "will be blocked today"</div>
+          <div class="anatomy-reason malicious">Link asks for credentials</div>
+          <div class="anatomy-reason suspicious">Domain registered 2 days ago</div>
+        </div>
+      </div>
+      <div class="anatomy-row">
+        <div class="anatomy-msg">
+          <span class="mono" style="color:var(--note);display:block;margin-bottom:8px">Parcel text — sample</span>
+          <p>Delivery failed. Pay ₹25:
+            <mark class="suspicious">hxxps://parcel-fee[.]example</mark>
+          </p>
+        </div>
+        <div class="anatomy-reasons">
+          <div class="anatomy-reason suspicious">Small payment lure</div>
+          <div class="anatomy-reason malicious">Card fields found on landing page</div>
+        </div>
+      </div>
+      <div class="anatomy-row">
+        <div class="anatomy-msg">
+          <span class="mono" style="color:var(--note);display:block;margin-bottom:8px">Email — sample</span>
+          <p>Electricity will be cut tonight.
+            <mark class="malicious">Install the support app.</mark>
+          </p>
+        </div>
+        <div class="anatomy-reasons">
+          <div class="anatomy-reason malicious">Threat-based urgency</div>
+          <div class="anatomy-reason malicious">Remote-access app request</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── what we look for ──────────────────────────────────────── -->
+<section class="sec on-mist" id="coverage">
+  <div class="grid" style="margin-bottom:clamp(40px,4vw,80px)">
+    <div style="grid-column:1/span 8">
+      <p class="mono" style="margin-bottom:16px;color:var(--note)">Coverage</p>
+      <h2 class="head h2" data-wipe>What we look for</h2>
+    </div>
+  </div>
+  <div class="grid" style="padding-block:0">
+    <div style="grid-column:1/-1">
+      <div class="coverage-grid">
+        <div class="cell"><div class="cell-title">Lookalike domains</div><p class="cell-body">Homograph, punycode and visually similar letter substitutions.</p></div>
+        <div class="cell"><div class="cell-title">Link text mismatch</div><p class="cell-body">The displayed text shows one domain; the actual URL goes elsewhere.</p></div>
+        <div class="cell"><div class="cell-title">New domains</div><p class="cell-body">Domain registered in the last 30 days with no history.</p></div>
+        <div class="cell"><div class="cell-title">Bad certificates</div><p class="cell-body">Self-signed, expired, mismatched or issued hours ago.</p></div>
+        <div class="cell"><div class="cell-title">Redirect chains</div><p class="cell-body">Cross-domain hops, HTTPS downgrade, hidden final destination.</p></div>
+        <div class="cell"><div class="cell-title">OTP and card fields</div><p class="cell-body">Forms that collect one-time passwords or card numbers.</p></div>
+        <div class="cell"><div class="cell-title">Spoofed sender names</div><p class="cell-body">Display name claims a trusted brand the domain does not own.</p></div>
+        <div class="cell"><div class="cell-title">Failed SPF/DKIM/DMARC</div><p class="cell-body">Email authentication fails or is missing entirely.</p></div>
+        <div class="cell"><div class="cell-title">Reply-to diversion</div><p class="cell-body">Replies go to a different address than the sender.</p></div>
+        <div class="cell"><div class="cell-title">App download lures</div><p class="cell-body">Requests to install an APK or sideloaded application.</p></div>
+        <div class="cell"><div class="cell-title">Private network links</div><p class="cell-body">URLs that resolve to RFC-1918 addresses or localhost.</p></div>
+        <div class="cell"><div class="cell-title">Brand impersonation</div><p class="cell-body">Assets and copy claim a brand the registrant does not own.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ───────────────────────────────────────────────────── -->
+<section class="sec" style="border-top:1px solid var(--line)">
+  <div class="grid">
+    <div class="faq-layout" style="grid-column:1/-1">
+      <div class="faq-index">
+        <h2 class="faq-title head h4" data-wipe>FAQ</h2>
+      </div>
       <div>
-        <div class="eyebrow" style="color:var(--accent)">Phishing &amp; fraud detection · real time</div>
-        <h1>Know whether a link is a scam <span class="accent">before anyone clicks it.</span></h1>
-        <p class="lead">FraudShield does not trust blocklists. Every link from your Gmail inbox, Android SMS or a pasted message is resolved, connected to and inspected live — and the verdict lands in your SOC console seconds later.</p>
-        <div class="row" style="margin-top:28px">
-          <button class="btn btn-primary btn-lg" data-open="signup" id="hero-cta">Start monitoring</button>
-          <a class="btn btn-lg" href="#pipeline">How detection works</a>
-        </div>
-        <div class="l-facts">
-          <div><b>6</b><span>live probe stages per link</span></div>
-          <div><b>3</b><span>channels: Gmail · SMS · manual</span></div>
-          <div><b>0</b><span>static blocklists</span></div>
-        </div>
+        <details class="acc">
+          <summary><span class="mono">01</span><span>Does FraudShield open the link on my device?</span></summary>
+          <p>No. The link is opened on FraudShield's own server in an isolated environment. Your device never connects to the suspect site.</p>
+        </details>
+        <details class="acc">
+          <summary><span class="mono">02</span><span>What do you store?</span></summary>
+          <p>The URL, sender metadata, the verdict and evidence signals are stored so you can review them in the console. The content of your messages is not stored. See the Privacy Policy for the full retention schedule.</p>
+        </details>
+        <details class="acc">
+          <summary><span class="mono">03</span><span>Why no blocklist?</span></summary>
+          <p>A phishing site registered this morning is on no list yet. Live checks catch threats that blocklists miss for hours or days after a campaign starts.</p>
+        </details>
+        <details class="acc">
+          <summary><span class="mono">04</span><span>What if a result is wrong?</span></summary>
+          <p>Mark it as a false positive from the console. This does not change the underlying data, but it flags it for review and removes it from your open incident count.</p>
+        </details>
+        <details class="acc">
+          <summary><span class="mono">05</span><span>Does it work with other SMS apps?</span></summary>
+          <p>The Android companion app requires permission to read incoming SMS messages. It works alongside your default SMS app and does not replace it.</p>
+        </details>
       </div>
-      <figure class="l-diagram" aria-label="Detection flow: message arrives, links are probed live, risk is scored, verdict is pushed">
-        <div class="l-node"><span data-icon="mail"></span><div><b>Message arrives</b><small>Gmail IMAP IDLE · Android SMS receiver</small></div></div>
-        <div class="l-arrow"></div>
-        <div class="l-node accent-node"><span data-icon="globe"></span><div><b>Links probed live</b><small>DNS · TLS · redirects · page · RDAP</small></div></div>
-        <div class="l-arrow"></div>
-        <div class="l-node"><span data-icon="bolt"></span><div><b>Signals scored</b><small>noisy-OR model · trust offsets · critical floor</small></div></div>
-        <div class="l-arrow"></div>
-        <div class="l-node"><span data-icon="alert"></span><div><b>Verdict streamed</b><small>console feed · phone notification · e-mail alert</small></div></div>
-      </figure>
-    </section>
-
-    <section class="l-section" id="pipeline">
-      <div class="l-wrap">
-        <div class="l-head"><div class="eyebrow">Detection pipeline</div><h2>Measured, not looked up</h2>
-          <p>A brand-new phishing domain is on no list. These are the properties FraudShield computes for every link instead.</p></div>
-        <div class="l-grid">
-          <article class="panel l-card"><span data-icon="link"></span><h3>URL structure</h3><p>Homograph and punycode tricks, embedded brand domains, IP hosts in decimal or hex, "@" credential tricks, entropy of algorithmically generated names, executable payloads.</p></article>
-          <article class="panel l-card"><span data-icon="server"></span><h3>DNS</h3><p>Resolution, NXDOMAIN, fast-flux TTL patterns, MX / SPF / DMARC presence, and refusal of links that point into private networks.</p></article>
-          <article class="panel l-card"><span data-icon="globe"></span><h3>Redirect chain</h3><p>Follows every hop the way a browser would — cross-domain bounces, HTTPS downgrades, shortener-hidden destinations — then judges the final landing page.</p></article>
-          <article class="panel l-card"><span data-icon="lock"></span><h3>TLS certificate</h3><p>Chain validity, host mismatch, self-signed or expired certificates, certificates minted hours ago, and organisation validation.</p></article>
-          <article class="panel l-card"><span data-icon="file"></span><h3>Domain registration</h3><p>Live RDAP query to the authoritative registry: registration age, registry holds, unregistered domains, throwaway registration terms.</p></article>
-          <article class="panel l-card"><span data-icon="search"></span><h3>Page behaviour</h3><p>Password and card / OTP / Aadhaar fields, forms that post to another domain, brand claimed vs. domain owned, cloned assets, obfuscated scripts, APK lures.</p></article>
-        </div>
+      <div class="faq-note">
+        <p class="meta" style="margin-bottom:8px">Still have questions?</p>
+        <a class="u-line" href="#support" style="font-size:var(--b2)">Open a support ticket</a>
       </div>
-    </section>
+    </div>
+  </div>
+</section>
 
-    <section class="l-section" id="coverage">
-      <div class="l-wrap">
-        <div class="l-head"><div class="eyebrow">Coverage</div><h2>Where attacks actually arrive</h2></div>
-        <div class="l-grid l-grid-3">
-          <article class="panel l-card"><span data-icon="mail"></span><h3>Gmail, push-based</h3><p>An IMAP IDLE connection receives each message the instant it lands. SPF, DKIM and DMARC results, display-name spoofing and deceptive link text are analysed alongside every link. Malicious mail gets a Gmail label.</p></article>
-          <article class="panel l-card"><span data-icon="phone"></span><h3>Android SMS</h3><p>The companion app forwards each incoming SMS to your server and raises a phone notification when it is a scam — KYC, parcel, electricity-bill and remote-access lures included.</p></article>
-          <article class="panel l-card"><span data-icon="overview"></span><h3>SOC console</h3><p>Live detection feed, triage queue with full evidence trail, defanged IOCs, JSON / CSV export and period reports — built for analysts, not marketing.</p></article>
-        </div>
+<!-- ── support ───────────────────────────────────────────────── -->
+<section class="sec" id="support" style="border-top:1px solid var(--line)">
+  <div class="grid">
+    <div class="support-form-wrap" style="grid-column:1/-1">
+      <div class="support-intro">
+        <p class="mono" style="margin-bottom:16px;color:var(--note)">Support</p>
+        <h2 class="head h2" data-wipe>Got a question?</h2>
+        <p style="margin-top:24px;color:var(--ink-72);font-size:var(--b1)">Received something you are unsure about? Use the investigator in the console — never open the link yourself. For product questions or a false verdict, open a ticket below.</p>
       </div>
-    </section>
+      <form class="stack" id="support-form" style="display:flex;flex-direction:column;gap:24px">
+        <label class="field-l">
+          <input type="text" name="name" required maxlength="120" placeholder=" " autocomplete="name">
+          <span>Name</span>
+        </label>
+        <label class="field-l">
+          <input type="email" name="email" required placeholder=" " autocomplete="email">
+          <span>Email</span>
+        </label>
+        <label class="field-l">
+          <input type="tel" name="phone" maxlength="20" placeholder=" " autocomplete="tel">
+          <span>Phone (optional)</span>
+        </label>
+        <label class="field-l">
+          <textarea name="problem" required maxlength="5000" placeholder=" " style="min-height:120px;resize:vertical"></textarea>
+          <span>How can we help?</span>
+        </label>
+        <div id="turnstile-support"></div>
+        <button class="pill pill-fill" type="submit"><span data-label>Submit ticket</span></button>
+      </form>
+    </div>
+  </div>
+</section>
 
-    <section class="l-section" id="support">
-      <div class="l-wrap l-support">
-        <div><div class="eyebrow">Support</div><h2>Talk to us</h2>
-          <p class="muted">Received something you are unsure about? Use the investigator in the console — never open the link yourself. For product questions or a false verdict, open a ticket.</p></div>
-        <form class="panel panel-body stack" id="support-form">
-          <div class="form-row">
-            <div class="field"><label for="s-name">Name</label><input class="input" id="s-name" name="name" required maxlength="120"></div>
-            <div class="field"><label for="s-email">Email</label><input class="input" id="s-email" name="email" type="email" required></div>
-          </div>
-          <div class="field"><label for="s-phone">Phone (optional)</label><input class="input" id="s-phone" name="phone" maxlength="20"></div>
-          <div class="field"><label for="s-problem">How can we help?</label><textarea class="textarea" id="s-problem" name="problem" required maxlength="5000" style="min-height:110px"></textarea></div>
-          <div id="turnstile-support"></div>
-          <div><button class="btn btn-primary" type="submit">Submit ticket</button></div>
-        </form>
-      </div>
-    </section>
-  </main>
+<!-- ── CTA band ──────────────────────────────────────────────── -->
+<section class="cta-band on-ink" data-top="dark">
+  <svg class="cta-rings" viewBox="0 0 400 400" aria-hidden="true">
+    <circle cx="200" cy="200" r="80" style="animation-delay:0s"/>
+    <circle cx="200" cy="200" r="130" style="animation-delay:3s"/>
+    <circle cx="200" cy="200" r="180" style="animation-delay:6s"/>
+    <circle cx="200" cy="200" r="230" style="animation-delay:9s"/>
+  </svg>
+  <p class="meta" style="margin-bottom:16px">Ready to start?</p>
+  <h2 class="head h2" data-wipe>Got a strange link?</h2>
+  <p style="margin-bottom:36px">Create a free account and check it in the console. No blocklists. No guessing.</p>
+  <button class="pill pill-fill" data-open="signup"><span data-label>Check it now</span></button>
+</section>
 
-  <footer class="l-foot"><div class="l-wrap row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-    <span class="dim">© <span id="year"></span> FraudShield</span>
-    <span class="row dim" style="gap:16px;font-size:12px">
-      <a href="/privacy.html" style="color:inherit">Privacy Policy</a>
-      <a href="/terms.html" style="color:inherit">Terms of Service</a>
-      <a href="#support" style="color:inherit">Support</a>
-    </span>
-  </div></footer>
+<!-- ── footer ────────────────────────────────────────────────── -->
+<footer class="fs-foot grid" data-top="light">
+  <div class="fs-foot-inner" style="grid-column:1/-1">
+    <div class="fs-foot-col">
+      <div class="fs-foot-brand">FraudShield</div>
+      <p style="font-size:var(--b2);color:var(--ink-72);max-width:28ch;margin-bottom:20px">Real-time phishing and scam detection for Gmail, Android SMS and manual checks.</p>
+    </div>
+    <div class="fs-foot-col">
+      <h4>Product</h4>
+      <a href="#pipeline">Detection</a>
+      <a href="#coverage">Coverage</a>
+      <a href="/analyzer.html">Investigate</a>
+      <a href="/dashboard.html">Console</a>
+    </div>
+    <div class="fs-foot-col">
+      <h4>Company</h4>
+      <a href="#support">Support</a>
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/terms.html">Terms of Service</a>
+    </div>
+    <div class="fs-foot-col">
+      <h4>Integrations</h4>
+      <a href="/integrations.html">Gmail</a>
+      <a href="/integrations.html">Android SMS</a>
+      <a href="/analyzer.html">Manual check</a>
+    </div>
+  </div>
+  <canvas class="foot-mark" id="mark" style="grid-column:1/-1" role="img" aria-label="FraudShield"></canvas>
+  <div class="fs-foot-legal" style="grid-column:1/-1">
+    <span>© <span id="year"></span> FraudShield</span>
+    <span>All example links are defanged samples. Never real addresses.</span>
+  </div>
+</footer>
 
-  <!-- auth dialogs -->
-  <dialog class="l-modal" id="modal-login" aria-labelledby="login-title">
-    <form class="stack" id="login-form">
-      <div class="row" style="justify-content:space-between"><h2 id="login-title">Sign in to the console</h2><button type="button" class="btn btn-ghost btn-sm" data-close aria-label="Close">✕</button></div>
-      <div class="field"><label for="l-email">Email</label><input class="input" id="l-email" name="email" type="email" required autocomplete="email"></div>
-      <div class="field"><label for="l-pass">Password</label><input class="input" id="l-pass" name="password" type="password" required autocomplete="current-password"></div>
-      <div class="callout danger hidden" data-error></div>
-      <button class="btn btn-primary btn-lg" type="submit">Sign in</button>
-      <p class="dim" style="margin:0;font-size:13px">No account? <a href="#" data-switch="signup">Create one</a> · <a href="#" data-switch="forgot">Forgot password?</a></p>
+<!-- ── auth dialogs ───────────────────────────────────────────── -->
+<!-- Login -->
+<div class="fs-dialog" id="modal-login" aria-labelledby="login-title" aria-modal="true" role="dialog">
+  <div class="fs-dialog-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
+      <h2 id="login-title" style="margin:0">Sign in</h2>
+      <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
+    </div>
+    <form id="login-form" style="display:flex;flex-direction:column;gap:24px">
+      <div class="err-strip" data-error role="alert"></div>
+      <label class="field-l">
+        <input type="email" id="l-email" name="email" required placeholder=" " autocomplete="email">
+        <span>Email</span>
+      </label>
+      <label class="field-l">
+        <input type="password" id="l-pass" name="password" required placeholder=" " autocomplete="current-password">
+        <span>Password</span>
+      </label>
+      <button class="pill pill-fill" type="submit" style="width:100%"><span data-label>Sign in</span></button>
+      <p style="font-size:var(--b2);color:var(--note);margin:0">No account? <a href="#" data-switch="signup">Create one</a> · <a href="#" data-switch="forgot">Forgot password?</a></p>
     </form>
-  </dialog>
-  <dialog class="l-modal" id="modal-forgot" aria-labelledby="forgot-title">
-    <form class="stack" id="forgot-form">
-      <div class="row" style="justify-content:space-between"><h2 id="forgot-title">Reset your password</h2><button type="button" class="btn btn-ghost btn-sm" data-close aria-label="Close">✕</button></div>
-      <p class="muted" style="margin:0;font-size:13px">Enter your account e-mail. If it is registered, we send a single-use link valid for 30 minutes.</p>
-      <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" name="email" type="email" required autocomplete="email"></div>
-      <div class="callout danger hidden" data-error></div>
-      <div id="turnstile-forgot"></div>
-      <button class="btn btn-primary btn-lg" type="submit">Send reset link</button>
-    </form>
-  </dialog>
-  <dialog class="l-modal" id="modal-signup" aria-labelledby="signup-title">
-    <form class="stack" id="signup-form">
-      <div class="row" style="justify-content:space-between"><h2 id="signup-title">Create your account</h2><button type="button" class="btn btn-ghost btn-sm" data-close aria-label="Close">✕</button></div>
-      <div class="field"><label for="r-name">Full name</label><input class="input" id="r-name" name="fullName" required maxlength="120" autocomplete="name"></div>
-      <div class="field"><label for="r-email">Email</label><input class="input" id="r-email" name="email" type="email" required autocomplete="email"></div>
-      <div class="field"><label for="r-pass">Password</label><input class="input" id="r-pass" name="password" type="password" required minlength="8" autocomplete="new-password"><span class="hint">At least 8 characters.</span></div>
-      <div class="callout danger hidden" data-error></div>
-      <label class="row" style="gap:10px;align-items:flex-start;font-size:13px;cursor:pointer">
-        <input type="checkbox" name="termsAccepted" value="true" required style="margin-top:2px;flex-shrink:0">
-        <span>I have read and agree to the <a href="/terms.html" target="_blank" style="text-decoration:underline">Terms of Service</a> and <a href="/privacy.html" target="_blank" style="text-decoration:underline">Privacy Policy</a>.</span>
+  </div>
+</div>
+
+<!-- Sign up -->
+<div class="fs-dialog" id="modal-signup" aria-labelledby="signup-title" aria-modal="true" role="dialog">
+  <div class="fs-dialog-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
+      <h2 id="signup-title" style="margin:0">Create account</h2>
+      <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
+    </div>
+    <form id="signup-form" style="display:flex;flex-direction:column;gap:24px">
+      <div class="err-strip" data-error role="alert"></div>
+      <label class="field-l">
+        <input type="text" id="r-name" name="fullName" required maxlength="120" placeholder=" " autocomplete="name">
+        <span>Full name</span>
+      </label>
+      <label class="field-l">
+        <input type="email" id="r-email" name="email" required placeholder=" " autocomplete="email">
+        <span>Email</span>
+      </label>
+      <label class="field-l">
+        <input type="password" id="r-pass" name="password" required minlength="8" placeholder=" " autocomplete="new-password">
+        <span>Password (8+ characters)</span>
+      </label>
+      <label style="display:flex;gap:12px;align-items:flex-start;font-size:var(--b2);cursor:pointer">
+        <input type="checkbox" name="termsAccepted" value="true" required style="margin-top:3px;flex-shrink:0">
+        <span>I agree to the <a href="/terms.html" target="_blank" style="text-decoration:underline">Terms of Service</a> and <a href="/privacy.html" target="_blank" style="text-decoration:underline">Privacy Policy</a>.</span>
       </label>
       <div id="turnstile-signup"></div>
-      <button class="btn btn-primary btn-lg" type="submit">Create account</button>
-      <p class="dim" style="margin:0;font-size:13px">Already registered? <a href="#" data-switch="login">Sign in</a></p>
+      <button class="pill pill-fill" type="submit" style="width:100%"><span data-label>Create account</span></button>
+      <p style="font-size:var(--b2);color:var(--note);margin:0">Already registered? <a href="#" data-switch="login">Sign in</a></p>
     </form>
-  </dialog>
+  </div>
+</div>
 
-  <script src="js/core.js"></script>
-  <script src="js/landing.js"></script>
+<!-- Forgot password -->
+<div class="fs-dialog" id="modal-forgot" aria-labelledby="forgot-title" aria-modal="true" role="dialog">
+  <div class="fs-dialog-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
+      <h2 id="forgot-title" style="margin:0">Reset password</h2>
+      <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
+    </div>
+    <form id="forgot-form" style="display:flex;flex-direction:column;gap:24px">
+      <p style="font-size:var(--b2);color:var(--note);margin:0">Enter your account email. If registered, we send a single-use link valid for 30 minutes.</p>
+      <div class="err-strip" data-error role="alert"></div>
+      <label class="field-l">
+        <input type="email" id="f-email" name="email" required placeholder=" " autocomplete="email">
+        <span>Email</span>
+      </label>
+      <div id="turnstile-forgot"></div>
+      <button class="pill pill-fill" type="submit" style="width:100%"><span data-label>Send reset link</span></button>
+    </form>
+  </div>
+</div>
+
+<style>
+/* dialog open/close driven by landing.js */
+.fs-dialog { display: none; }
+.fs-dialog.is-open { display: flex; }
+/* visually hidden helper */
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+/* nav toggle */
+.hidden { display: none !important; }
+</style>
 </body>
 </html>

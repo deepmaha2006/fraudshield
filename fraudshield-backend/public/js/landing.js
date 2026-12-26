@@ -56,11 +56,21 @@
     }).catch(() => {});
 
     const modals = { login: $('modal-login'), signup: $('modal-signup'), forgot: $('modal-forgot') };
-    const open = name => { Object.values(modals).forEach(m => m.open && m.close()); modals[name].showModal(); modals[name].querySelector('input').focus(); };
+    const closeAll = () => Object.values(modals).forEach(m => { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); });
+    const open = name => {
+        closeAll();
+        const m = modals[name];
+        if (!m) return;
+        m.classList.add('is-open');
+        m.setAttribute('aria-hidden', 'false');
+        const inp = m.querySelector('input');
+        if (inp) inp.focus();
+    };
     document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
     document.querySelectorAll('[data-switch]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(a.dataset.switch); }));
-    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
-    Object.values(modals).forEach(m => m.addEventListener('click', e => { if (e.target === m) m.close(); }));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { const m = b.closest('.fs-dialog'); if (m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); } }));
+    Object.values(modals).forEach(m => m.addEventListener('click', e => { if (e.target === m) { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); } }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
     if (location.hash === '#login') open('login');
 
     async function post(path, body) {
@@ -121,7 +131,7 @@
             const r = await post('/password/forgot', data);
             $('forgot-form').reset();
             resetTurnstile(tsWidgets['turnstile-forgot']);
-            modals.forgot.close();
+            modals.forgot.classList.remove('is-open'); modals.forgot.setAttribute('aria-hidden', 'true');
             FS.toast(r.message, 'success');
         } catch (ex) {
             resetTurnstile(tsWidgets['turnstile-forgot']);

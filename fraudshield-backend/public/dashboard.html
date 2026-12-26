@@ -1,67 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Dashboard · FraudShield SOC</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/console.css">
-  <link rel="stylesheet" href="css/light.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Overview · FraudShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css">
+<link rel="stylesheet" href="css/fs-base.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+<style>
+.ov-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+.chart-wrap { border: 1px solid var(--line); padding: 20px; }
+.chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 80px; }
+.chart-bar { flex: 1; background: var(--ink-16); min-height: 4px; border-radius: 1px; transition: background-color .3s; }
+.chart-bar.today { background: var(--blue); }
+.empty-state { text-align: center; padding: 64px 24px; }
+.empty-state .head { margin-bottom: 16px; }
+.empty-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.empty-cell { padding: 28px 24px; border: 1px solid var(--line); }
+.empty-cell .head { font-size: var(--h6); margin-bottom: 8px; }
+.empty-cell p { font-size: var(--b2); color: var(--note); }
+.flash { animation: row-flash .8s var(--e-soft); }
+@keyframes row-flash { from { background: var(--mist); } to { background: transparent; } }
+
+/* dashboard.js compat: ld-* classes map to new design tokens */
+.ld-card { border: 1px solid var(--line); padding: clamp(16px,2vw,28px); }
+.ld-metric { }
+.ld-metric-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--note); }
+.ld-metric-head svg { width: 18px; height: 18px; opacity: .4; }
+.ld-metric-title { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; }
+.ld-metric-value { font: 700 var(--h4)/1 var(--f-head); margin-bottom: 4px; }
+.ld-metric-sub { font-size: var(--b2); color: var(--note); }
+.ld-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; list-style: none; }
+.ld-row:hover { background: var(--mist); padding-inline: 8px; margin-inline: -8px; }
+.ld-row-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--mist); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ld-row-avatar svg { width: 16px; height: 16px; }
+.ld-row-title { font-size: var(--b2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-row-sub { font-size: var(--m2); color: var(--note); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.ld-row-risk { font: 600 var(--b2)/1 var(--f-mono); }
+.ld-row-verdict { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; }
+.ld-row-verdict.legit { color: var(--legit); }
+.ld-row-verdict.suspicious { color: var(--suspicious); }
+.ld-row-verdict.malicious { color: var(--malicious); }
+.ld-source { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--b2); }
+.ld-source:last-child { border-bottom: 0; }
+.ld-source-name { display: flex; align-items: center; gap: 10px; }
+.ld-source-name svg { width: 16px; height: 16px; opacity: .6; }
+.ld-source-state { display: flex; align-items: center; gap: 6px; color: var(--note); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--note); }
+.dot.live { background: var(--legit); }
+.dot.warn { background: var(--suspicious-d); }
+.dot.down { background: var(--malicious-d); }
+.ld-row-list { list-style: none; padding: 0; margin: 0; }
+.ld-empty { font-size: var(--b2); color: var(--note); padding: 12px 0; }
+.dim { color: var(--note); }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; margin-bottom: 8px; }
+.hbar .lbl { font-size: var(--b2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar .n { font: 500 var(--m2)/1 var(--f-mono); color: var(--note); text-align: right; }
+.hbar .track { grid-column: 1 / -1; height: 3px; background: var(--mist); }
+.hbar .track span { display: block; height: 100%; background: var(--ink); min-width: 2px; }
+</style>
 </head>
-<body class="light" data-page="overview">
-  <main class="ld-page">
-    <div class="ld-header">
-      <h1>Dashboard</h1>
-      <div class="ld-header-actions">
-        <span class="ld-range" id="range" title="Period covered by the chart"><span data-icon="calendar"></span><span id="range-text">—</span></span>
-        <a class="ld-primary" href="/analyzer.html"><span data-icon="search"></span>Investigate</a>
+<body class="fs console">
+<nav class="console-bar">
+  <a class="wordmark" href="/">FraudShield</a>
+  <div class="console-nav">
+    <a href="/dashboard.html" aria-current="page">Overview</a>
+    <a href="/analyzer.html">Investigate</a>
+    <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main class="console-main" data-page="overview">
+  <!-- KPI strip -->
+  <div class="kpi-strip" id="metrics" style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);margin-bottom:24px" aria-label="Key metrics">
+    <div class="kpi"><div class="kpi-val" id="kpi-total">—</div><div class="kpi-label">Analysed</div></div>
+    <div class="kpi"><div class="kpi-val" id="kpi-malicious" style="color:var(--malicious)">—</div><div class="kpi-label">Malicious</div></div>
+    <div class="kpi"><div class="kpi-val" id="kpi-open">—</div><div class="kpi-label">Open incidents</div></div>
+    <div class="kpi"><div class="kpi-val" id="kpi-ttv">—</div><div class="kpi-label">Avg. time to verdict</div></div>
+  </div>
+
+  <!-- main content -->
+  <div class="ov-grid" id="ov-content">
+    <div>
+      <!-- trend chart -->
+      <div class="chart-wrap" style="margin-bottom:24px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <span class="mono">Checks (12 days)</span>
+          <span class="meta" id="range-text"></span>
+        </div>
+        <div class="chart-bars" id="trend" aria-label="12-day bar chart"></div>
+        <table class="visually-hidden" id="trend-table" aria-label="Daily detection counts"></table>
+      </div>
+
+      <!-- recent activity -->
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
+          <span class="mono">Recent detections</span>
+          <a class="meta u-line" href="/detections.html">View all</a>
+        </div>
+        <ul id="activity" class="ld-row-list" aria-live="polite" aria-label="Recent detection feed"></ul>
+        <p class="meta" id="activity-sub" style="padding-top:12px;color:var(--note)"></p>
       </div>
     </div>
 
-    <nav class="ld-tabs" aria-label="Dashboard sections">
-      <a href="/dashboard.html" class="active" aria-current="page">Overview</a>
-      <a href="/detections.html">Detections</a>
-      <a href="/weekly-summary.html">Reports</a>
-      <a href="/integrations.html">Sources</a>
-    </nav>
-
-    <section class="ld-metrics" id="metrics" aria-label="Key metrics"></section>
-
-    <section class="ld-main">
-      <div class="ld-card ld-panel">
-        <h2>Detections</h2>
-        <div class="ld-sub">Items analysed per day, last 12 days</div>
-        <div class="ld-chart"><canvas id="trend" role="img" aria-label="Bar chart of detections per day over the last 12 days"></canvas></div>
-        <details style="margin-top:10px"><summary class="dim" style="cursor:pointer;font-size:12px">Table view</summary><div id="trend-table" class="table-wrap"></div></details>
+    <div>
+      <!-- top indicators -->
+      <div style="border:1px solid var(--line);padding:20px;margin-bottom:16px">
+        <div class="mono" style="margin-bottom:16px">Top signals</div>
+        <div id="indicators"></div>
       </div>
-      <div class="ld-card ld-panel">
-        <h2>Recent detections</h2>
-        <div class="ld-sub" id="activity-sub">—</div>
-        <ul class="ld-activity" id="activity"></ul>
+      <!-- sources -->
+      <div style="border:1px solid var(--line);padding:20px">
+        <div class="mono" style="margin-bottom:16px">Sources</div>
+        <div id="sources"></div>
       </div>
-    </section>
+    </div>
+  </div>
 
-    <section class="ld-secondary">
-      <div class="ld-card ld-panel">
-        <div class="row" style="justify-content:space-between"><h2>Top indicators</h2><span class="ld-sub" style="margin:0">7 days, non-legit</span></div>
-        <div class="ld-bars hbars" id="indicators"></div>
-      </div>
-      <div class="ld-card ld-panel">
-        <div class="row" style="justify-content:space-between"><h2>Monitoring sources</h2><a class="ld-link" href="/integrations.html">Manage</a></div>
-        <div id="sources" style="margin-top:12px"></div>
-      </div>
-    </section>
-  </main>
+  <input type="hidden" id="range">
+</main>
 
-  <div id="drawer-root"></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/core.js"></script>
-  <script src="js/report.js"></script>
-  <script src="js/drawer.js"></script>
-  <script src="js/dashboard.js"></script>
+<div id="drawer-root"></div>
+<script src="js/core.js"></script>
+<script src="js/dashboard.js"></script>
 </body>
 </html>

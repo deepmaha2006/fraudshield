@@ -1,60 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Reports · FraudShield SOC</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/console.css">
-  <link rel="stylesheet" href="css/light.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Reports · FraudShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css">
+<link rel="stylesheet" href="css/fs-base.css">
+<style>
+@media print {
+  .console-bar, .no-print { display: none !important; }
+  body { background: white !important; }
+  .console-main { padding: 0 !important; }
+}
+.report-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); margin-bottom: 32px; }
+.report-kpi .kpi { padding: 20px 24px; border-right: 1px solid var(--line); }
+.report-kpi .kpi:last-child { border-right: 0; }
+.chart-block { border: 1px solid var(--line); padding: 20px; margin-bottom: 24px; }
+.report-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+</style>
 </head>
-<body class="light" data-page="reports">
-  <main>
-    <div class="page-head">
-      <div>
-        <h2>Threat report</h2>
-        <p id="period"></p>
-      </div>
-      <div class="row no-print">
-        <select class="select" id="days" style="width:auto" aria-label="Reporting period">
-          <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
-        </select>
-        <button class="btn" id="print-btn"></button>
-      </div>
+<body class="fs console">
+<nav class="console-bar no-print">
+  <a class="wordmark" href="/">FraudShield</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html">Investigate</a>
+    <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html" aria-current="page">Reports</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main class="console-main" data-page="reports">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px" class="no-print">
+    <div>
+      <h1 class="head h4">Threat report</h1>
+      <p class="meta" id="period" style="margin-top:4px"></p>
     </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <label class="mono" style="font-size:var(--m2)">
+        <span>Period:</span>
+        <select id="days" style="border:1px solid var(--line-bold);background:none;padding:8px 12px;font:inherit;color:inherit;cursor:pointer;margin-left:8px">
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </label>
+      <button class="pill" id="print-btn" onclick="window.print()"><span data-label>Print / PDF</span></button>
+    </div>
+  </div>
 
-    <section class="grid grid-kpi" id="kpis"></section>
+  <!-- KPIs -->
+  <div class="report-kpi" id="kpis" aria-label="Report KPIs"></div>
 
-    <section class="grid grid-2" style="margin-top:16px">
-      <div class="panel">
-        <div class="panel-head"><h3>Daily volume</h3><span class="sub">by verdict</span><div class="actions legend" id="legend"></div></div>
-        <div class="panel-body"><div class="chart-box"><canvas id="daily" aria-label="Detections per day by verdict"></canvas></div>
-          <details style="margin-top:10px"><summary class="dim" style="cursor:pointer;font-size:12px">Table view</summary><div id="daily-table" class="table-wrap"></div></details></div>
-      </div>
-      <div class="grid" style="align-content:start">
-        <div class="panel"><div class="panel-head"><h3>By source</h3></div><div class="panel-body"><div class="hbars" id="sources"></div></div></div>
-        <div class="panel"><div class="panel-head"><h3>Triage status</h3></div><div class="panel-body"><div class="hbars" id="statuses"></div></div></div>
-      </div>
-    </section>
+  <!-- charts row -->
+  <div class="report-row">
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Daily verdicts <span class="meta" id="legend"></span></div>
+      <div id="daily" style="height:120px;position:relative"></div>
+      <table class="visually-hidden" id="daily-table"></table>
+    </div>
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Sources</div>
+      <div id="sources"></div>
+    </div>
+  </div>
 
-    <section class="grid grid-halves" style="margin-top:16px">
-      <div class="panel"><div class="panel-head"><h3>Most frequent attack indicators</h3></div><div class="panel-body"><div class="hbars" id="indicators"></div></div></div>
-      <div class="panel">
-        <div class="panel-head"><h3>Malicious items</h3><span class="sub">latest 20</span></div>
-        <div class="table-wrap"><table class="data"><thead><tr><th>Time</th><th>Source</th><th>Item</th><th>Risk</th></tr></thead><tbody id="high"></tbody></table></div>
-      </div>
-    </section>
-  </main>
+  <!-- indicators and high severity -->
+  <div class="report-row">
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Top signals</div>
+      <div id="indicators"></div>
+    </div>
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Status breakdown</div>
+      <div id="statuses"></div>
+    </div>
+  </div>
 
-  <div id="drawer-root"></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/core.js"></script>
-  <script src="js/report.js"></script>
-  <script src="js/drawer.js"></script>
-  <script src="js/weekly-summary.js"></script>
+  <div class="chart-block">
+    <div class="mono" style="margin-bottom:16px">High-severity detections</div>
+    <div id="high"></div>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js"></script>
+<script src="js/weekly-summary.js"></script>
 </body>
 </html>

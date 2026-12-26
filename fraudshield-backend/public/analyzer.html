@@ -1,81 +1,153 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Investigate · FraudShield SOC</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/console.css">
-  <link rel="stylesheet" href="css/light.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Investigate · FraudShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css">
+<link rel="stylesheet" href="css/fs-base.css">
+<style>
+/* analyzer-specific */
+.analyze-tabs { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 36px; gap: 0; position: relative; }
+.analyze-tab { padding: 14px 20px; border: 0; background: none; font: 500 var(--m1)/1 var(--f-mono); text-transform: uppercase; color: var(--note); cursor: pointer; position: relative; transition: color .2s; }
+.analyze-tab[aria-selected="true"] { color: var(--ink); }
+.analyze-tab[aria-selected="true"]::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--ink); }
+.analyze-input-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.analyze-url-field { flex: 1; border: 0; border-bottom: 1px solid var(--line-bold); padding: 10px 0; font: 500 var(--b1)/1.3 var(--f-mono); background: none; color: var(--ink); outline: 0; min-height: 44px; }
+.analyze-url-field:focus { border-bottom-color: var(--ink); }
+.analyze-hint { font-size: var(--b2); color: var(--note); margin-bottom: 24px; }
+
+/* result layout */
+.result-wrap { display: grid; grid-template-columns: 320px 1fr; gap: 0; border: 1px solid var(--line); }
+.result-side { padding: 32px 28px; border-right: 1px solid var(--line); position: sticky; top: 80px; align-self: start; }
+.result-main { padding: 32px 28px; }
+.risk-num { font: 700 var(--h0)/1 var(--f-head); }
+.risk-bar-wrap { margin: 16px 0 24px; position: relative; height: 8px; background: var(--mist); }
+.risk-bar-fill { position: absolute; left: 0; top: 0; height: 100%; transition: width .6s var(--e-out); }
+.risk-bar-tick { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ink-16); }
+.result-url { font: 500 var(--b2)/1.5 var(--f-mono); word-break: break-all; color: var(--ink-72); margin-bottom: 8px; }
+.result-meta { font: 500 var(--m2)/1.4 var(--f-mono); text-transform: uppercase; color: var(--note); }
+.result-actions { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.advice { margin-top: 24px; padding: 16px; background: var(--mist); font-size: var(--b2); }
+.advice ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.signals-head { font: 500 var(--m1)/1 var(--f-mono); text-transform: uppercase; color: var(--note); margin-bottom: 16px; }
+.stage-track { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.stage-pip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--line); font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; }
+.stage-pip.done { border-color: var(--legit); color: var(--legit); }
+.stage-pip.fail { border-color: var(--suspicious); color: var(--suspicious); }
+.sev-crit { color: var(--malicious); }
+.sev-high { color: var(--suspicious); }
+.sev-med  { color: var(--note); }
+.ev-row { padding: 6px 0; font-size: var(--b2); color: var(--ink-72); border-top: 1px solid var(--line); display: flex; gap: 12px; }
+.ev-row:last-child { }
+
+/* waiting state */
+.wait-wrap { padding: 48px 0; text-align: center; display: none; }
+.wait-wrap.visible { display: block; }
+.wait-envelope { margin: 0 auto 32px; width: 160px; height: 100px; border: 2px solid var(--ink); position: relative; overflow: hidden; }
+.wait-beam { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--blue); animation: beam-sweep 1.8s linear infinite; }
+.wait-beam::before { content: ''; position: absolute; right: 0; top: 0; width: 24px; height: 100%; background: linear-gradient(to right, transparent, rgb(26 26 230 / .18)); }
+@keyframes beam-sweep { 0% { left: -2px; } 100% { left: 100%; } }
+.wait-timer { font: 500 var(--m1)/1 var(--f-mono); text-transform: uppercase; color: var(--note); margin-top: 16px; }
+
+/* history */
+.history-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.history-row:hover { background: var(--mist); padding-inline: 8px; margin-inline: -8px; }
+
+/* dropzone */
+.dropzone { border: 2px dashed var(--line-bold); padding: 48px; text-align: center; cursor: pointer; transition: border-color .3s; }
+.dropzone:hover, .dropzone.drag-over { border-color: var(--ink); }
+.dropzone input { position: absolute; opacity: 0; pointer-events: none; }
+
+@media (max-width: 991px) {
+  .result-wrap { grid-template-columns: 1fr; }
+  .result-side { position: static; border-right: 0; border-bottom: 1px solid var(--line); }
+}
+</style>
 </head>
-<body class="light" data-page="investigate">
-  <main>
-    <div class="page-head">
-      <div>
-        <h2>Investigate</h2>
-        <p>Every submission is analysed live: DNS, TLS, redirect chain, landing-page behaviour and domain registration. No lookup lists.</p>
-      </div>
+<body class="fs console">
+<nav class="console-bar">
+  <a class="wordmark" href="/">FraudShield</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html" aria-current="page">Investigate</a>
+    <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main class="console-main" data-page="investigate">
+  <div style="max-width:900px">
+    <h1 class="head h4" style="margin-bottom:8px">What did you receive?</h1>
+    <p style="color:var(--note);font-size:var(--b2);margin-bottom:32px">Every link is opened on FraudShield's server. Your device never connects to the suspect site.</p>
+
+    <!-- tabs -->
+    <div class="analyze-tabs" role="tablist" aria-label="Input type">
+      <button class="analyze-tab tab active" role="tab" aria-selected="true" data-tab="url"><span data-icon="link"></span>Link</button>
+      <button class="analyze-tab tab" role="tab" aria-selected="false" data-tab="message"><span data-icon="message"></span>Message</button>
+      <button class="analyze-tab tab" role="tab" aria-selected="false" data-tab="screenshot"><span data-icon="image"></span>Screenshot</button>
     </div>
 
-    <section class="panel">
-      <div class="tabs" role="tablist">
-        <button class="tab active" role="tab" data-tab="url" aria-selected="true"><span data-icon="link"></span>URL</button>
-        <button class="tab" role="tab" data-tab="message" aria-selected="false"><span data-icon="message"></span>SMS / email text</button>
-        <button class="tab" role="tab" data-tab="screenshot" aria-selected="false"><span data-icon="image"></span>Screenshot</button>
+    <!-- URL form -->
+    <form id="form-url" data-pane="url" style="margin-bottom:0">
+      <div class="analyze-input-row">
+        <input class="analyze-url-field" id="url-input" type="text" placeholder="hxxps://example[.]com or paste URL…" autocomplete="off" spellcheck="false" aria-label="URL to check">
+        <button class="pill pill-fill" id="url-submit" type="submit"><span data-label>Check link</span></button>
       </div>
+      <p class="analyze-hint">Defanged URLs accepted — hxxps:// and [.] are automatically cleaned before checking.</p>
+    </form>
 
-      <form class="panel-body" id="form-url" data-pane="url">
-        <div class="field">
-          <label for="url-input">Suspicious URL</label>
-          <div class="row" style="flex-wrap:nowrap">
-            <input class="input mono" id="url-input" name="url" placeholder="https://example.com/login   ·   defanged hxxp://evil[.]com also accepted" autocomplete="off" spellcheck="false" required maxlength="2048">
-            <button class="btn btn-primary" type="submit" id="url-submit">Analyse</button>
-          </div>
-          <span class="hint">The server visits the link from an isolated probe — never open suspicious links on your own device.</span>
-        </div>
-      </form>
+    <!-- Message form -->
+    <form id="form-message" data-pane="message" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+      <label class="field-l">
+        <input type="text" id="msg-sender" name="sender" placeholder=" " maxlength="200" autocomplete="off">
+        <span>Sender (phone or email)</span>
+      </label>
+      <label class="field-l">
+        <textarea id="msg-text" name="text" placeholder=" " maxlength="10000" style="min-height:120px;resize:vertical"></textarea>
+        <span>Message text</span>
+      </label>
+      <button class="pill pill-fill" id="msg-submit" type="submit"><span data-label>Analyse message</span></button>
+    </form>
 
-      <form class="panel-body hidden" id="form-message" data-pane="message">
-        <div class="stack">
-          <div class="field">
-            <label for="msg-sender">Sender (optional)</label>
-            <input class="input" id="msg-sender" name="sender" placeholder="e.g. VM-HDFCBK, +91 98xxxxxx10, alerts@bank.example" maxlength="120">
-          </div>
-          <div class="field">
-            <label for="msg-text">Message text</label>
-            <textarea class="textarea" id="msg-text" name="text" placeholder="Paste the full SMS, WhatsApp or e-mail text. Every link inside is followed and analysed." required maxlength="20000"></textarea>
-          </div>
-          <div><button class="btn btn-primary" type="submit" id="msg-submit">Analyse message</button></div>
-        </div>
-      </form>
+    <!-- Screenshot form -->
+    <form id="form-screenshot" data-pane="screenshot" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload screenshot">
+        <input type="file" id="shot-input" name="screenshot" accept="image/*" tabindex="-1">
+        <p class="mono" style="margin-bottom:8px">Drop a screenshot or tap to browse</p>
+        <p style="font-size:var(--b2);color:var(--note)">PNG, JPG, WebP — English and Hindi text is extracted</p>
+        <p class="mono" style="margin-top:12px;font-size:var(--m2)" id="shot-name">PNG, JPEG, WebP · max 6 MB</p>
+      </div>
+      <button class="pill pill-fill" id="shot-submit" type="submit" disabled><span data-label>Analyse screenshot</span></button>
+    </form>
 
-      <form class="panel-body hidden" id="form-screenshot" data-pane="screenshot">
-        <label class="dropzone" id="dropzone" for="shot-input">
-          <div data-icon="image" style="display:inline-block;width:28px;height:28px"></div>
-          <div style="margin-top:6px"><b>Drop a screenshot</b> or click to choose</div>
-          <div class="hint" id="shot-name">PNG, JPEG, WebP · max 6 MB · text is read with OCR (English + Hindi)</div>
-          <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp,image/bmp" class="sr-only">
-        </label>
-        <div style="margin-top:12px"><button class="btn btn-primary" type="submit" id="shot-submit" disabled>Run OCR &amp; analyse</button></div>
-      </form>
+    <!-- result -->
+    <div id="result" aria-live="polite" class="hidden" style="margin-top:24px"></div>
+
+    <!-- history -->
+    <section style="margin-top:48px">
+      <div style="margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
+        <span class="mono">Recent checks</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse">
+        <tbody id="history"></tbody>
+      </table>
     </section>
+  </div>
+</main>
 
-    <section class="panel hidden" id="result" style="margin-top:16px" aria-live="polite"></section>
-
-    <section class="panel" style="margin-top:16px">
-      <div class="panel-head"><h3>Recent investigations</h3><div class="actions"><a class="btn btn-sm" href="/detections.html?source=manual">View all</a></div></div>
-      <div class="table-wrap"><table class="data"><thead><tr><th>Time</th><th>Item</th><th>Verdict</th><th>Risk</th></tr></thead><tbody id="history"></tbody></table></div>
-    </section>
-  </main>
-
-  <div id="drawer-root"></div>
-  <script src="js/core.js"></script>
-  <script src="js/report.js"></script>
-  <script src="js/drawer.js"></script>
-  <script src="js/analyzer.js"></script>
+<div id="drawer-root"></div>
+<script src="js/core.js"></script>
+<script src="js/analyzer.js"></script>
 </body>
 </html>

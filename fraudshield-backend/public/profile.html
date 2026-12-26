@@ -1,93 +1,103 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Settings · FraudShield SOC</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/console.css">
-  <link rel="stylesheet" href="css/light.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Settings · FraudShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css">
+<link rel="stylesheet" href="css/fs-base.css">
 </head>
-<body class="light" data-page="settings">
-  <main>
-    <div class="page-head"><div><h2>Settings</h2><p>Analyst profile, credentials, alerting and identity verification.</p></div></div>
+<body class="fs console">
+<nav class="console-bar">
+  <a class="wordmark" href="/">FraudShield</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html">Investigate</a>
+    <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
 
-    <div class="grid grid-halves">
-      <section class="panel">
-        <div class="panel-head"><h3>Profile</h3></div>
-        <div class="panel-body stack">
-          <div class="row">
-            <span class="avatar" id="avatar" style="width:64px;height:64px;font-size:20px"></span>
-            <div class="stack" style="gap:6px">
-              <div class="row">
-                <label class="btn btn-sm" for="avatar-input">Upload photo</label>
-                <input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only">
-                <button class="btn btn-ghost btn-sm" id="avatar-remove">Remove</button>
-              </div>
-              <span class="hint">PNG, JPEG, WebP or GIF · up to 2 MB</span>
-            </div>
-          </div>
-          <form class="stack" id="profile-form">
-            <div class="form-row">
-              <div class="field"><label for="p-name">Full name</label><input class="input" id="p-name" name="fullName" required maxlength="120"></div>
-              <div class="field"><label for="p-phone">Phone</label><input class="input" id="p-phone" name="phone" maxlength="20" placeholder="+91…"></div>
-            </div>
-            <div class="field"><label for="p-email">Email</label><input class="input" id="p-email" disabled>
-              <div class="row" id="verify-email-row" style="font-size:12.5px"></div></div>
-            <div class="row"><button class="btn btn-primary" type="submit">Save profile</button><span class="hint" id="member-since"></span></div>
-          </form>
-        </div>
-      </section>
+<main class="console-main" data-page="settings">
+  <h1 class="head h4" style="margin-bottom:36px">Settings</h1>
 
-      <section class="panel">
-        <div class="panel-head"><h3>Password</h3></div>
-        <form class="panel-body stack" id="password-form">
-          <div class="field"><label for="cur-pass">Current password</label><input class="input" id="cur-pass" name="currentPassword" type="password" required autocomplete="current-password"></div>
-          <div class="form-row">
-            <div class="field"><label for="new-pass">New password</label><input class="input" id="new-pass" name="newPassword" type="password" required minlength="8" autocomplete="new-password"></div>
-            <div class="field"><label for="new-pass2">Confirm</label><input class="input" id="new-pass2" type="password" required minlength="8" autocomplete="new-password"></div>
-          </div>
-          <div><button class="btn btn-primary" type="submit">Change password</button></div>
-        </form>
-      </section>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+    <!-- profile -->
+    <section style="border:1px solid var(--line);padding:clamp(24px,3vw,40px)" aria-labelledby="profile-heading">
+      <h2 id="profile-heading" class="head h6" style="margin-bottom:24px">Profile</h2>
+      <form id="profile-form" style="display:flex;flex-direction:column;gap:20px">
+        <div class="err-strip" data-error role="alert" style="display:none;padding:12px;background:var(--malicious-bg);color:var(--malicious);font-size:var(--b2)"></div>
+        <label class="field-l">
+          <input type="text" id="pf-name" name="fullName" required maxlength="120" placeholder=" " autocomplete="name">
+          <span>Full name</span>
+        </label>
+        <label class="field-l">
+          <input type="email" id="pf-email" name="email" required placeholder=" " autocomplete="email">
+          <span>Email</span>
+        </label>
+        <button class="pill pill-fill" type="submit"><span data-label>Save changes</span></button>
+      </form>
+    </section>
 
-      <section class="panel">
-        <div class="panel-head"><h3>Alerting</h3></div>
-        <form class="panel-body stack" id="prefs-form">
-          <label class="row" style="justify-content:space-between;flex-wrap:nowrap">
-            <span><b style="font-weight:500">High-risk e-mail alerts</b><br><span class="hint">E-mail me when any source produces a detection with risk ≥ 65. Links in alerts are defanged.</span></span>
-            <span class="switch"><input type="checkbox" name="emailHighRisk"><span></span></span>
-          </label>
-          <!-- Weekly summary email removed (not yet implemented). Use the Reports page for on-demand summaries. -->
-        </form>
-      </section>
+    <!-- change password -->
+    <section style="border:1px solid var(--line);padding:clamp(24px,3vw,40px)" aria-labelledby="pw-heading">
+      <h2 id="pw-heading" class="head h6" style="margin-bottom:24px">Change password</h2>
+      <form id="password-form" style="display:flex;flex-direction:column;gap:20px">
+        <div class="err-strip" data-error role="alert" style="display:none;padding:12px;background:var(--malicious-bg);color:var(--malicious);font-size:var(--b2)"></div>
+        <label class="field-l">
+          <input type="password" id="pw-current" name="currentPassword" required placeholder=" " autocomplete="current-password">
+          <span>Current password</span>
+        </label>
+        <label class="field-l">
+          <input type="password" id="pw-new" name="newPassword" required minlength="8" placeholder=" " autocomplete="new-password">
+          <span>New password (8+ characters)</span>
+        </label>
+        <button class="pill pill-fill" type="submit"><span data-label>Update password</span></button>
+      </form>
+    </section>
 
-      <section class="panel">
-        <div class="panel-head"><h3>Active sessions</h3><span class="sub">sign out anything you don't recognise</span></div>
-        <div class="table-wrap"><table class="data"><thead><tr><th>Client</th><th>Last active</th><th></th></tr></thead><tbody id="sessions"></tbody></table></div>
-      </section>
+    <!-- alert preferences -->
+    <section style="border:1px solid var(--line);padding:clamp(24px,3vw,40px)" aria-labelledby="alerts-heading">
+      <h2 id="alerts-heading" class="head h6" style="margin-bottom:24px">Alert preferences</h2>
+      <form id="alert-form" style="display:flex;flex-direction:column;gap:16px">
+        <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+          <span style="font-size:var(--b2)">Email on malicious verdict</span>
+          <input type="checkbox" id="al-malicious" name="emailMalicious" value="true" role="switch">
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer">
+          <span style="font-size:var(--b2)">Email on suspicious verdict</span>
+          <input type="checkbox" id="al-suspicious" name="emailSuspicious" value="true" role="switch">
+        </label>
+        <button class="pill pill-fill" type="submit"><span data-label>Save alerts</span></button>
+      </form>
+    </section>
 
-      <section class="panel">
-        <div class="panel-head"><h3>Delete account</h3></div>
-        <form class="panel-body stack" id="delete-form">
-          <p class="muted" style="margin:0">Permanently deletes your account, every detection, the stored Gmail credentials and all paired devices.</p>
-          <div class="field"><label for="del-pass">Confirm with your password</label><input class="input" id="del-pass" name="password" type="password" required autocomplete="current-password"></div>
-          <div><button class="btn btn-danger" type="submit">Delete my account</button></div>
-        </form>
-      </section>
+    <!-- danger zone -->
+    <section style="border:1px solid var(--malicious-bg);padding:clamp(24px,3vw,40px)" aria-labelledby="danger-heading">
+      <h2 id="danger-heading" class="head h6" style="margin-bottom:16px;color:var(--malicious)">Danger zone</h2>
+      <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:20px">These actions cannot be undone. All detections and integrations will be removed.</p>
+      <button class="pill" id="delete-account-btn" style="--bd:var(--malicious);color:var(--malicious)"><span data-label>Delete account</span></button>
+    </section>
+  </div>
 
-      <section class="panel" id="verification">
-        <div class="panel-head"><h3>Identity verification</h3><div class="actions" id="verify-status"></div></div>
-        <div class="panel-body" id="verify-body"></div>
-      </section>
-    </div>
-  </main>
+  <!-- sign out -->
+  <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--line)">
+    <button class="pill" id="signout-btn"><span data-label>Sign out</span></button>
+  </div>
+</main>
 
-  <script src="js/core.js"></script>
-  <script src="js/profile.js"></script>
+<div id="drawer-root"></div>
+<script src="js/core.js"></script>
+<script src="js/profile.js"></script>
 </body>
 </html>
