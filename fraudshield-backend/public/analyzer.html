@@ -66,6 +66,22 @@
 .dropzone:hover, .dropzone.drag-over { border-color: var(--ink); }
 .dropzone input { position: absolute; opacity: 0; pointer-events: none; }
 
+/* sample buttons */
+.sample-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.sample-btn { background: none; border: 1px solid var(--line); padding: 6px 12px; font: 500 var(--m2)/1 var(--f-mono); color: var(--note); cursor: pointer; transition: border-color .2s, color .2s; }
+.sample-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+/* signal tooltips */
+.sig-row { position: relative; }
+.sig-tip { display: none; position: absolute; left: 0; top: 100%; z-index: 10; background: var(--paper); border: 1px solid var(--line); padding: 10px 14px; font-size: var(--b2); min-width: 220px; max-width: 300px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.sig-row.tip-open .sig-tip { display: block; }
+.sig-info-btn { background: none; border: none; cursor: pointer; color: var(--note); font-size: var(--m2); padding: 0 4px; vertical-align: middle; }
+.sig-info-btn:hover { color: var(--ink); }
+
+/* what should I do box */
+.what-do-box { margin-top: 20px; padding: 16px 20px; background: var(--mist); font-size: var(--b2); line-height: 1.5; }
+.what-do-box strong { font-weight: 600; display: block; margin-bottom: 6px; }
+
 @media (max-width: 991px) {
   .result-wrap { grid-template-columns: 1fr; }
   .result-side { position: static; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -81,6 +97,7 @@
     <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
   </div>
   <div class="console-bar-right">
     <span class="live-dot mono" id="feed-state">Live</span>
@@ -98,6 +115,14 @@
       <button class="analyze-tab tab active" role="tab" aria-selected="true" data-tab="url"><span data-icon="link"></span>Link</button>
       <button class="analyze-tab tab" role="tab" aria-selected="false" data-tab="message"><span data-icon="message"></span>Message</button>
       <button class="analyze-tab tab" role="tab" aria-selected="false" data-tab="screenshot"><span data-icon="image"></span>Screenshot</button>
+    </div>
+
+    <!-- Try a sample buttons -->
+    <div class="sample-row" id="sample-row" aria-label="Sample checks">
+      <span style="font-size:var(--b2);color:var(--note);align-self:center;margin-right:4px">Try a sample:</span>
+      <button class="sample-btn" data-sample="safe" type="button">Safe link</button>
+      <button class="sample-btn" data-sample="phish" type="button">Phishing SMS</button>
+      <button class="sample-btn" data-sample="scam" type="button">Fake invoice</button>
     </div>
 
     <!-- URL form -->
@@ -145,6 +170,10 @@
         <tbody id="history"></tbody>
       </table></div>
     </section>
+    <!-- Next step -->
+    <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
+      Next step: <a href="/detections.html" class="u-line">Review all detections →</a>
+    </div>
   </div>
 </main>
 
@@ -152,6 +181,6 @@
 <script src="js/core.js?v=20261229"></script>
 <script src="js/report.js?v=20261229"></script>
 <script src="js/drawer.js?v=20261229"></script>
-<script src="js/analyzer.js?v=20261229"></script>
+<script src="js/analyzer.js?v=20261230"></script>
 </body>
 </html>

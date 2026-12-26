@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<title>Practice · FraudShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261230">
+<link rel="stylesheet" href="css/fs-base.css?v=20261230">
+<link rel="stylesheet" href="css/fs-console.css?v=20261230">
+<style>
+.prac-card { border: 1px solid var(--line); padding: clamp(20px, 3vw, 36px); margin-bottom: 24px; max-width: 680px; }
+.prac-msg { font-size: var(--b1); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.prac-label { display: inline-block; padding: 2px 8px; font: 500 var(--m2)/1.4 var(--f-mono); text-transform: uppercase; border: 1px solid currentColor; margin-bottom: 12px; }
+.prac-label.sms { color: var(--note); }
+.prac-label.email { color: var(--blue); }
+.clue { background: var(--suspicious); color: var(--paper); padding: 0 3px; border-radius: 2px; }
+.prac-choices { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+.prac-btn { flex: 1; min-width: 120px; padding: 14px 20px; border: 2px solid var(--line); font: 600 var(--b1)/1 var(--f-body); cursor: pointer; background: none; color: var(--ink); transition: border-color .2s, background .2s; }
+.prac-btn:hover { border-color: var(--ink); }
+.prac-btn.safe-btn:hover { border-color: var(--legit); color: var(--legit); }
+.prac-btn.scam-btn:hover { border-color: var(--malicious); color: var(--malicious); }
+.prac-feedback { margin-top: 20px; padding: 16px 20px; font-size: var(--b2); line-height: 1.5; display: none; }
+.prac-feedback.correct { border-left: 4px solid var(--legit); }
+.prac-feedback.wrong   { border-left: 4px solid var(--malicious); }
+.prac-score { font: 600 var(--h5)/1 var(--f-head); margin-bottom: 4px; }
+.prac-progress { font: 500 var(--m2)/1 var(--f-mono); color: var(--note); margin-bottom: 24px; }
+.prac-next { margin-top: 16px; }
+.prac-summary { max-width: 480px; text-align: center; padding: 48px 24px; }
+.prac-summary .big { font: 700 72px/1 var(--f-head); margin-bottom: 8px; }
+.prac-summary .best { font-size: var(--b2); color: var(--note); }
+</style>
+</head>
+<body class="fs console">
+<nav class="console-bar">
+  <a class="wordmark" href="/">FraudShield</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html">Investigate</a>
+    <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html" aria-current="page">Practice</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main class="console-main" data-page="practice">
+  <h1 class="head h4" style="margin-bottom:8px">Spot the Scam</h1>
+  <p style="color:var(--note);font-size:var(--b2);margin-bottom:28px">Read each message. Is it safe or a scam? Pick Safe or Scam and see the clues.</p>
+
+  <div id="prac-game">
+    <div id="prac-progress" class="prac-progress"></div>
+    <div class="prac-card" id="prac-card" aria-live="polite">
+      <span id="prac-label" class="prac-label"></span>
+      <p id="prac-msg" class="prac-msg"></p>
+      <div class="prac-choices">
+        <button class="prac-btn safe-btn" id="btn-safe" aria-label="Mark as Safe">Safe</button>
+        <button class="prac-btn scam-btn" id="btn-scam" aria-label="Mark as Scam">Scam</button>
+      </div>
+      <div class="prac-feedback" id="prac-feedback"></div>
+      <div class="prac-next">
+        <button class="btn btn-primary" id="btn-next" style="display:none">Next message →</button>
+      </div>
+    </div>
+    <div id="prac-score-bar" style="font-size:var(--b2);color:var(--note);max-width:680px"></div>
+  </div>
+
+  <div id="prac-summary" class="prac-summary" style="display:none" aria-live="polite">
+    <div class="big" id="sum-score"></div>
+    <div class="prac-score" id="sum-label"></div>
+    <div class="best" id="sum-best"></div>
+    <br>
+    <button class="btn btn-primary" id="btn-replay" style="margin-top:16px">Play again</button>
+    <div style="margin-top:16px;font-size:var(--b2);color:var(--note)">
+      Want to check a real message? <a href="/analyzer.html" class="u-line">Investigate it →</a>
+    </div>
+  </div>
+
+  <!-- Next step -->
+  <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
+    Next step: <a href="/analyzer.html" class="u-line">Investigate a real link or message →</a>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js?v=20261230"></script>
+<script src="js/practice.js?v=20261230"></script>
+</body>
+</html>

@@ -20,6 +20,12 @@
     const URL_STAGES = ['URL structure', 'DNS resolution', 'HTTP fetch & redirects', 'TLS certificate', 'Domain registration (RDAP)', 'Page content analysis'];
     const MSG_STAGES = ['Language signals', 'Link extraction', 'Live link analysis'];
 
+    const WHAT_DO = {
+        malicious:  'Do not click any links. Block the sender and report as spam. If you already clicked a link or entered your details, change your password now and contact your bank.',
+        suspicious: 'Be cautious. Do not share personal information or make payments through this link. Verify the sender independently before responding.',
+        legitimate: 'This looks safe based on our checks. Stay careful with unexpected requests for personal information.',
+    };
+
     async function run(button, label, stages, request) {
         const original = button.textContent;
         button.disabled = true;
@@ -30,6 +36,16 @@
         try {
             const { detection, report } = await request();
             Report.render(result, report, detection);
+            const advice = detection?.verdict && WHAT_DO[detection.verdict];
+            if (advice) {
+                const box = document.createElement('div');
+                box.className = 'what-do-box';
+                const strong = document.createElement('strong');
+                strong.textContent = 'What should I do now?';
+                box.appendChild(strong);
+                box.appendChild(document.createTextNode(advice));
+                result.appendChild(box);
+            }
             loadHistory();
         } catch (err) {
             result.innerHTML = `<div class="panel-body"><div class="callout danger">${esc(err.message)}</div></div>`;
@@ -89,10 +105,12 @@
     }
     $('history').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) Drawer.open(tr.dataset.id); });
 
-    // Deep link: analyzer.html?url=...
+    // Deep link: analyzer.html?url=... or ?msg=...
     const params = new URLSearchParams(location.search);
     const pre = params.get('url');
+    const preMsg = params.get('msg');
     if (pre) { $('url-input').value = pre; }
+    if (preMsg) { $('msg-text').value = preMsg; selectTab('message'); }
 
     // Share target: service worker stored shared content in IndexedDB.
     if (params.get('from') === 'share') {
@@ -158,6 +176,28 @@
         iosBanner.appendChild(uploadBtn);
         result.parentElement.insertBefore(iosBanner, result.parentElement.firstChild);
     }
+
+    // ---- Sample buttons: safe link, phishing SMS, fake invoice
+    const SAMPLES = {
+        safe:  { tab: 'url',     url: 'https://accounts.example.com/sign-in' },
+        phish: { tab: 'message', text: 'HDFC Alert: Your account is on hold. Verify now or it will be blocked: https://verify-account.example.com/update?ref=98132' },
+        scam:  { tab: 'message', text: 'Invoice #INV-2024-00941 from Example Ltd is overdue. Pay ₹14,500 now to avoid legal action: https://pay-now.example.com/invoice/941' },
+    };
+    document.querySelectorAll('.sample-btn[data-sample]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const s = SAMPLES[btn.dataset.sample];
+            if (!s) return;
+            selectTab(s.tab);
+            if (s.tab === 'url') {
+                $('url-input').value = s.url;
+                $('form-url').dispatchEvent(new Event('submit'));
+            } else {
+                $('msg-text').value = s.text;
+                $('msg-sender').value = '';
+                $('form-message').dispatchEvent(new Event('submit'));
+            }
+        });
+    });
 
     loadHistory().catch(() => {});
 })();

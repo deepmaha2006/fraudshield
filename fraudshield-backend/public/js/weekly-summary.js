@@ -25,22 +25,54 @@
         return out;
     }
 
+    const delta = (curr, prev) => {
+        if (prev === 0 && curr === 0) return '';
+        if (prev === 0) return ' ↑ new';
+        const pct = Math.round((curr - prev) / prev * 100);
+        if (pct === 0) return ' — no change';
+        return pct > 0 ? ` ↑ ${pct}%` : ` ↓ ${Math.abs(pct)}%`;
+    };
+
     async function load() {
         const days = Number($('days').value);
-        const r = await FS.api(`/report?days=${days}`);
+        const [r, prev] = await Promise.all([
+            FS.api(`/report?days=${days}`),
+            FS.api(`/report?days=${days}&before=${days}`),
+        ]);
         $('period').textContent = `${new Date(r.from).toLocaleDateString()} – ${new Date(r.to).toLocaleDateString()} · generated ${fmtTime(r.to)}`;
-        const pct = n => r.total ? `${Math.round(n / r.total * 100)}% of total` : '—';
+        const cmp = (curr, p) => `${delta(curr, p)} vs prev period`;
         $('kpis').innerHTML = [
-            ['Items analysed', fmtNum(r.total), `${(r.total / days).toFixed(1)} per day`],
-            ['Malicious', fmtNum(r.byVerdict.malicious), pct(r.byVerdict.malicious)],
-            ['Suspicious', fmtNum(r.byVerdict.suspicious), pct(r.byVerdict.suspicious)],
-            ['Legit', fmtNum(r.byVerdict.legit), pct(r.byVerdict.legit)],
+            ['Items analysed', fmtNum(r.total), cmp(r.total, prev.total)],
+            ['Malicious', fmtNum(r.byVerdict.malicious), cmp(r.byVerdict.malicious, prev.byVerdict.malicious)],
+            ['Suspicious', fmtNum(r.byVerdict.suspicious), cmp(r.byVerdict.suspicious, prev.byVerdict.suspicious)],
+            ['Legit', fmtNum(r.byVerdict.legit), cmp(r.byVerdict.legit, prev.byVerdict.legit)],
             ['Still open', fmtNum(r.byStatus.open), 'need triage'],
-        ].map(([l, v, m]) => `<div class="kpi"><div class="eyebrow">${l}</div><div class="value">${v}</div><div class="meta">${m}</div></div>`).join('');
+        ].map(([l, v, m]) => `<div class="kpi"><div class="eyebrow">${esc(l)}</div><div class="value">${esc(v)}</div><div class="meta">${esc(m)}</div></div>`).join('');
 
         hbars($('sources'), Object.entries(r.bySource).map(([k, n]) => ({ label: SOURCES[k]?.label || k, count: n })), 'var(--ink)');
         hbars($('statuses'), Object.entries(r.byStatus).map(([k, n]) => ({ label: STATUS_LABEL[k], count: n })), 'var(--note)');
         hbars($('indicators'), r.topIndicators.map(i => ({ label: i.label, count: i.count })), 'var(--suspicious)');
+
+        // One tip based on most common signal
+        const tipEl = $('report-tip');
+        if (tipEl && r.topIndicators.length) {
+            tipEl.style.display = 'block';
+            const top = r.topIndicators[0];
+            const TIPS = {
+                'Suspicious TLD': 'Unusual domain extensions (.xyz, .top, .click) are often used in scam campaigns.',
+                'Redirect chain': 'Multiple redirects are a common technique to hide the final destination.',
+                'No HTTPS': 'Legitimate services use HTTPS. Avoid entering any personal details on plain HTTP sites.',
+                'Brand impersonation': 'Messages pretending to be from banks or government are almost always scams.',
+                'Urgency cue': '"Act now" or "Account blocked" language is a classic pressure tactic.',
+                'Short URL': 'Short links hide the real destination — always expand them before clicking.',
+            };
+            const tip = TIPS[top.label] || `Your most common signal was "${top.label}" (${top.count} detections this period).`;
+            const strong = document.createElement('strong');
+            strong.textContent = 'Tip: ';
+            tipEl.innerHTML = '';
+            tipEl.appendChild(strong);
+            tipEl.appendChild(document.createTextNode(tip));
+        }
 
         $('high').innerHTML = r.highRisk.length ? r.highRisk.map(d => `
           <tr class="clickable" data-id="${d.id}"><td class="nowrap dim">${esc(fmtTime(d.created_at))}</td><td>${sourceLabel(d.source)}</td>
@@ -50,10 +82,22 @@
         const series = fillDays(r.daily, days);
         const labels = series.map(d => new Date(d.day + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
         $('legend').innerHTML = VERDICTS.map(([, l, v]) => `<span><i style="background:var(${v})"></i>${l}</span>`).join('');
-        $('daily-table').innerHTML = `<thead><tr><th>Day</th>${VERDICTS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>
-          <tbody>${series.filter(d => d.legit + d.suspicious + d.malicious).map((d, i) => `<tr><td>${esc(d.day)}</td>${VERDICTS.map(([k]) => `<td class="mono">${d[k]}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="4" class="dim">No data</td></tr>'}</tbody>`;
+        $('daily-table').innerHTML = `<thead><tr><th>Day</th>${VERDICTS.map(([, l]) => `<th>${esc(l)}</th>`).join('')}</tr></thead>
+          <tbody>${series.filter(d => d.legit + d.suspicious + d.malicious).map(d => `<tr><td>${esc(d.day)}</td>${VERDICTS.map(([k]) => `<td class="mono">${d[k]}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="4" class="dim">No data</td></tr>'}</tbody>`;
 
         FS.bars($('daily'), labels, VERDICTS.map(([k, l, v]) => ({ name: l.toLowerCase(), color: `var(${v})`, values: series.map(d => d[k]) })));
+
+        // Make daily bars clickable — navigate to detections filtered to that day.
+        $('daily').querySelectorAll('.chart-bar').forEach((bar, i) => {
+            if (!series[i]) return;
+            bar.style.cursor = 'pointer';
+            bar.setAttribute('title', `${labels[i]}: click to view detections`);
+            bar.setAttribute('tabindex', '0');
+            bar.setAttribute('role', 'button');
+            const handler = () => { location.href = `/detections.html?created_day=${encodeURIComponent(series[i].day)}`; };
+            bar.addEventListener('click', handler);
+            bar.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } });
+        });
     }
 
     $('high').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) Drawer.open(tr.dataset.id); });

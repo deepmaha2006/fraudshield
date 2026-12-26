@@ -77,6 +77,7 @@
     <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
   </div>
   <div class="console-bar-right">
     <span class="live-dot mono" id="feed-state">Live</span>
@@ -85,6 +86,20 @@
 </nav>
 
 <main class="console-main" data-page="overview">
+  <!-- Quick paste box -->
+  <form id="quick-analyze" style="display:flex;gap:8px;margin-bottom:24px" role="search" aria-label="Quick analyse">
+    <input class="input" id="quick-input" type="text" placeholder="Paste a link or message to scan…" style="flex:1" aria-label="URL or message to scan" autocomplete="off" autocorrect="off" spellcheck="false">
+    <button class="btn btn-primary" type="submit">Scan</button>
+  </form>
+  <!-- Setup checklist — hidden once all 3 steps are done by dashboard.js -->
+  <div id="setup-checklist" style="margin-bottom:24px;border:1px solid var(--line);padding:16px 20px" aria-label="Setup checklist">
+    <div class="mono" style="margin-bottom:12px;font-size:var(--m2)">Get started</div>
+    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px">
+      <li id="cl-link"><a class="btn" href="/analyzer.html">Check a link or message</a></li>
+      <li id="cl-gmail"><a class="btn" href="/integrations.html">Connect Gmail</a></li>
+      <li id="cl-phone"><a class="btn" href="/integrations.html">Connect your phone</a></li>
+    </ul>
+  </div>
   <!-- KPI strip — values start as skeletons, replaced by dashboard.js -->
   <div class="kpi-strip" id="metrics" style="border:1px solid var(--line);margin-bottom:24px" aria-label="Key metrics">
     <div class="kpi"><div class="kpi-val"><span class="skel" style="display:inline-block;width:3ch;height:1em"></span></div><div class="kpi-label">Analysed</div></div>
@@ -137,12 +152,16 @@
   </div>
 
   <input type="hidden" id="range">
+  <!-- Next step -->
+  <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
+    Next step: <a href="/analyzer.html" class="u-line">Investigate a link or message →</a>
+  </div>
 </main>
 
 <div id="drawer-root"></div>
 <script src="js/core.js?v=20261229"></script>
 <script src="js/report.js?v=20261229"></script>
 <script src="js/drawer.js?v=20261229"></script>
-<script src="js/dashboard.js?v=20261229"></script>
+<script src="js/dashboard.js?v=20261230"></script>
 </body>
 </html>

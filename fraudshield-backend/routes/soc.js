@@ -138,10 +138,11 @@ router.post('/analyze/screenshot', ocrLimiter, (req, res, next) => screenshotUpl
 router.get('/detections', async (req, res) => {
     const where = ['user_id = ?'];
     const params = [req.user.id];
-    const { verdict, source, status, q } = req.query;
+    const { verdict, source, status, q, created_day } = req.query;
     if (['legit', 'suspicious', 'malicious'].includes(verdict)) { where.push('verdict = ?'); params.push(verdict); }
     if (['manual', 'screenshot', 'gmail', 'sms'].includes(source)) { where.push('source = ?'); params.push(source); }
     if (['open', 'acknowledged', 'resolved', 'false_positive'].includes(status)) { where.push('status = ?'); params.push(status); }
+    if (created_day && /^\d{4}-\d{2}-\d{2}$/.test(created_day)) { where.push("DATE(created_at) = ?"); params.push(created_day); }
     if (q) {
         where.push('(target LIKE ? OR sender LIKE ? OR subject LIKE ? OR summary LIKE ?)');
         const like = `%${String(q).slice(0, 100).replace(/[%_\\]/g, m => '\\' + m)}%`;
@@ -292,8 +293,13 @@ router.get('/overview', async (req, res) => {
 
 router.get('/report', async (req, res) => {
     const days = Math.min(Math.max(Number(req.query.days) || 7, 1), 90);
-    const since = daysAgoIso(days);
-    const rows = await all('SELECT id, source, verdict, risk, target, sender, subject, summary, status, report, created_at FROM detections WHERE user_id = ? AND created_at >= ? ORDER BY id DESC', [req.user.id, since]);
+    // before=N: start the window N days further back (for previous-period comparison).
+    const before = Math.min(Math.max(Number(req.query.before) || 0, 0), 90);
+    const since = daysAgoIso(days + before);
+    const until = before ? daysAgoIso(before) : null;
+    const rows = until
+        ? await all('SELECT id, source, verdict, risk, target, sender, subject, summary, status, report, created_at FROM detections WHERE user_id = ? AND created_at >= ? AND created_at < ? ORDER BY id DESC', [req.user.id, since, until])
+        : await all('SELECT id, source, verdict, risk, target, sender, subject, summary, status, report, created_at FROM detections WHERE user_id = ? AND created_at >= ? ORDER BY id DESC', [req.user.id, since]);
     const byVerdict = { legit: 0, suspicious: 0, malicious: 0 };
     const bySource = { manual: 0, screenshot: 0, gmail: 0, sms: 0 };
     const byStatus = { open: 0, acknowledged: 0, resolved: 0, false_positive: 0 };
@@ -305,7 +311,7 @@ router.get('/report', async (req, res) => {
         daily[d][r.verdict]++;
     }
     res.json({
-        days, from: since, to: new Date().toISOString(),
+        days, before, from: since, to: until || new Date().toISOString(),
         total: rows.length, byVerdict, bySource, byStatus,
         daily: Object.values(daily).sort((a, b) => a.day.localeCompare(b.day)),
         topIndicators: topIndicators(rows, 10),
