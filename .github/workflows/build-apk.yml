@@ -48,8 +48,9 @@ jobs:
         run: |
           TAG="${{ github.ref_name }}"
           VERSION="${TAG#android-}"
-          cp android-companion/app/build/outputs/apk/release/app-release.apk \
-             "fraudshield-companion-${VERSION}.apk"
+          APK=$(find android-companion/app/build/outputs/apk/release/ -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then echo "No APK found in release output"; ls -R android-companion/app/build/outputs/ 2>/dev/null || true; exit 1; fi
+          cp "$APK" "fraudshield-companion-${VERSION}.apk"
           echo "APK_PATH=fraudshield-companion-${VERSION}.apk" >> "$GITHUB_ENV"
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
