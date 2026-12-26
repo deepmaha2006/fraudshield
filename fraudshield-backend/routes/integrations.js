@@ -3,7 +3,7 @@
 const express = require('express');
 const os = require('os');
 const crypto = require('crypto');
-const { run, get, all } = require('../db');
+const { run, get, all, purgeExpired } = require('../db');
 const config = require('../lib/config');
 const { log } = require('../lib/logger');
 const { authenticate, requireCsrf, rateLimit, validate, httpError, EMAIL } = require('../lib/http');
