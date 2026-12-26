@@ -5,22 +5,8 @@
 
 const { parse: parseDomain } = require('tldts');
 const { analyseLexical, normaliseUrl } = require('./lexical');
-const { probeDns, probeTls, probeHttp, withTimeout } = require('./probe');
+const { probeDns, probeTls, probeHttp, withTimeout, lookupRdap, analyseRdap } = require('./rattle-bridge');
 const { analyseContent } = require('./content');
-const { lookupRdap, analyseRdap } = require('./rdap');
-
-const VERDICT_MALICIOUS = 65;
-const VERDICT_SUSPICIOUS = 30;
-
-// --- Rust scoring port with automatic JS fallback (set ENGINE=js to force JS) ---
-let _rustScoring = null;
-if (process.env.ENGINE !== 'js') {
-    try {
-        _rustScoring = require('../rust/scoring-rs/index.cjs');
-    } catch {
-        process.stderr.write('[FraudShield] WARNING: Rust scoring engine unavailable, using JS fallback\n');
-    }
-}
 
 // ------------------------------------------------------------- scoring model
 // Risk signals are combined as independent probabilities (noisy-OR), so many
@@ -28,8 +14,10 @@ if (process.env.ENGINE !== 'js') {
 // scale the result down, but cannot push it below the combined weight of the
 // critical indicators: an old domain hosting a credential-stealing form is
 // still malicious.
+const VERDICT_MALICIOUS  = 65;
+const VERDICT_SUSPICIOUS = 30;
+
 function scoreSignals(signals) {
-    if (_rustScoring) return _rustScoring.scoreSignals(signals);
     const risk = signals.filter(s => s.weight > 0);
     const trust = signals.filter(s => s.weight < 0);
     const noisyOr = list => 1 - list.reduce((acc, s) => acc * (1 - s.weight), 1);
@@ -39,7 +27,7 @@ function scoreSignals(signals) {
     return Math.round(Math.max(raw * trustFactor, criticalFloor) * 100);
 }
 
-const verdictFor = risk => _rustScoring ? _rustScoring.verdictFor(risk) : (risk >= VERDICT_MALICIOUS ? 'malicious' : risk >= VERDICT_SUSPICIOUS ? 'suspicious' : 'legit');
+const verdictFor = risk => risk >= VERDICT_MALICIOUS ? 'malicious' : risk >= VERDICT_SUSPICIOUS ? 'suspicious' : 'legit';
 
 const sortSignals = signals => [...signals].sort((a, b) => b.weight - a.weight);
 

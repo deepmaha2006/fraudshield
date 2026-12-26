@@ -1,0 +1,42 @@
+-- specs/Probe.antt
+-- AnTT specifications for the probe module.
+
+import Prim
+
+-- A DNS A-record result.
+structure ARecord where
+  address : String
+  ttl     : Option ℕ
+
+-- TLS certificate info (subset used by the probe).
+structure TlsCert where
+  subject      : String
+  issuer       : String
+  validFrom    : String
+  validTo      : String
+  fingerprint  : String
+  sans         : List String
+
+-- A single HTTP hop in a redirect chain.
+structure HttpHop where
+  url        : String
+  status     : ℕ
+  headers    : List (String × String)
+  bodyBytes  : ℕ      -- bytes read (not the body itself, to stay in spec)
+
+-- Full probe result returned to the caller.
+structure ProbeResult where
+  aRecords    : List ARecord
+  cert        : Option TlsCert
+  redirects   : List HttpHop
+  finalStatus : Option ℕ
+  nxdomain    : Bool
+
+-- Hop count bounded by MAX_HOPS = 8.
+abbrev MAX_HOPS : ℕ := 8
+
+-- Body size bounded by MAX_BODY = 1572864 (1.5 MiB).
+abbrev MAX_BODY : ℕ := 1572864
+
+def HopsBounded (result : ProbeResult) : Prop :=
+  length result.redirects ≤ MAX_HOPS
