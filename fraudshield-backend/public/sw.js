@@ -51,6 +51,10 @@ self.addEventListener('fetch', e => {
     const { request } = e;
     const url = new URL(request.url);
 
+    // Never intercept API calls or cross-origin requests — always go to network.
+    if (url.pathname.startsWith('/api/')) return;
+    if (url.origin !== self.location.origin) return;
+
     // Handle share_target POST.
     if (request.method === 'POST' && url.pathname === '/share') {
         e.respondWith((async () => {

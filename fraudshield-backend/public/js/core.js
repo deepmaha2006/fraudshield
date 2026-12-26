@@ -97,26 +97,26 @@ const FS = (() => {
         }
     }
 
-    // Offline fallback for page loads (see /sw.js). Needs a secure context: https or localhost.
-    if ('serviceWorker' in navigator && window.isSecureContext) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-    }
-
-    // PWA install prompt. Stored so the "Install app" button can call it on demand.
-    let _installPrompt = null;
-    window.addEventListener('beforeinstallprompt', e => {
-        e.preventDefault();
-        _installPrompt = e;
-        document.querySelectorAll('.pwa-install-btn').forEach(el => el.removeAttribute('hidden'));
-    });
-    document.addEventListener('click', async e => {
-        if (!e.target.closest('.pwa-install-btn')) return;
-        if (_installPrompt) {
-            _installPrompt.prompt();
-            const { outcome } = await _installPrompt.userChoice;
-            if (outcome === 'accepted') _installPrompt = null;
+    // Offline fallback + PWA install prompt — browser-only code, not evaluated in tests.
+    if (typeof window !== 'undefined') {
+        if ('serviceWorker' in navigator && window.isSecureContext) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
         }
-    });
+        let _installPrompt = null;
+        window.addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            _installPrompt = e;
+            document.querySelectorAll('.pwa-install-btn').forEach(el => el.removeAttribute('hidden'));
+        });
+        document.addEventListener('click', async e => {
+            if (!e.target.closest('.pwa-install-btn')) return;
+            if (_installPrompt) {
+                _installPrompt.prompt();
+                const { outcome } = await _installPrompt.userChoice;
+                if (outcome === 'accepted') _installPrompt = null;
+            }
+        });
+    }
 
     async function logout() {
         try {
