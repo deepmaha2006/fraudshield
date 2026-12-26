@@ -2,6 +2,10 @@
   "version": 2,
   "builds": [
     {
+      "src": "fraudshield-backend/public/**",
+      "use": "@vercel/static"
+    },
+    {
       "src": "fraudshield-backend/api/index.js",
       "use": "@vercel/node",
       "config": {
@@ -12,6 +16,27 @@
     }
   ],
   "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "fraudshield-backend/api/index.js"
+    },
+    {
+      "src": "/sw\\.js",
+      "dest": "/fraudshield-backend/public/sw.js",
+      "headers": {
+        "Cache-Control": "no-cache",
+        "Service-Worker-Allowed": "/",
+        "X-Content-Type-Options": "nosniff"
+      }
+    },
+    {
+      "src": "/(.*\\.(?:js|css|svg|ico|png|jpg|jpeg|gif|webp|woff|woff2|ttf|eot|map|pdf|txt))",
+      "dest": "/fraudshield-backend/public/$1",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff"
+      }
+    },
     {
       "src": "/(.*)",
       "dest": "fraudshield-backend/api/index.js"

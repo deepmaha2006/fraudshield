@@ -4,23 +4,28 @@ updates:
     directory: /fraudshield-backend
     schedule:
       interval: weekly
-    open-pull-requests-limit: 10
+      day: monday
+      time: "03:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
     groups:
+      security-patches:
+        applies-to: security-updates
+        update-types:
+          - patch
+          - minor
       dev-dependencies:
         dependency-type: development
-    # Major versions need a human review of breaking changes and the security regression suite.
+        update-types:
+          - patch
     ignore:
-      - dependency-name: '*'
-        update-types: ['version-update:semver-major']
-  - package-ecosystem: docker
-    directory: /fraudshield-backend
-    schedule:
-      interval: weekly
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-  - package-ecosystem: gradle
-    directory: /android-companion
-    schedule:
-      interval: monthly
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(dev-deps)"
+      include: scope
+    labels:
+      - dependencies
+      - automated
