@@ -5,7 +5,9 @@
       "src": "fraudshield-backend/api/index.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["fraudshield-backend/**"]
+        "includeFiles": ["fraudshield-backend/**"],
+        "maxDuration": 60,
+        "memory": 1024
       }
     }
   ],
@@ -14,11 +16,5 @@
       "src": "/(.*)",
       "dest": "fraudshield-backend/api/index.js"
     }
-  ],
-  "functions": {
-    "fraudshield-backend/api/index.js": {
-      "maxDuration": 60,
-      "memory": 1024
-    }
-  }
+  ]
 }
