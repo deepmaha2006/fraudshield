@@ -36,6 +36,45 @@
         try {
             const { detection, report } = await request();
             Report.render(result, report, detection);
+
+            // Tap signals for info: add category explanation tooltip to each signal row.
+            const SIG_CAT_INFO = {
+                domain:   'Checks domain registration age, TLD reputation, and naming patterns.',
+                tls:      'Checks HTTPS certificate validity, issuer trust, and security config.',
+                dns:      'Checks DNS records including MX, SPF, DMARC, and IP routing.',
+                url:      'Checks URL structure, length, entropy, and obfuscation patterns.',
+                content:  'Checks webpage content, forms, password fields, and loaded scripts.',
+                email:    'Checks email authentication headers and sender identity.',
+                network:  'Checks IP address reputation and network characteristics.',
+                language: 'Checks text for urgency cues, grammar patterns, and scam language.',
+                redirect: 'Checks redirect chains and final landing page behaviour.',
+            };
+            result.querySelectorAll('.signals tr').forEach(tr => {
+                const lbl = tr.querySelector('.lbl');
+                const catEl = tr.querySelector('.cat');
+                if (!lbl || !catEl) return;
+                const info = SIG_CAT_INFO[catEl.textContent.trim().toLowerCase()];
+                if (!info) return;
+                const td = lbl.closest('td');
+                td.classList.add('sig-row');
+                td.style.cursor = 'help';
+                td.setAttribute('tabindex', '0');
+                td.setAttribute('title', 'Tap for more info');
+                const tip = document.createElement('div');
+                tip.className = 'sig-tip';
+                tip.setAttribute('role', 'tooltip');
+                tip.textContent = info;
+                td.appendChild(tip);
+                const toggle = e => {
+                    e.stopPropagation();
+                    const opening = !td.classList.contains('tip-open');
+                    result.querySelectorAll('.sig-row.tip-open').forEach(el => el.classList.remove('tip-open'));
+                    if (opening) td.classList.add('tip-open');
+                };
+                td.addEventListener('click', toggle);
+                td.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+            });
+
             const advice = detection?.verdict && WHAT_DO[detection.verdict];
             if (advice) {
                 const box = document.createElement('div');

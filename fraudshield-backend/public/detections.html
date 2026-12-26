@@ -45,7 +45,7 @@ tr.clickable:is(:hover,:focus-within) .del-btn { opacity: 1; }
 .del-btn:hover { color: var(--malicious); }
 .det-table tr.del-pending { opacity: .35; pointer-events: none; }
 /* quick tabs */
-.quick-tabs { display: flex; gap: 2px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.quick-tabs { display: flex; gap: 2px; margin-bottom: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; padding-bottom: 1px; }
 .quick-tab { padding: 10px 16px; border: 0; background: none; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); cursor: pointer; position: relative; white-space: nowrap; }
 .quick-tab.active { color: var(--ink); }
 .quick-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--ink); }
