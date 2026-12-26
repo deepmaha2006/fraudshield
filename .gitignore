@@ -10,7 +10,6 @@
 
 # ---- data, user content, backups ----
 *.db
-*.traineddata
 *.db-wal
 *.db-shm
 *.db.pre-restore-*
