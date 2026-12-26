@@ -19,6 +19,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Deep link: fraudshield://pair/<8-char-code> from QR code -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fraudshield" android:host="pair" />
+            </intent-filter>
         </activity>
 
         <!-- Delivered by the system for every incoming SMS; guarded by BROADCAST_SMS. -->

@@ -26,27 +26,72 @@
             android:textColor="#22C3E6"
             android:textSize="13sp" />
 
+        <!-- Consent notice — shown before SMS permission is requested -->
+        <TextView
+            android:id="@+id/consent_notice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:background="#12232F"
+            android:padding="12dp"
+            android:text="FraudShield reads the text of incoming SMS messages to check for scam links and fraud patterns. The text is sent to FraudShield servers over HTTPS and is never stored after analysis. OTP / verification codes without links are skipped automatically."
+            android:textColor="#9AA8B8"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- QR / code pairing section -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Server URL (from Integrations → Pair device)"
-            android:textColor="#9AA8B8" />
+            android:text="Pair with FraudShield"
+            android:textColor="#9AA8B8"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/pair_code_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:hint="8-letter code from Integrations page"
+            android:inputType="textCapCharacters|textNoSuggestions"
+            android:maxLength="8"
+            android:textColor="#DBE3EC"
+            android:textColorHint="#6B7A8C" />
+
+        <EditText
+            android:id="@+id/server_for_pair"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="https://fraudshield.app"
+            android:inputType="textUri"
+            android:textColor="#DBE3EC"
+            android:textColorHint="#6B7A8C" />
+
+        <Button
+            android:id="@+id/pair_btn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Pair with code" />
+
+        <!-- Manual token entry (advanced / fallback) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Advanced: enter token manually"
+            android:textColor="#6B7A8C"
+            android:textSize="12sp" />
 
         <EditText
             android:id="@+id/server"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="http://192.168.1.20:3000"
+            android:hint="https://…"
             android:inputType="textUri"
             android:textColor="#DBE3EC"
             android:textColorHint="#6B7A8C" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Device token"
-            android:textColor="#9AA8B8" />
 
         <EditText
             android:id="@+id/token"
@@ -62,14 +107,27 @@
             android:id="@+id/save"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Save, grant permissions &amp; test" />
+            android:layout_marginTop="12dp"
+            android:text="Save token" />
 
         <Button
             android:id="@+id/test_sms"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Send a test message" />
+
+        <!-- Android 15+ restricted settings guide -->
+        <TextView
+            android:id="@+id/restricted_settings_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#1A0D0D"
+            android:padding="12dp"
+            android:text="Android 15+: If SMS permission is blocked by restricted settings, go to Settings → Apps → FraudShield → ⋮ → Allow restricted settings, then grant SMS permission again."
+            android:textColor="#F87171"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/status"

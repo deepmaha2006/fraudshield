@@ -59,6 +59,21 @@
             trend.map(d => `<tr><td>${esc(dayLabel(d.day))}</td><td class="mono">${d.total}</td></tr>`).join('')}</tbody>`;
 
         FS.bars($('trend'), trend.map(d => dayLabel(d.day)), [{ name: 'detections', color: 'var(--ink)', values: trend.map(d => d.total) }]);
+
+        // Make bars clickable: clicking a bar opens detections filtered to that day.
+        $('trend').querySelectorAll('.chart-bar').forEach((bar, i) => {
+            if (!trend[i]) return;
+            bar.style.cursor = 'pointer';
+            bar.setAttribute('title', `${dayLabel(trend[i].day)}: ${trend[i].total} detection${trend[i].total === 1 ? '' : 's'} — click to view`);
+            bar.setAttribute('tabindex', '0');
+            bar.setAttribute('role', 'button');
+            const handler = () => {
+                const day = trend[i].day;
+                location.href = `/detections.html?created_day=${encodeURIComponent(day)}`;
+            };
+            bar.addEventListener('click', handler);
+            bar.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } });
+        });
     }
 
     function renderActivity(recent, total7d) {
@@ -103,6 +118,7 @@
         renderIndicators(o.topIndicators);
         renderSources(o.integrations);
         FS.setOpenCount(o.kpis.openIncidents);
+        updateChecklist(o);
     }
 
     const openRow = el => el && Drawer.open(el.dataset.id);
@@ -120,6 +136,38 @@
     });
     FS.on('integration', scheduleReload);
     Drawer.onStatus(scheduleReload);
+
+    // ---- Quick analyze form
+    $('quick-analyze')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const val = $('quick-input').value.trim();
+        if (!val) return;
+        const isUrl = /^https?:\/\//i.test(val);
+        const dest = `/analyzer.html?${isUrl ? 'url' : 'msg'}=${encodeURIComponent(val)}`;
+        location.href = dest;
+    });
+
+    // ---- Setup checklist: mark each step done when data confirms it
+    function updateChecklist(o) {
+        const cl = $('setup-checklist');
+        if (!cl) return;
+        const linkDone = (o.kpis.total7d || 0) > 0;
+        const gmailDone = Boolean(o.integrations.gmail);
+        const phoneDone = (o.integrations.devices || []).length > 0;
+        if (linkDone) {
+            const li = $('cl-link');
+            if (li) li.querySelector('a')?.setAttribute('style', 'opacity:.5;pointer-events:none;text-decoration:line-through');
+        }
+        if (gmailDone) {
+            const li = $('cl-gmail');
+            if (li) li.querySelector('a')?.setAttribute('style', 'opacity:.5;pointer-events:none;text-decoration:line-through');
+        }
+        if (phoneDone) {
+            const li = $('cl-phone');
+            if (li) li.querySelector('a')?.setAttribute('style', 'opacity:.5;pointer-events:none;text-decoration:line-through');
+        }
+        if (linkDone && gmailDone && phoneDone) cl.style.display = 'none';
+    }
 
     load().catch(err => FS.toast(err.message, 'error'));
 })();

@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
 <title>Reports · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261227">
-<link rel="stylesheet" href="css/fs-base.css?v=20261227">
-<link rel="stylesheet" href="css/fs-console.css?v=20261227">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261229">
+<link rel="stylesheet" href="css/fs-base.css?v=20261229">
+<link rel="stylesheet" href="css/fs-console.css?v=20261229">
 <style>
 @media print {
   .console-bar, .no-print { display: none !important; }
@@ -34,6 +35,7 @@
     <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html" aria-current="page">Reports</a>
+    <a href="/practice.html">Practice</a>
   </div>
   <div class="console-bar-right">
     <span class="live-dot mono" id="feed-state">Live</span>
@@ -92,12 +94,20 @@
     <div class="mono" style="margin-bottom:16px">High-severity detections</div>
     <div class="table-scroll"><table class="det-table" style="width:100%;border-collapse:collapse"><tbody id="high"></tbody></table></div>
   </div>
+
+  <!-- One tip based on most common signal -->
+  <div style="border:1px solid var(--line);padding:16px 20px;margin-top:0;font-size:var(--b2);line-height:1.6;display:none" id="report-tip" class="no-print"></div>
+
+  <!-- Next step -->
+  <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)" class="no-print">
+    Next step: <a href="/practice.html" class="u-line">Practice spotting scams →</a>
+  </div>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261227"></script>
-<script src="js/report.js?v=20261227"></script>
-<script src="js/drawer.js?v=20261227"></script>
-<script src="js/weekly-summary.js?v=20261227"></script>
+<script src="js/core.js?v=20261229"></script>
+<script src="js/report.js?v=20261229"></script>
+<script src="js/drawer.js?v=20261229"></script>
+<script src="js/weekly-summary.js?v=20261230"></script>
 </body>
 </html>

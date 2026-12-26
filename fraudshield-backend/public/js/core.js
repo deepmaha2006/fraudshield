@@ -102,6 +102,22 @@ const FS = (() => {
         window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
     }
 
+    // PWA install prompt. Stored so the "Install app" button can call it on demand.
+    let _installPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        _installPrompt = e;
+        document.querySelectorAll('.pwa-install-btn').forEach(el => el.removeAttribute('hidden'));
+    });
+    document.addEventListener('click', async e => {
+        if (!e.target.closest('.pwa-install-btn')) return;
+        if (_installPrompt) {
+            _installPrompt.prompt();
+            const { outcome } = await _installPrompt.userChoice;
+            if (outcome === 'accepted') _installPrompt = null;
+        }
+    });
+
     async function logout() {
         try {
             await fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': session.csrf || '' } });

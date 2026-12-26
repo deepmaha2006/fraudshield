@@ -1,55 +1,87 @@
-// sw.js — offline fallback only.
-//
-// Caches nothing but the public status pages and their own assets. API
-// responses and console pages are NEVER cached (they contain private data).
-// When a page navigation fails (no network, server down) or the reverse proxy
-// answers 502/503/504, the visitor gets the cached "Connection Lost" page,
-// which retries automatically once the connection is back.
+// sw.js — FraudShield service worker.
+// Handles:
+//   • PWA share_target POST — stores shared content in IndexedDB, opens analyzer.
+//   • Basic offline shell: serves /offline.html when the network is unavailable.
+// Never logs or persists share payloads beyond the in-memory handoff to analyzer.html.
 
-const CACHE = 'fraudshield-status-v3';
-const ASSETS = ['/offline.html', '/404.html', '/500.html', '/css/fs-tokens.css', '/css/fs-base.css', '/js/not-found.js'];
+const CACHE_VERSION = 'fs-v1';
+const SHELL = ['/offline.html', '/favicon.svg'];
 
-self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
+self.addEventListener('install', e => {
+    e.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(SHELL)));
+    self.skipWaiting();
 });
 
-self.addEventListener('activate', event => {
-    event.waitUntil(
-        caches.keys()
-            .then(keys => Promise.all(keys.filter(k => k.startsWith('fraudshield-') && k !== CACHE).map(k => caches.delete(k))))
-            .then(() => self.clients.claim()),
+self.addEventListener('activate', e => {
+    e.waitUntil(
+        caches.keys().then(keys =>
+            Promise.all(keys.filter(k => k !== CACHE_VERSION).map(k => caches.delete(k)))
+        ).then(() => self.clients.claim())
     );
 });
 
-self.addEventListener('fetch', event => {
-    const req = event.request;
-    if (req.method !== 'GET') return;
-    const url = new URL(req.url);
-    if (url.origin !== self.location.origin) return;   // never touch third-party requests
-    if (url.pathname.startsWith('/api/')) return;       // never touch API traffic
+// ---------------------------------------------------------------- Share target
+// The manifest sends a POST to /share. The SW intercepts it, stores the payload
+// in a small IndexedDB record keyed "pending_share", then redirects to
+// /analyzer.html?from=share.  The analyzer page reads and deletes the record.
+// Nothing is sent to the server or put in the URL.
+const DB_NAME = 'fs-share';
+const DB_STORE = 'pending';
 
-    // Page loads: always go to the network; fall back only when it is unreachable.
-    if (req.mode === 'navigate') {
-        event.respondWith((async () => {
+function openShareDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function storeShare(data) {
+    const db = await openShareDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(data, 'pending');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+self.addEventListener('fetch', e => {
+    const { request } = e;
+    const url = new URL(request.url);
+
+    // Handle share_target POST.
+    if (request.method === 'POST' && url.pathname === '/share') {
+        e.respondWith((async () => {
             try {
-                const res = await fetch(req);
-                if ([502, 503, 504].includes(res.status)) return (await caches.match('/offline.html')) || res;
-                return res;
-            } catch {
-                return (await caches.match('/offline.html')) || Response.error();
-            }
+                const fd = await request.formData();
+                const payload = {
+                    title: fd.get('title') || '',
+                    text: fd.get('text') || '',
+                    url: fd.get('url') || '',
+                    hasImage: false,
+                    ts: Date.now(),
+                };
+                // Store image as data URL if present (kept only in memory).
+                const img = fd.get('image');
+                if (img && img.size > 0) {
+                    const buf = await img.arrayBuffer();
+                    const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+                    payload.imageDataUrl = `data:${img.type};base64,${b64}`;
+                    payload.hasImage = true;
+                }
+                await storeShare(payload);
+            } catch { /* fall through to redirect even on error */ }
+            return Response.redirect('/analyzer.html?from=share', 303);
         })());
         return;
     }
 
-    // The status page's own assets: network first (stay current), cache when offline.
-    if (ASSETS.includes(url.pathname)) {
-        event.respondWith(fetch(req).then(res => {
-            if (res.ok) {
-                const copy = res.clone();
-                caches.open(CACHE).then(c => c.put(req, copy));
-            }
-            return res;
-        }).catch(() => caches.match(req, { ignoreSearch: true })));
+    // Offline fallback for navigation requests.
+    if (request.mode === 'navigate') {
+        e.respondWith(
+            fetch(request).catch(() => caches.match('/offline.html'))
+        );
     }
 });

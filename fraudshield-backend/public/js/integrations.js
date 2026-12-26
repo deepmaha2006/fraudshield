@@ -8,6 +8,73 @@
 
     let state = { gmail: null, devices: [], serverUrls: [] };
 
+    // ------------------------------------------------------------ Gmail wizard
+    const GMAIL_ERROR_MAP = {
+        'Invalid credentials': 'Wrong App Password — check it has 16 letters with no typos.',
+        'LOGIN failed': 'Wrong App Password — check it has 16 letters with no typos.',
+        'Too many simultaneous connections': 'Gmail is busy. Wait a minute and try again.',
+        'ETIMEDOUT': 'Could not reach Gmail. Check your internet connection.',
+        'ECONNREFUSED': 'Gmail is temporarily unavailable. Try again in a minute.',
+        'ENOTFOUND': 'Could not reach Gmail. Check your internet connection.',
+    };
+    function friendlyGmailError(msg) {
+        if (!msg) return 'Something went wrong. Please try again.';
+        for (const [k, v] of Object.entries(GMAIL_ERROR_MAP)) {
+            if (msg.includes(k)) return v;
+        }
+        return msg;
+    }
+
+    function renderGmailWizard(step = 1) {
+        const prefillEmail = esc(FS.user?.email || '');
+        const steps = [
+            { n: 1, title: 'Turn on 2-Step Verification', body: `
+              <p style="margin:0 0 16px">Google requires 2-Step Verification before you can create an App Password.</p>
+              <a class="btn btn-primary" href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">Open Google Security →</a>
+              <p style="margin:16px 0 0;font-size:var(--m2);color:var(--note)">Already enabled? Click Next.</p>` },
+            { n: 2, title: 'Create an App Password', body: `
+              <p style="margin:0 0 16px">An App Password lets FraudShield check your Gmail without storing your real Google password.</p>
+              <a class="btn btn-primary" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Open App Passwords →</a>
+              <p style="margin:16px 0 0;font-size:var(--m2);color:var(--note)">Select "Mail" and "Other device", then copy the 16-letter password Google shows you.</p>` },
+            { n: 3, title: 'Paste your App Password', body: `
+              <form id="gmail-form">
+                <div class="field" style="margin-bottom:12px"><label for="g-email" style="font-size:var(--m2);color:var(--note);display:block;margin-bottom:4px">Gmail address</label>
+                  <input class="input" id="g-email" name="email" type="email" required placeholder="you@gmail.com" value="${prefillEmail}" autocomplete="off" style="width:100%"></div>
+                <div class="field" style="margin-bottom:16px"><label for="g-pass" style="font-size:var(--m2);color:var(--note);display:block;margin-bottom:4px">App Password (16 letters)</label>
+                  <input class="input mono" id="g-pass" name="appPassword" type="password" required placeholder="xxxx xxxx xxxx xxxx" autocomplete="new-password" style="width:100%"></div>
+                <button class="btn btn-primary" type="submit" id="g-connect-btn">Connect Gmail</button>
+                <p style="margin:12px 0 0;font-size:var(--m2);color:var(--note)">Your App Password is encrypted with AES-256-GCM. You can remove it any time.</p>
+              </form>` },
+        ];
+        const s = steps[step - 1];
+        $('gmail-body').innerHTML = `
+          <div style="margin-bottom:16px">
+            ${steps.map(x => `<span class="wizard-step ${x.n === step ? 'active' : x.n < step ? 'done' : ''}">${x.n < step ? '✓' : x.n}</span>`).join('<span class="wizard-sep">›</span>')}
+          </div>
+          <h3 style="margin:0 0 12px;font-size:var(--b1)">${esc(s.title)}</h3>
+          <div>${s.body}</div>
+          <div style="margin-top:20px;display:flex;gap:10px">
+            ${step > 1 ? `<button class="btn" id="wizard-back">← Back</button>` : ''}
+            ${step < 3 ? `<button class="btn btn-primary" id="wizard-next">Next →</button>` : ''}
+          </div>`;
+        if (step < 3) {
+            $('wizard-next')?.addEventListener('click', () => renderGmailWizard(step + 1));
+        }
+        if (step > 1) {
+            $('wizard-back')?.addEventListener('click', () => renderGmailWizard(step - 1));
+        }
+        if (step === 3) {
+            const passInput = $('g-pass');
+            if (passInput) {
+                passInput.addEventListener('input', () => {
+                    const clean = passInput.value.replace(/\s+/g, '');
+                    if (clean.length === 16) $('gmail-form').requestSubmit?.();
+                });
+            }
+            $('gmail-form')?.addEventListener('submit', connectGmail);
+        }
+    }
+
     // ------------------------------------------------------------ Gmail
     const GMAIL_STATUS = {
         live: ['live', 'Live'], connecting: ['warn', 'Connecting'], reconnecting: ['warn', 'Reconnecting'],
@@ -22,22 +89,7 @@
 
         if (!g) {
             if ($('gmail-form') && !$('g-toggle')) return; // keep what the user is typing
-            $('gmail-body').innerHTML = `
-              <p class="muted" style="margin:0">${state.polling ? 'FraudShield signs in over IMAP and checks for new mail every minute while it is open, and once a day in the background.' : 'FraudShield signs in over IMAP and holds an IDLE connection, so Gmail pushes each new message instantly.'}
-                Every e-mail gets SPF/DKIM/DMARC checks, sender-spoofing checks, and live analysis of each link it contains. Malicious mail is labelled <span class="mono">FraudShield/Threat</span> in Gmail.</p>
-              <ol class="steps">
-                <li>Turn on <b>2-Step Verification</b> for the Google account.</li>
-                <li>Create an <b>App Password</b> at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a>.</li>
-                <li>Paste the 16-character password below. It is encrypted with AES-256-GCM before it is stored.</li>
-              </ol>
-              <form class="stack" id="gmail-form">
-                <div class="form-row">
-                  <div class="field"><label for="g-email">Gmail address</label><input class="input" id="g-email" name="email" type="email" required placeholder="you@gmail.com" autocomplete="off"></div>
-                  <div class="field"><label for="g-pass">App Password</label><input class="input mono" id="g-pass" name="appPassword" type="password" required placeholder="xxxx xxxx xxxx xxxx" autocomplete="new-password"></div>
-                </div>
-                <div><button class="btn btn-primary" type="submit">Connect &amp; start monitoring</button></div>
-              </form>`;
-            $('gmail-form').addEventListener('submit', connectGmail);
+            renderGmailWizard(1);
             return;
         }
 
@@ -82,9 +134,14 @@
             FS.toast(r.message, 'success', 'Gmail connected');
             load();
         } catch (err) {
-            FS.toast(err.message, 'error', 'Gmail connection failed');
+            const msg = friendlyGmailError(err.message);
+            const errBox = document.createElement('p');
+            errBox.className = 'callout danger';
+            errBox.style.cssText = 'margin:12px 0 0';
+            errBox.textContent = msg;
+            btn.closest('form').appendChild(errBox);
             btn.disabled = false;
-            btn.textContent = 'Connect & start monitoring';
+            btn.textContent = 'Connect Gmail';
         }
     }
 
@@ -106,29 +163,76 @@
         catch (err) { FS.toast(err.message, 'error'); }
     });
 
-    $('pair-form').addEventListener('submit', async e => {
-        e.preventDefault();
-        const name = $('pair-name').value.trim() || undefined;
+    // QR pairing: request a code, show QR + 8-char string, poll until paired.
+    let pairPollTimer = null;
+    async function requestPairCode() {
+        const name = $('pair-name')?.value.trim() || undefined;
+        const btn = $('pair-get-btn');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generating…'; }
         try {
-            const r = await FS.api('/integrations/devices', { method: 'POST', body: { name } });
-            e.target.reset();
-            const urls = r.serverUrls.length ? r.serverUrls : [location.origin];
-            const box = $('pair-result');
-            box.classList.remove('hidden');
-            box.innerHTML = `
-              <div class="callout ok"><b>${esc(r.name)}</b> paired. Copy the token now — it is shown only once.</div>
-              <div class="field" style="margin-top:10px"><span class="label">Server URL (pick the one on the phone's network)</span>
-                ${urls.map(u => `<div class="row" style="flex-wrap:nowrap"><div class="secret" style="flex:1">${esc(u)}</div><button class="btn btn-sm" data-copy="${esc(u)}">${icon('copy')}</button></div>`).join('')}</div>
-              <div class="field" style="margin-top:10px"><span class="label">Device token</span>
-                <div class="row" style="flex-wrap:nowrap"><div class="secret" style="flex:1">${esc(r.token)}</div><button class="btn btn-sm" data-copy="${esc(r.token)}">${icon('copy')}</button></div></div>
-              <details style="margin-top:10px"><summary class="dim" style="cursor:pointer">Test from a terminal</summary>
-                <div class="secret" style="margin-top:6px;white-space:pre-wrap">curl -X POST ${esc(urls[0])}/api/ingest/sms \\
-  -H "Authorization: Device ${esc(r.token)}" -H "Content-Type: application/json" \\
-  -d '{"sender":"VM-TESTER","body":"Your account is blocked, verify now at http://example.com"}'</div></details>`;
-            box.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => FS.copy(b.dataset.copy)));
-            load();
-        } catch (err) { FS.toast(err.message, 'error'); }
-    });
+            const r = await FS.api('/integrations/devices/pair-code', { method: 'POST', body: {} });
+            showPairCode(r, name);
+        } catch (err) {
+            FS.toast(err.message, 'error');
+            if (btn) { btn.disabled = false; btn.textContent = 'Get pairing code'; }
+        }
+    }
+
+    function showPairCode(r, deviceName) {
+        clearTimeout(pairPollTimer);
+        const box = $('pair-result');
+        box.classList.remove('hidden');
+        const expires = new Date(r.expiresAt);
+        // Sanitise the SVG: strip any <script> tags (defence-in-depth, the SVG is server-generated).
+        const safeSvg = r.qrSvg.replace(/<script[\s\S]*?<\/script>/gi, '');
+        box.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+            <div class="qr-box" aria-label="QR code for pairing">${safeSvg}</div>
+            <div>
+              <p style="margin:0 0 8px;font-size:var(--m2);color:var(--note)">Or type this code in the app:</p>
+              <div class="pair-code" id="pair-code-text">${esc(r.code)}</div>
+              <p id="pair-expires" style="margin:12px 0 0;font-size:var(--m2);color:var(--note)">Expires in <span id="pair-countdown">10:00</span></p>
+              <button class="btn btn-sm" id="pair-refresh" style="margin-top:8px">Refresh code</button>
+            </div>
+          </div>
+          <p style="margin:16px 0 0;font-size:var(--m2);color:var(--note)">Scan the QR code with the FraudShield app, or enter the 8-letter code. Valid for 10 minutes, single use.</p>`;
+        $('pair-refresh').addEventListener('click', () => { clearTimeout(pairPollTimer); requestPairCode(); });
+
+        // Countdown timer.
+        function tick() {
+            const left = Math.max(0, expires - Date.now());
+            const m = String(Math.floor(left / 60000)).padStart(2, '0');
+            const s = String(Math.floor((left % 60000) / 1000)).padStart(2, '0');
+            const el = $('pair-countdown');
+            if (el) el.textContent = `${m}:${s}`;
+            if (left > 0) pairPollTimer = setTimeout(tick, 1000);
+            else { const p = $('pair-expires'); if (p) p.textContent = 'Code expired — click Refresh code.'; }
+        }
+        tick();
+
+        // Poll for pairing completion.
+        async function pollPaired(deviceName) {
+            if (!$('pair-code-text')) return; // box was replaced
+            await new Promise(r => setTimeout(r, 4000));
+            if (!$('pair-code-text')) return;
+            try {
+                const fresh = await FS.api('/integrations');
+                const before = state.devices.length;
+                state = fresh;
+                if (state.devices.length > before) {
+                    clearTimeout(pairPollTimer);
+                    renderDevices();
+                    const newDev = state.devices[state.devices.length - 1];
+                    $('pair-result').innerHTML = `<div class="callout ok"><b>${esc(newDev.name)}</b> paired successfully. You can now send test SMS from the app.</div>`;
+                    return;
+                }
+            } catch { /* ignore */ }
+            if (new Date(r.expiresAt) > new Date()) pollPaired(deviceName);
+        }
+        pollPaired(deviceName);
+    }
+
+    $('pair-get-btn')?.addEventListener('click', requestPairCode);
 
     // ------------------------------------------------------------ live events
     function logEvent(text) {
@@ -137,11 +241,19 @@
         list.insertAdjacentHTML('afterbegin', `<li><span class="code">${new Date().toLocaleTimeString()}</span>${esc(text)}</li>`);
         while (list.children.length > 30) list.lastElementChild.remove();
     }
+    let firstDetectionShown = false;
     FS.on('integration', ev => {
         logEvent(ev.type === 'gmail' ? `gmail · ${ev.status}${ev.error ? ' — ' + ev.error : ''}` : `device #${ev.id} · ${ev.status}`);
         load();
     });
-    FS.on('detection', d => logEvent(`detection #${d.id} · ${d.source} · ${d.verdict} (${d.risk})`));
+    FS.on('detection', d => {
+        logEvent(`detection #${d.id} · ${d.source} · ${d.verdict} (${d.risk})`);
+        if (!firstDetectionShown) {
+            firstDetectionShown = true;
+            const src = d.source === 'gmail' ? 'Gmail' : d.source === 'sms' ? 'Android SMS' : d.source;
+            FS.toast(`First message received from ${src} — ${d.verdict}! Check Detections.`, 'success');
+        }
+    });
     FS.on('stream', s => logEvent(`stream · ${s}`));
 
     async function load() {

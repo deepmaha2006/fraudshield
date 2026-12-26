@@ -1,0 +1,75 @@
+name: Build and release Android APK
+
+on:
+  push:
+    tags:
+      - 'android-v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android-companion/**/*.gradle*', 'android-companion/**/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
+      - name: Decode keystore
+        # The signing key is stored as a base64-encoded secret; it never appears in logs.
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > android-companion/keystore.jks
+
+      - name: Build release APK
+        working-directory: android-companion
+        env:
+          KEYSTORE_PATH: keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Rename APK
+        run: |
+          TAG="${{ github.ref_name }}"
+          VERSION="${TAG#android-}"
+          cp android-companion/app/build/outputs/apk/release/app-release.apk \
+             "fraudshield-companion-${VERSION}.apk"
+          echo "APK_PATH=fraudshield-companion-${VERSION}.apk" >> "$GITHUB_ENV"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "FraudShield Companion ${{ env.VERSION }}"
+          body: |
+            ## FraudShield Companion App ${{ env.VERSION }}
+
+            Scan the QR code from the **Integrations** page to pair instantly, or enter the 8-letter code manually.
+
+            ### Install
+            1. Download `fraudshield-companion-${{ env.VERSION }}.apk`
+            2. Open the file on your Android phone (allow "Install unknown apps" if prompted)
+            3. Open the app, scan the QR code from FraudShield → Integrations → Get pairing code
+
+            ### Android 15+ note
+            If SMS permission is blocked by restricted settings, go to **Settings → Apps → FraudShield → ⋮ → Allow restricted settings**, then grant SMS permission again.
+          files: ${{ env.APK_PATH }}
+          draft: false
+          prerelease: false

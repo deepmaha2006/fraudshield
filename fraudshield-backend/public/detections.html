@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
 <title>Detections · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261227">
-<link rel="stylesheet" href="css/fs-base.css?v=20261227">
-<link rel="stylesheet" href="css/fs-console.css?v=20261227">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261229">
+<link rel="stylesheet" href="css/fs-base.css?v=20261229">
+<link rel="stylesheet" href="css/fs-console.css?v=20261229">
 <style>
 .det-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
 .det-search { flex: 1; min-width: 160px; border: 0; border-bottom: 1px solid var(--line-bold); padding: 7px 0; font: 500 var(--b2)/1 var(--f-body); background: none; color: var(--ink); outline: 0; }
@@ -38,6 +39,23 @@
 .det-table .empty td { text-align: center; padding: 48px 24px; color: var(--note); }
 .pager { display: flex; gap: 8px; align-items: center; margin-top: 24px; }
 .pager-info { margin-left: auto; font: 500 var(--m2)/1 var(--f-mono); color: var(--note); }
+.col-del { width: 36px; }
+.del-btn { background: none; border: none; color: var(--note); cursor: pointer; padding: 4px 6px; opacity: 0; transition: opacity .15s, color .15s; font-size: 1rem; line-height: 1; }
+tr.clickable:is(:hover,:focus-within) .del-btn { opacity: 1; }
+.del-btn:hover { color: var(--malicious); }
+.det-table tr.del-pending { opacity: .35; pointer-events: none; }
+/* quick tabs */
+.quick-tabs { display: flex; gap: 2px; margin-bottom: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; padding-bottom: 1px; }
+.quick-tab { padding: 10px 16px; border: 0; background: none; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); cursor: pointer; position: relative; white-space: nowrap; }
+.quick-tab.active { color: var(--ink); }
+.quick-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--ink); }
+/* quick safe/scam inline buttons */
+.qact { display: inline-flex; gap: 4px; white-space: nowrap; }
+.qact-btn { background: none; border: 1px solid var(--line); padding: 3px 8px; font: 500 var(--m2)/1 var(--f-mono); color: var(--note); cursor: pointer; opacity: 0; transition: opacity .15s, color .15s, border-color .15s; }
+tr.clickable:is(:hover,:focus-within) .qact-btn { opacity: 1; }
+.qact-btn:hover { border-color: currentColor; }
+.qact-btn.safe:hover { color: var(--legit); }
+.qact-btn.scam:hover { color: var(--malicious); }
 </style>
 </head>
 <body class="fs console">
@@ -49,6 +67,7 @@
     <a href="/detections.html" aria-current="page">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
   </div>
   <div class="console-bar-right">
     <span class="live-dot mono" id="feed-state">Live</span>
@@ -57,9 +76,16 @@
 </nav>
 
 <main class="console-main" data-page="detections">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
     <h1 class="head h4">Detections</h1>
     <button class="pill" id="export-btn"><span data-label>Export CSV</span></button>
+  </div>
+
+  <!-- quick tabs -->
+  <div class="quick-tabs" role="tablist" aria-label="Quick filter">
+    <button class="quick-tab" role="tab" data-qtab="review" aria-selected="false">Needs review</button>
+    <button class="quick-tab" role="tab" data-qtab="malicious" aria-selected="false">Malicious</button>
+    <button class="quick-tab active" role="tab" data-qtab="all" aria-selected="true">All</button>
   </div>
 
   <!-- filters: must be a <form> so detections.js can use form.elements + FormData -->
@@ -90,9 +116,10 @@
       <option value="false_positive">False positive</option>
     </select>
     <span class="det-count" id="count">—</span>
+    <input type="hidden" name="created_day" id="det-created-day">
   </form>
 
-  <!-- table: 7 columns as expected by detections.js -->
+  <!-- table: 8 columns (7 data + 1 delete action) -->
   <div class="table-scroll"><table class="det-table" style="width:100%;border-collapse:collapse">
     <thead>
       <tr class="det-col-head">
@@ -103,9 +130,17 @@
         <th scope="col" class="col-verdict">Verdict</th>
         <th scope="col" class="col-risk">Risk</th>
         <th scope="col" class="col-status">Status</th>
+        <th scope="col" class="col-del" aria-label="Actions"></th>
       </tr>
     </thead>
-    <tbody id="rows" aria-label="Detections" aria-live="polite"></tbody>
+    <tbody id="rows" aria-label="Detections" aria-live="polite">
+      <!-- skeleton rows replaced by detections.js on first load -->
+      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:90%;margin:14px 0"></div></td></tr>
+      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:80%;margin:14px 0"></div></td></tr>
+      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:85%;margin:14px 0"></div></td></tr>
+      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:75%;margin:14px 0"></div></td></tr>
+      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:88%;margin:14px 0"></div></td></tr>
+    </tbody>
   </table></div>
 
   <!-- pagination -->
@@ -114,12 +149,16 @@
     <button class="pill" id="next"><span data-label>Next</span></button>
     <span class="pager-info" id="page-info"></span>
   </div>
+  <!-- Next step -->
+  <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
+    Next step: <a href="/weekly-summary.html" class="u-line">View your reports →</a>
+  </div>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261227"></script>
-<script src="js/report.js?v=20261227"></script>
-<script src="js/drawer.js?v=20261227"></script>
-<script src="js/detections.js?v=20261227"></script>
+<script src="js/core.js?v=20261229"></script>
+<script src="js/report.js?v=20261229"></script>
+<script src="js/drawer.js?v=20261229"></script>
+<script src="js/detections.js?v=20261230"></script>
 </body>
 </html>
