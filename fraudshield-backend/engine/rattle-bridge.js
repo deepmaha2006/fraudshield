@@ -39,18 +39,42 @@ function useRattle() {
     return rattleAvailable();
 }
 
+const RATTLE_TIMEOUT_MS = 10_000;
+
 function rattleCall(cmd) {
     return new Promise((resolve, reject) => {
         const proc = cp.spawn(RATTLE_BIN, [], { stdio: ['pipe', 'pipe', 'inherit'] });
         let out = '';
+        const timer = setTimeout(() => {
+            proc.kill();
+            reject(new Error('Rattle engine timed out after 10 s'));
+        }, RATTLE_TIMEOUT_MS);
         proc.stdout.on('data', d => { out += d; });
-        proc.on('error', reject);
+        proc.on('error', err => { clearTimeout(timer); reject(err); });
         proc.on('close', code => {
+            clearTimeout(timer);
             if (code !== 0) return reject(new Error(`Rattle engine exited ${code}`));
-            try { resolve(JSON.parse(out.trim())); } catch (e) { reject(e); }
+            try {
+                const parsed = JSON.parse(out.trim());
+                resolve(parsed);
+            } catch (e) {
+                reject(new Error(`Rattle engine returned invalid JSON: ${e.message}`));
+            }
         });
         proc.stdin.write(JSON.stringify(cmd) + '\n');
         proc.stdin.end();
+    });
+}
+
+// rattleCallWithFallback: use this instead of rattleCall for any future rattle-backed export.
+// When ENGINE=rattle but the binary crashes, times out, or returns bad JSON, it logs a
+// warning and re-runs the same work via the inline JS implementation.
+function rattleCallWithFallback(cmd, jsFallback) { // eslint-disable-line no-unused-vars
+    if (!useRattle()) return jsFallback();
+    return rattleCall(cmd).catch(err => {
+        process.stderr.write(`[FraudShield] Rattle engine failed (${err.message}), falling back to JS\n`);
+        _rattleAvail = false; // suppress further attempts this process lifetime
+        return jsFallback();
     });
 }
 

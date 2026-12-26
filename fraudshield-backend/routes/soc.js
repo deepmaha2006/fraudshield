@@ -74,6 +74,8 @@ router.post('/analyze/message', analysisLimiter, validate({
 // OCR is CPU- and memory-heavy: one job at a time, a short queue, a hard time limit,
 // and language data loaded from the bundled files (no network download at runtime).
 const OCR_LANG_PATH = path.join(__dirname, '..');
+const OCR_AVAILABLE = fs.existsSync(path.join(OCR_LANG_PATH, 'eng.traineddata')) &&
+    fs.existsSync(path.join(OCR_LANG_PATH, 'hin.traineddata'));
 const OCR_TIMEOUT_MS = 60 * 1000;
 const OCR_MAX_QUEUE = 3;
 let ocrBusy = false;
@@ -109,6 +111,7 @@ router.post('/analyze/screenshot', ocrLimiter, (req, res, next) => screenshotUpl
     next();
 }), async (req, res) => {
     if (!req.file) throw httpError(400, 'Upload a PNG, JPEG, WebP or BMP screenshot under 4 MB.');
+    if (!OCR_AVAILABLE) throw httpError(503, 'The OCR service is unavailable: language data is missing from the server.');
     try {
         try {
             await inspectImage(req.file.path, ['png', 'jpeg', 'webp', 'bmp']);

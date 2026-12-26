@@ -234,9 +234,22 @@ async function analyzeUrlUncached(input) {
 
     signals = sortSignals(signals);
     const risk = scoreSignals(signals);
-    const verdict = verdictFor(risk);
+    let verdict = verdictFor(risk);
     const attempted = stages.filter(s => s.status !== 'skipped').length + 1; // +1 lexical
     const succeeded = stages.filter(s => s.status === 'ok').length + 1;
+
+    // If DNS threw an unexpected engine error (stage status 'failed'), HTTP is never
+    // attempted — there is no network evidence at all. Calling such a link "legit" on
+    // lexical signals alone would create a false negative. Force suspicious.
+    const dnsStage  = stages.find(s => s.name === 'DNS resolution');
+    const httpStage = stages.find(s => s.name === 'HTTP fetch & redirects');
+    const networkEvidenceMissing =
+        dnsStage?.status === 'failed' &&
+        (!httpStage || httpStage.status === 'failed');
+    if (networkEvidenceMissing && verdict === 'legit') verdict = 'suspicious';
+    const summary = networkEvidenceMissing && verdict === 'suspicious' && risk < VERDICT_SUSPICIOUS
+        ? 'Could not complete the check'
+        : summarise(verdict, signals, stages);
 
     return {
         kind: 'url',
@@ -246,7 +259,7 @@ async function analyzeUrlUncached(input) {
         verdict,
         risk,
         confidence: Math.round(succeeded / Math.max(attempted, 1) * 100),
-        summary: summarise(verdict, signals, stages),
+        summary,
         signals,
         evidence,
         stages: [{ name: 'URL structure', status: 'ok', ms: 0 }, ...stages],
