@@ -49,3 +49,13 @@ Thumbs.db
 .idea/
 
 .vercel
+
+# ---- Claude Code internal tooling (not project code) ----
+.claude/
+
+# ---- temporary / patch files ----
+*.patch
+
+# ---- Rust port work-in-progress ----
+fraudshield-backend/rust/
+fraudshield-backend/scripts/record-start.sh
