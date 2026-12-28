@@ -71,7 +71,7 @@ Analyst submits a link, message or screenshot
 | OCR | Tesseract.js (WASM — no native install required) |
 | Frontend | Vanilla JS, Three.js, GSAP, Lenis, Oxanium + Instrument Sans — no framework, no build step |
 | Hosting | Vercel (serverless functions + CDN edge) |
-| Android | Kotlin SMS companion app (Android 8+, Gradle 9) |
+| Android | Java app without libraries: the live site, SMS and Gmail alerts (Android 8+) |
 
 ---
 
@@ -123,7 +123,7 @@ fraudshield/
 │   │       ├── analyzer.js     Manual analysis tool
 │   │       └── report.js       Result display and evidence panels
 │   └── tests/                  Node built-in test runner (160 tests)
-├── android-companion/          Kotlin SMS forwarder (Android 8+)
+├── android-companion/          Android app (Android 8+)
 ├── deploy/                     Self-hosting configs (nginx, systemd)
 ├── docs/                       Security and architecture documents
 │   ├── SECURITY.md             Vulnerability disclosure policy
@@ -247,23 +247,9 @@ The server holds an IMAP IDLE connection; Gmail pushes each new message instantl
 
 ---
 
-## Connecting an Android phone (real-time SMS)
+## Android app
 
-1. Console → **Integrations** → Android SMS → **Pair device** — copy the server URL and device token (shown once)
-2. Open `android-companion/` in Android Studio → run on your device
-3. In the app: paste the URL + token → **Save**, grant permissions, tap **Test**
-
-Every incoming SMS is posted to `POST /api/ingest/sms`, analysed live and displayed in the console feed with a notification for scams.
-
-```http
-POST /api/ingest/sms
-Authorization: Device <token>
-Content-Type: application/json
-
-{ "sender": "VM-BANK", "body": "Your OTP is 123456" }
-```
-
----
+Download **FraudShield.apk** from the [latest release](https://github.com/deepmaha2006/fraudshield/releases/latest), sign in, and tap **Turn on protection** under Integrations. A second edition also reads new SMS. Installing, signing and releasing: [android-companion/README.md](android-companion/README.md).
 
 ## Development
 
@@ -338,6 +324,7 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 | `GET` | `/api/detections` | Session | List detections (paginated, filtered) |
 | `GET` | `/api/live` | Session | Server-Sent Events live feed |
 | `POST` | `/api/ingest/sms` | Device token | Receive SMS from Android companion |
+| `GET` | `/api/ingest/alerts?after=ID` | Device token | New Gmail and SMS warnings for the Android app |
 | `GET` | `/api/cron` | CRON_SECRET | Daily maintenance (Vercel Cron) |
 | `GET` | `/healthz` | — | Health check (no DB) |
 | `GET` | `/readyz` | — | Readiness check (requires DB) |

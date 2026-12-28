@@ -153,7 +153,7 @@
             <td class="mono">${fmtNum(d.messages_received)}</td>
             <td class="nowrap">${d.last_seen_at ? `<span class="row" style="gap:6px"><span class="dot ${Date.now() - new Date(d.last_seen_at) < 864e5 ? 'live' : ''}"></span>${timeAgo(d.last_seen_at)}</span>` : '<span class="dim">never</span>'}</td>
             <td style="text-align:right"><button class="btn btn-ghost btn-sm" data-revoke="${d.id}" data-name="${esc(d.name)}">${icon('trash')}Revoke</button></td></tr>`).join('') :
-            `<tr><td colspan="4"><div class="empty">No devices paired yet.</div></td></tr>`;
+            `<tr><td colspan="4"><div class="empty">No phone connected yet.</div></td></tr>`;
     }
 
     $('devices').addEventListener('click', async e => {
@@ -162,77 +162,6 @@
         try { const r = await FS.api(`/integrations/devices/${btn.dataset.revoke}`, { method: 'DELETE' }); FS.toast(r.message, 'success'); load(); }
         catch (err) { FS.toast(err.message, 'error'); }
     });
-
-    // QR pairing: request a code, show QR + 8-char string, poll until paired.
-    let pairPollTimer = null;
-    async function requestPairCode() {
-        const name = $('pair-name')?.value.trim() || undefined;
-        const btn = $('pair-get-btn');
-        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generating…'; }
-        try {
-            const r = await FS.api('/integrations/devices/pair-code', { method: 'POST', body: {} });
-            showPairCode(r, name);
-        } catch (err) {
-            FS.toast(err.message, 'error');
-            if (btn) { btn.disabled = false; btn.textContent = 'Get pairing code'; }
-        }
-    }
-
-    function showPairCode(r, deviceName) {
-        clearTimeout(pairPollTimer);
-        const box = $('pair-result');
-        box.classList.remove('hidden');
-        const expires = new Date(r.expiresAt);
-        // Sanitise the SVG: strip any <script> tags (defence-in-depth, the SVG is server-generated).
-        const safeSvg = r.qrSvg.replace(/<script[\s\S]*?<\/script>/gi, '');
-        box.innerHTML = `
-          <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
-            <div class="qr-box" aria-label="QR code for pairing">${safeSvg}</div>
-            <div>
-              <p style="margin:0 0 8px;font-size:var(--m2);color:var(--note)">Or type this code in the app:</p>
-              <div class="pair-code" id="pair-code-text">${esc(r.code)}</div>
-              <p id="pair-expires" style="margin:12px 0 0;font-size:var(--m2);color:var(--note)">Expires in <span id="pair-countdown">10:00</span></p>
-              <button class="btn btn-sm" id="pair-refresh" style="margin-top:8px">Refresh code</button>
-            </div>
-          </div>
-          <p style="margin:16px 0 0;font-size:var(--m2);color:var(--note)">Scan the QR code with the FraudShield app, or enter the 8-letter code. Valid for 10 minutes, single use.</p>`;
-        $('pair-refresh').addEventListener('click', () => { clearTimeout(pairPollTimer); requestPairCode(); });
-
-        // Countdown timer.
-        function tick() {
-            const left = Math.max(0, expires - Date.now());
-            const m = String(Math.floor(left / 60000)).padStart(2, '0');
-            const s = String(Math.floor((left % 60000) / 1000)).padStart(2, '0');
-            const el = $('pair-countdown');
-            if (el) el.textContent = `${m}:${s}`;
-            if (left > 0) pairPollTimer = setTimeout(tick, 1000);
-            else { const p = $('pair-expires'); if (p) p.textContent = 'Code expired — click Refresh code.'; }
-        }
-        tick();
-
-        // Poll for pairing completion.
-        async function pollPaired(deviceName) {
-            if (!$('pair-code-text')) return; // box was replaced
-            await new Promise(r => setTimeout(r, 4000));
-            if (!$('pair-code-text')) return;
-            try {
-                const fresh = await FS.api('/integrations');
-                const before = state.devices.length;
-                state = fresh;
-                if (state.devices.length > before) {
-                    clearTimeout(pairPollTimer);
-                    renderDevices();
-                    const newDev = state.devices[state.devices.length - 1];
-                    $('pair-result').innerHTML = `<div class="callout ok"><b>${esc(newDev.name)}</b> paired successfully. You can now send test SMS from the app.</div>`;
-                    return;
-                }
-            } catch { /* ignore */ }
-            if (new Date(r.expiresAt) > new Date()) pollPaired(deviceName);
-        }
-        pollPaired(deviceName);
-    }
-
-    $('pair-get-btn')?.addEventListener('click', requestPairCode);
 
     // ------------------------------------------------------------ live events
     function logEvent(text) {
