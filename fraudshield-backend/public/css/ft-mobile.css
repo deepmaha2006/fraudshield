@@ -5,7 +5,7 @@
 
 /* header: one row */
 .console-bar { height: 52px; padding: 0 16px; flex-wrap: nowrap; }
-.console-bar .wordmark { font-size: 17px; gap: 8px; } .wordmark svg { width: 23px; }
+.console-bar .wordmark { font-size: 17px; gap: 8px; } .wordmark svg { width: 27px; }
 .console-bar .cx-motion, .console-bar .pwa-install-btn { display: none; }
 .console-bar-right { gap: 14px; } .console-bar .live-dot { font-size: 14px; } .console-avatar { width: 36px; height: 36px; font: 700 13px/36px var(--f-head); position: relative; } .console-avatar::after { content: ''; position: absolute; inset: -4px; }
 #user-menu { top: 50px !important; right: 8px !important; min-width: 230px !important; box-shadow: none !important; } #user-menu > * { font-family: var(--f-body) !important; text-transform: none !important; font-size: 16px !important; padding: 12px 16px !important; overflow-wrap: anywhere; } #user-menu .um { display: block; width: 100%; border: 0; background: none; text-align: left; color: inherit; }

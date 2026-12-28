@@ -34,20 +34,15 @@
   top: 50%;
   width: 150px;
   translate: -50% -50%;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-  stroke-linecap: round;
 }
 .ld path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--p, 0));
+  opacity: calc(var(--p, 0) * 4);
 }
-.ld path + path {
-  stroke: var(--heat);
-  stroke-width: 3;
-  stroke-dashoffset: calc(1 - (var(--p, 0) - 0.6) * 2.5);
+.ld path:nth-child(2) {
+  opacity: calc((var(--p, 0) - 0.3) * 4);
+}
+.ld path:nth-child(3) {
+  opacity: calc((var(--p, 0) - 0.6) * 4);
 }
 .ld b {
   position: absolute;

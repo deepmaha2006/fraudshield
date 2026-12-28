@@ -4,8 +4,8 @@
 //   • Basic offline shell: serves /offline.html when the network is unavailable.
 // Never logs or persists share payloads beyond the in-memory handoff to analyzer.html.
 
-const CACHE_VERSION = 'fs-v1';
-const SHELL = ['/offline.html', '/favicon.svg'];
+const CACHE_VERSION = 'fs-v2';
+const SHELL = ['/offline.html', '/favicon.svg?v=2'];
 
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(SHELL)));

@@ -66,8 +66,8 @@ gh secret set ANDROID_KEY_ALIAS -b fraudshield -R deepmaha2006/fraudshield
 Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then:
 
 ```
-git tag android-v2.2
-git push origin android-v2.2
+git tag android-v2.3
+git push origin android-v2.3
 ```
 
 The workflow builds the APK, checks the signature and publishes it. It stops with a clear error if a secret is missing.

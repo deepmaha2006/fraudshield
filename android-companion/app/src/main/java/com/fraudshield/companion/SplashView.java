@@ -5,32 +5,31 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PathMeasure;
 import android.graphics.RectF;
 import android.graphics.SweepGradient;
 import android.os.SystemClock;
 import android.view.View;
 
-/** The first screen while the site loads: blueprint grid, radar sweep, and the shield draws itself. */
+/** The first screen while the site loads: blueprint grid, radar sweep, and the F comes together from a mail and a message. */
 final class SplashView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path shield = new Path(), tick = new Path(), part = new Path();
+    private final Path flap = new Path(), bubble = new Path();
+    private final RectF tile = new RectF(16, 14, 97, 95), mail = new RectF(46, 27, 84, 51);
     private final boolean still = !ValueAnimator.areAnimatorsEnabled(); // "Remove animations" in the phone's settings
     private final long start = SystemClock.uptimeMillis();
 
     SplashView(Context c) {
         super(c);
         setContentDescription("FraudShield is opening");
-        shield.moveTo(16, 2); shield.lineTo(28, 7); shield.lineTo(28, 16); shield.cubicTo(28, 24, 22, 28, 16, 30);
-        shield.cubicTo(10, 28, 4, 24, 4, 16); shield.lineTo(4, 7); shield.close();
-        tick.moveTo(10.5f, 16); tick.lineTo(14.5f, 20); tick.lineTo(21.5f, 12);
+        flap.moveTo(51, 33); flap.lineTo(65, 43); flap.lineTo(79, 33);
+        bubble.addRoundRect(new RectF(46, 56, 75.5f, 74), 5.5f, 5.5f, Path.Direction.CW);
+        bubble.moveTo(50.3f, 70); bubble.lineTo(50.3f, 81); bubble.lineTo(60, 73); bubble.close();
     }
 
-    private void line(Canvas c, Path path, float k) {
-        PathMeasure m = new PathMeasure(path, false);
-        part.reset();
-        m.getSegment(0, m.getLength() * Math.max(0, Math.min(1, k)), part, true);
-        c.drawPath(part, p);
+    /** 0 before the part starts, 1 when it is in place. */
+    private static float step(float t, float from) {
+        float k = Math.max(0, Math.min(1, (t - from) / .35f));
+        return 1 - (1 - k) * (1 - k);
     }
 
     @Override
@@ -55,13 +54,21 @@ final class SplashView extends View {
             p.setShader(null);
             c.restore();
         }
-        float s = r * 1.05f / 32;
+        float s = r * 1.05f / 81, a = step(t, .1f), b = step(t, .4f), e = step(t, .7f);
         c.scale(s, s);
-        c.translate(-16, -16);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF1A1AE6); c.drawPath(shield, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND);
-        p.setColor(0xFFFFFFFF); p.setStrokeWidth(2); line(c, shield, t / .8f);
-        p.setColor(0xFFFF4B14); p.setStrokeWidth(2.6f); line(c, tick, (t - .7f) / .4f);
+        c.translate(-56.5f, -54.5f);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF17181C); c.drawRoundRect(tile, 19, 19, p);
+        p.setColor(0xFFFFFFFF);
+        if (a > 0) c.drawRoundRect(29, 82 - 55 * a, 41, 82, 6, 6, p);
+        if (b > 0) {
+            c.save(); c.scale(b, 1, 46, 39);
+            c.drawRoundRect(mail, 5, 5, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4.2f); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(0xFF17181C);
+            c.drawPath(flap, p);
+            c.restore();
+        }
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFFF5B544);
+        if (e > 0) { c.save(); c.scale(e, e, 50, 81); c.drawPath(bubble, p); c.restore(); }
         c.restore();
         if (!still) postInvalidateOnAnimation();
     }

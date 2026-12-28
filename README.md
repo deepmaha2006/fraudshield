@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="fraudshield-backend/public/favicon.svg" width="56" alt="FraudShield shield logo" />
+<img src="fraudshield-backend/public/favicon.svg" width="56" alt="FraudShield logo" />
 
 # FraudShield
 
