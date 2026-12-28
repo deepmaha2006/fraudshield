@@ -36,7 +36,7 @@
     "tldts": "^7.4.18"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "allowScripts": {
     "tesseract.js": false
