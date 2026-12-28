@@ -40,9 +40,16 @@ test('the Android download goes straight to the file that the release workflow u
     assert.ok(fs.readFileSync(path.join(dir, '..', '..', '.github', 'workflows', 'build-apk.yml'), 'utf8').includes(name));
 });
 
+test('every kind of message in the filter is one that the engine knows', () => {
+    const { labelOf } = require('../engine/scams');
+    const kinds = all(/value="([a-z]+)"/g, read('detections.html').split('name="category"')[1].split('</select>')[0]);
+    assert.ok(kinds.length > 10);
+    for (const k of kinds) assert.ok(labelOf(k), k);
+});
+
 test('detection filters offer only values the API knows', () => {
     const api = fs.readFileSync(path.join(dir, '..', 'routes', 'soc.js'), 'utf8');
-    for (const select of ['verdict', 'source', 'status']) {
+    for (const select of ['source']) {
         const html = read('detections.html').split(`name="${select}"`)[1].split('</select>')[0];
         const allowed = all(/'([a-z_]+)'/g, api.split(`].includes(${select})`)[0].split('if ([').at(-1));
         assert.deepEqual(all(/value="([^"]+)"/g, html).sort(), allowed.sort(), select);

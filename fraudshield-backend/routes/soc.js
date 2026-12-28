@@ -12,6 +12,9 @@ const config = require('../lib/config');
 const { log } = require('../lib/logger');
 const { subscribe } = require('../lib/realtime');
 const { recordDetection, toRow } = require('../lib/detections');
+const { rememberAnswer } = require('../lib/knowledge');
+const { describe, snippet, signOf } = require('../engine/plain');
+const { RULES, TYPES, UPDATED, labelOf } = require('../engine/scams');
 const { inspectImage } = require('../lib/images');
 const { analyzeUrl, analyzeMessage } = require('../engine');
 const gmail = require('../integrations/gmail');
@@ -40,7 +43,7 @@ router.get('/live', async (req, res) => {
     const after = Number(req.query.after);
     const known = req.query.after !== undefined && Number.isInteger(after) && after >= 0 && after <= 2147483647;
     const [items, top, g] = await Promise.all([
-        known ? all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at
+        known ? all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at, snippet, category, scam_type, answer
              FROM detections WHERE user_id = ? AND id > ? ORDER BY id LIMIT 50`, [req.user.id, after]) : [],
         known ? null : get('SELECT COALESCE(MAX(id), 0) AS id FROM detections WHERE user_id = ?', [req.user.id]),
         get('SELECT email, enabled, status, last_error, messages_scanned FROM gmail_accounts WHERE user_id = ?', [req.user.id]),
@@ -63,7 +66,7 @@ router.post('/analyze/message', analysisLimiter, validate({
     text: { type: 'string', required: true, max: 20000, label: 'Message text' },
     sender: { type: 'string', max: 120 },
 }), async (req, res) => {
-    const report = await analyzeMessage({ text: req.valid.text });
+    const report = await analyzeMessage({ text: req.valid.text, meta: { sender: req.valid.sender || '' } });
     const detection = await recordDetection(req.user.id, {
         source: 'manual', sender: req.valid.sender || null,
         target: report.links[0]?.url || report.preview.slice(0, 160), report,
@@ -135,16 +138,31 @@ router.post('/analyze/screenshot', ocrLimiter, (req, res, next) => screenshotUpl
 });
 
 // ---------------------------------------------------------------- detection queue
+const CATEGORIES = new Set([...TYPES.map(t => t.id), 'scam', 'personal', 'government', 'link', 'other']);
+
+/** Rows from before step 7 get their words when they are first looked at. */
+async function fillIn(rows) {
+    for (const r of rows.filter(x => !x.category)) {
+        const old = await get('SELECT report FROM detections WHERE id = ?', [r.id]);
+        const report = JSON.parse(old.report), about = describe(report, r);
+        Object.assign(r, { snippet: snippet(report, r), category: about.type.id, scam_type: about.scam?.id ?? null });
+        await run('UPDATE detections SET snippet = ?, category = ?, scam_type = ? WHERE id = ?', [r.snippet, r.category, r.scam_type, r.id]);
+    }
+    return rows.map(r => ({ ...r, label: labelOf(r.category, r.scam_type) }));
+}
+
 router.get('/detections', async (req, res) => {
     const where = ['user_id = ?'];
     const params = [req.user.id];
-    const { verdict, source, status, q, created_day } = req.query;
+    const { verdict, source, status, q, created_day, category } = req.query;
+    if (CATEGORIES.has(category)) { where.push('category = ?'); params.push(category); }
+    if (verdict === 'warned') where.push("verdict <> 'legit'"); // everything but the honest ones
     if (['legit', 'suspicious', 'malicious'].includes(verdict)) { where.push('verdict = ?'); params.push(verdict); }
     if (['manual', 'screenshot', 'gmail', 'sms'].includes(source)) { where.push('source = ?'); params.push(source); }
     if (['open', 'acknowledged', 'resolved', 'false_positive'].includes(status)) { where.push('status = ?'); params.push(status); }
     if (created_day && /^\d{4}-\d{2}-\d{2}$/.test(created_day)) { where.push("DATE(created_at) = ?"); params.push(created_day); }
     if (q) {
-        where.push('(target LIKE ? OR sender LIKE ? OR subject LIKE ? OR summary LIKE ?)');
+        where.push('(target LIKE ? OR sender LIKE ? OR subject LIKE ? OR snippet LIKE ?)');
         const like = `%${String(q).slice(0, 100).replace(/[%_\\]/g, m => '\\' + m)}%`;
         params.push(like, like, like, like);
     }
@@ -153,11 +171,11 @@ router.get('/detections', async (req, res) => {
     const offset = Math.min(Math.max(Math.trunc(Number(req.query.offset)) || 0, 0), 1e6);
     const clause = where.join(' AND ').replace(/LIKE \?/g, "LIKE ? ESCAPE '\\'");
     const [rows, count] = await Promise.all([
-        all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at
+        all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at, snippet, category, scam_type, answer
              FROM detections WHERE ${clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, [...params, limit, offset]),
         get(`SELECT COUNT(*) AS n FROM detections WHERE ${clause}`, params),
     ]);
-    res.json({ total: count.n, items: rows });
+    res.json({ total: count.n, items: await fillIn(rows) });
 });
 
 const detectionId = req => {
@@ -170,7 +188,28 @@ const detectionId = req => {
 router.get('/detections/:id', async (req, res) => {
     const row = await get('SELECT * FROM detections WHERE id = ? AND user_id = ?', [detectionId(req), req.user.id]);
     if (!row) throw httpError(404, 'Detection not found.');
-    res.json({ detection: toRow(row), report: JSON.parse(row.report) });
+    const report = JSON.parse(row.report);
+    report.about ||= describe(report, row); // saved before there was one
+    res.json({ detection: toRow(row), report });
+});
+
+// "Was this right?" The answer closes the item and counts for later messages with the same site. "undo" takes it back.
+router.post('/detections/:id/answer', validate({ answer: { type: 'string', required: true, enum: ['safe', 'scam', 'undo'] } }), async (req, res) => {
+    const id = detectionId(req), answer = req.valid.answer === 'undo' ? null : req.valid.answer;
+    const row = await get('SELECT verdict, report FROM detections WHERE id = ? AND user_id = ?', [id, req.user.id]);
+    if (!row) throw httpError(404, 'Detection not found.');
+    const status = !answer ? 'open' : answer === 'safe' && row.verdict !== 'legit' ? 'false_positive' : 'resolved';
+    await run('UPDATE detections SET answer = ?, status = ? WHERE id = ? AND user_id = ?', [answer, status, id, req.user.id]);
+    const sites = await rememberAnswer(req.user.id, JSON.parse(row.report), answer);
+    const message = !answer ? 'Taken back.' : answer === 'safe' ? 'Marked as safe.' : sites.length ? `Marked as a scam. We will warn you about ${sites[0]} from now on.` : 'Marked as a scam.';
+    res.json({ message, answer, status });
+});
+
+// The scam types in plain words, for the Check page.
+router.get('/scams', async (req, res) => {
+    const feed = await get('SELECT ran_at, ok, hosts FROM feed_runs ORDER BY ran_at DESC LIMIT 1');
+    const sites = Number((await get('SELECT COUNT(*) AS n FROM blocked_hosts')).n);
+    res.json({ updated: UPDATED, sites, checkedAt: feed?.ran_at ?? null, scams: RULES.map(({ id, name, what, how }) => ({ id, name, what, how })) });
 });
 
 router.patch('/detections/:id', validate({
@@ -199,16 +238,18 @@ function topIndicators(rows, limit = 8) {
         const report = JSON.parse(r.report);
         for (const s of report.signals || []) {
             if (s.weight <= 0.1 || s.category === 'Embedded links') continue;
-            const t = tally.get(s.label) || { label: s.label, category: s.category, severity: s.severity, count: 0 };
+            const label = signOf(s.id) || s.label;
+            const t = tally.get(label) || { label, category: s.category, severity: s.severity, count: 0 };
             t.count++;
-            tally.set(s.label, t);
+            tally.set(label, t);
         }
         for (const l of report.links || []) {
             for (const s of l.report?.signals || []) {
                 if (s.weight <= 0.1) continue;
-                const t = tally.get(s.label) || { label: s.label, category: s.category, severity: s.severity, count: 0 };
+                const label = signOf(s.id) || s.label;
+            const t = tally.get(label) || { label, category: s.category, severity: s.severity, count: 0 };
                 t.count++;
-                tally.set(s.label, t);
+                tally.set(label, t);
             }
         }
     }
@@ -230,7 +271,7 @@ router.get('/overview', async (req, res) => {
         get(`SELECT COUNT(*) total, SUM(CASE WHEN verdict = 'malicious' THEN 1 ELSE 0 END) malicious, AVG(confidence) confidence FROM detections WHERE user_id = ? AND created_at >= ?`, [uid, since7]),
         get(`SELECT COUNT(*) n FROM detections WHERE user_id = ? AND status = 'open' AND verdict != 'legit'`, [uid]),
         all('SELECT verdict, source, target, report, created_at FROM detections WHERE user_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 1000', [uid, since7]),
-        all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at
+        all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at, snippet, category, scam_type, answer
              FROM detections WHERE user_id = ? ORDER BY id DESC LIMIT 25`, [uid]),
         get('SELECT email, status, last_error, messages_scanned, last_event_at, enabled FROM gmail_accounts WHERE user_id = ?', [uid]),
         all('SELECT id, name, platform, messages_received, last_seen_at FROM devices WHERE user_id = ? ORDER BY id', [uid]),
@@ -283,7 +324,7 @@ router.get('/overview', async (req, res) => {
         bySource,
         topIndicators: topIndicators(rows7),
         topMaliciousHosts: [...maliciousHosts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([host, count]) => ({ host, count })),
-        recent,
+        recent: await fillIn(recent),
         integrations: {
             gmail: gmailRow ? { ...gmailRow, live: gmail.watcherStatus(uid) || (config.serverless ? gmailRow.status : null) } : null,
             devices,

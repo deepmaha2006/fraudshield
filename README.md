@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/deepmaha2006/fraudshield/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/fraudshield/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/deepmaha2006/fraudshield/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/fraudshield/actions/workflows/codeql.yml)
-[![170 tests](https://img.shields.io/badge/tests-170%20passing-brightgreen)](#development)
+[![181 tests](https://img.shields.io/badge/tests-181%20passing-brightgreen)](#development)
 [![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/fraudshield/security/dependabot)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue)](#license)
 [![Node.js ≥22](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs)](https://nodejs.org)

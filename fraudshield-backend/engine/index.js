@@ -7,6 +7,7 @@ const { parse: parseDomain } = require('tldts');
 const { analyseLexical, normaliseUrl } = require('./lexical');
 const { probeDns, probeTls, probeHttp, withTimeout, lookupRdap, analyseRdap } = require('./rattle-bridge');
 const { analyseContent } = require('./content');
+const { classify, withoutAdvice, normalise } = require('./scams');
 
 // ------------------------------------------------------------- scoring model
 // Risk signals are combined as independent probabilities (noisy-OR), so many
@@ -346,6 +347,23 @@ function languageSignals(text) {
     return out;
 }
 
+/** Everything the words say: pressure, and known scam patterns seen together with the sender and the hosts of the links. */
+function textSignals(text, { subject = '', sender = '', fromAddress = '', hosts = [] } = {}) {
+    const words = [subject, text].filter(Boolean).join('. ');
+    const kind = classify(words, { sender: sender || (fromAddress ? `<${fromAddress}>` : ''), hosts });
+    let out = languageSignals(withoutAdvice(normalise(words)));
+    // "123456 is your OTP, valid for 5 minutes" is not a request for the OTP.
+    if (kind.plainCode) out = out.filter(s => !['cred-urgency', 'cred-request', 'money-pressure', 'money'].includes(s.id));
+    // The same words must not count twice: a recognised pattern replaces the general suspicion. And shops and
+    // phone companies with a registered sender name rush people as well ("expires today").
+    if (kind.found.length || kind.from.kind === 'registered') out = out.map(s => (s.id === 'remote-access' ? s : { ...s, weight: Math.round(s.weight * 50) / 100 }));
+    for (const f of kind.found.slice(0, 2)) {
+        out.push({ id: `scam-${f.rule.id}`, category: 'Known scam pattern', label: f.rule.name, detail: f.rule.what, weight: f.weight, severity: f.weight >= 0.5 ? 'high' : 'medium' });
+    }
+    if (kind.officeFromPerson) out.push({ id: 'office-person', category: 'Known scam pattern', label: 'An office that writes from a private number', detail: `Sent from ${kind.from.name}.`, weight: 0.4, severity: 'high' });
+    return out;
+}
+
 function emailHeaderSignals(meta) {
     const out = [];
     const add = (id, label, detail, weight, severity) => out.push({ id, category: 'Sender authentication', label, detail, weight, severity });
@@ -384,7 +402,7 @@ async function analyzeMessage({ text = '', html = '', meta = {}, passive = false
     text = String(text || '').slice(0, 50000);
     html = String(html || '').slice(0, 500000);
     const plain = text || html.replace(/<style[^>]{0,500}>[\s\S]{0,200000}?<\/style>|<script[^>]{0,500}>[\s\S]{0,200000}?<\/script>/gi, ' ').replace(/<[^>]{0,5000}>/g, ' ').slice(0, 50000);
-    let signals = languageSignals(plain);
+    let signals = [];
     const evidence = {};
 
     if (meta.fromAddress) {
@@ -435,6 +453,9 @@ async function analyzeMessage({ text = '', html = '', meta = {}, passive = false
         }
     }
 
+    const hosts = links.flatMap(l => { try { return [new URL(l.finalUrl || l.url).hostname]; } catch { return []; } });
+    signals.push(...textSignals(plain, { ...meta, hosts }));
+
     signals = sortSignals(signals);
     const risk = scoreSignals(signals);
     const verdict = verdictFor(risk);
@@ -455,4 +476,4 @@ async function analyzeMessage({ text = '', html = '', meta = {}, passive = false
     };
 }
 
-module.exports = { analyzeUrl, analyzeMessage, extractUrls, extractAnchors, scoreSignals, verdictFor, VERDICT_MALICIOUS, VERDICT_SUSPICIOUS };
+module.exports = { textSignals, languageSignals, sortSignals, summarise, analyzeUrl, analyzeMessage, extractUrls, extractAnchors, scoreSignals, verdictFor, VERDICT_MALICIOUS, VERDICT_SUSPICIOUS };

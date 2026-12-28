@@ -12,7 +12,9 @@
     "sbom": "npm sbom --sbom-format cyclonedx --omit=dev > sbom.cdx.json",
     "db:backup": "node scripts/backup-db.js",
     "db:restore": "node scripts/restore-db.js",
-    "check:config": "node scripts/check-config.js"
+    "check:config": "node scripts/check-config.js",
+    "check:scams": "node scripts/check-scams.js",
+    "feeds": "node -e \"require('./db').migrate().then(()=>require('./lib/knowledge').updateFeeds(600000)).then(r=>{console.log(r);process.exit()})\""
   },
   "keywords": [],
   "author": "",

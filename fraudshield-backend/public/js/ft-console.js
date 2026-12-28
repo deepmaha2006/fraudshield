@@ -30,7 +30,7 @@ window.FTC = (() => {
 
   // ── phones: the menu becomes a tab bar at the bottom, the rest moves into the account menu
   const small = matchMedia('(max-width: 767px)'), I = { '/dashboard.html': 'overview', '/analyzer.html': 'search', '/detections.html': 'shield', '/integrations.html': 'plug', '/weekly-summary.html': 'report' };
-  $$('.console-nav a').forEach(a => { const k = Object.keys(I).find(p => a.getAttribute('href').endsWith(p)); if (!k) { a.classList.add('nav-extra'); return; } a.dataset.short = a.firstChild.textContent.trim(); a.insertAdjacentHTML('afterbegin', FS.icon(I[k])); });
+  $$('.console-nav a').forEach(a => { const k = Object.keys(I).find(p => a.getAttribute('href').endsWith(p)); if (!k) { a.classList.add('nav-extra'); return; } a.dataset.short = { '/dashboard.html': 'Home', '/integrations.html': 'Connect' }[k] || a.firstChild.textContent.trim(); a.insertAdjacentHTML('afterbegin', FS.icon(I[k])); });
   document.addEventListener('click', e => { if (!small.matches || !e.target.closest('#topbar-avatar')) return; setTimeout(() => { const m = $('#user-menu'), out = m && $('#logout-btn', m); if (!out || $('.um', m)) return; const link = (t, h) => Object.assign(document.createElement('a'), { className: 'um', textContent: t, href: h }); const sw = Object.assign(document.createElement('button'), { className: 'um', type: 'button', textContent: calm ? 'Turn motion on' : 'Turn motion off' }); sw.addEventListener('click', () => $('.cx-motion')?.click()); out.before(link('Practice', '/practice.html'), sw); }); }, true);
   // Typing: the tab bar steps aside for the keyboard.
   document.addEventListener('focusin', e => root.classList.toggle('typing', e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea')));

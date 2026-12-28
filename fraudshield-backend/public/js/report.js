@@ -2,13 +2,9 @@
 // Everything here comes from attackers' messages: always esc().
 
 const Report = (() => {
-    const { esc, icon, verdictBadge, defang, fmtTime, sourceLabel } = FS;
-    const WORD = { legit: 'Legit', suspicious: 'Suspicious', malicious: 'Malicious' };
-    const NEXT = {
-        malicious: ['Do not open it, reply or call back.', 'Block the sender and report the message as spam.', 'Already typed a password, card or OTP? Change the password and call your bank now.'],
-        suspicious: ['Do not share details or pay through this link.', 'Contact the sender another way, using a number you already have.', 'Mark it safe or malicious in Detections once you know.'],
-        legit: ['Our checks found no strong warning signs.', 'Still be careful if it asks for money, a password or an OTP.'],
-    };
+    const { esc, icon, verdictBadge, defang, fmtTime } = FS;
+    const WORD = FS.VERDICT_LABEL;
+    const VIA = { gmail: 'Gmail', sms: 'SMS on your phone', screenshot: 'your screenshot', manual: 'your check' };
     // Plain explanations for each kind of check. Keys are the category names the engine sends.
     const ABOUT = {
         'URL structure': 'How the address itself is written: lookalike names, odd endings, hidden parts.',
@@ -145,32 +141,95 @@ const Report = (() => {
               <div>${l.report?.stages?.length ? `${trace(l.report.stages)}${signalList(l.report.signals)}${urlEvidence(l.report)}` : `<p>${esc(l.summary)}</p>`}</div></details>`).join('')}</div>`;
     }
 
+    // ---------------------------------------------------------------- the simple part, for everyone
+    /** The message with the telling words marked and links underlined. Works on plain text, then escapes each piece. */
+    function marked(text, words = []) {
+        const LINK = /\bh(?:tt|xx)ps?:\/\/[^\s<>"']+/gi;
+        const low = text.toLowerCase(), hits = [...text.matchAll(LINK)].map(m => [m.index, m.index + m[0].length, 'a']);
+        const free = (from, to) => hits.every(h => to <= h[0] || from >= h[1]);
+        for (const w of [...words].sort((x, y) => y.length - x.length)) {
+            for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + w.length)) {
+                let end = i + w.length;
+                while (end < text.length && /[\p{L}\p{M}\p{N}]/u.test(text[end])) end++;
+                if ((i === 0 || !/[\p{L}\p{M}\p{N}]/u.test(text[i - 1])) && free(i, end)) hits.push([i, end, 'w']);
+            }
+        }
+        let out = '', at = 0, n = 0;
+        for (const [from, to, kind] of hits.sort((x, y) => x[0] - y[0])) {
+            const piece = text.slice(from, to);
+            out += esc(text.slice(at, from)) + (kind === 'a' ? `<span class="ioc">${esc(defang(piece))}</span>` : `<mark style="--i:${n++}">${esc(piece)}</mark>`);
+            at = to;
+        }
+        return out + esc(text.slice(at));
+    }
+
+    /** The part of an address that says who owns it stands out. */
+    function owner(link) {
+        const u = link.evidence?.url, host = u?.unicodeHost || u?.host, dom = u?.registrableDomain;
+        const full = defang(link.finalUrl || link.url);
+        const d = dom && host && !link.finalUrl ? defang(dom) : null, i = d ? full.lastIndexOf(d, full.indexOf('/', 9) < 0 ? undefined : full.indexOf('/', 9)) : -1;
+        return i < 0 ? esc(full) : `${esc(full.slice(0, i))}<b>${esc(d)}</b>${esc(full.slice(i + d.length))}`;
+    }
+
+    const ICON = { otp: 'lock', transaction: 'activity', bill: 'file', delivery: 'inbox', travel: 'globe', security: 'shield', appointment: 'calendar', telecom: 'phone', offer: 'bolt', news: 'mail', personal: 'user', government: 'server', link: 'link', scam: 'shieldAlert', other: 'message' };
+    const nameOf = d => (d.kind === 'url' ? 'Link' : d.label || 'Message');
+    const wordsOf = d => d.snippet || d.subject || (/^https?:/i.test(d.target) ? defang(d.target) : d.target);
+
+    /** One line of a list: the words of the message, who sent it, what it is. */
+    function row(d, i = 0) {
+        const said = { safe: 'You marked it safe', scam: 'You marked it as a scam' }[d.answer];
+        return `<li class="cx-row ${esc(d.verdict)}" data-id="${d.id}" style="--i:${Math.min(i, 12)}">
+          <b>${icon(ICON[d.verdict === 'legit' && d.category === 'scam' ? 'other' : d.category] || 'message')}</b>
+          <button type="button" class="w"><span class="t">${esc(wordsOf(d))}</span><small>${esc([FS.whoFrom(d.sender), nameOf(d), said].filter(Boolean).join(', '))}</small></button>
+          <em>${esc(WORD[d.verdict])}</em><time datetime="${esc(d.created_at)}">${esc(FS.timeAgo(d.created_at))}</time></li>`;
+    }
+
+    function messagePart(rep, a, detection) {
+        const from = a.from, ico = ICON[a.type.id] || 'message';
+        const when = FS.fmtWhen(rep.channel?.receivedAt || rep.channel?.date || detection?.created_at || rep.analyzedAt || Date.now());
+        if (rep.kind === 'url') return `<section class="ms"><h3 class="rh">The link</h3><p class="ms-b ioc">${owner(rep)}</p>${rep.evidence?.url?.registrableDomain && !rep.finalUrl ? `<p class="ms-n">It belongs to <b>${esc(rep.evidence.url.registrableDomain)}</b>. Everything else in the address can be made up.</p>` : ''}${rep.finalUrl && rep.finalUrl !== rep.url ? `<p class="ms-n">It really opens <span class="ioc">${esc(defang(rep.finalUrl))}</span></p>` : ''}</section>`;
+        const text = String(rep.preview || '').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+        return `<section class="ms"><h3 class="rh">The message</h3>
+          <div class="ms-h"><i>${icon(ico)}</i><p><b>${esc(from?.name || 'Unknown sender')}</b><small>${esc([from?.note, when].filter(Boolean).join(', '))}</small></p></div>
+          ${detection?.subject ? `<p class="ms-j">${esc(detection.subject)}</p>` : ''}
+          <blockquote class="ms-b">${text ? marked(text, a.words) : 'No text was found.'}</blockquote>
+          ${a.wants?.length && rep.verdict !== 'legit' ? `<p class="ms-w"><b>It wants you to</b>${a.wants.map(w => `<span>${esc(w)}</span>`).join('')}</p>` : ''}</section>`;
+    }
+
+    function places(rep) {
+        if (!rep.links?.length) return '';
+        return `<section class="pl"><h3 class="rh">${rep.links.length > 1 ? 'Where the links go' : 'Where the link goes'}</h3><ul>${rep.links.slice(0, 5).map(l => `<li class="${esc(l.verdict)}"><b>${esc(WORD[l.verdict] || 'Unknown')}</b><span class="ioc">${owner({ ...l, evidence: l.report?.evidence })}</span></li>`).join('')}</ul></section>`;
+    }
+
+    const asked = answer => answer
+        ? `<p>${icon('check')}<b>${answer === 'scam' ? 'You marked this as a scam.' : 'You marked this as safe.'}</b></p><button type="button" class="btn btn-sm" data-answer="undo">Undo</button>`
+        : '<p><b>Do you know what it is?</b> Your answer helps with your next messages.</p><button type="button" class="btn btn-sm" data-answer="safe">It is safe</button><button type="button" class="btn btn-sm" data-answer="scam">It is a scam</button>';
+
     /** Draw a full report. `detection` (optional) adds source, time and sender. */
     function render(container, rep, detection) {
-        const isUrl = rep.kind === 'url';
+        const isUrl = rep.kind === 'url', a = rep.about;
         const target = isUrl ? rep.url : (rep.links?.[0]?.url || '');
         const v = WORD[rep.verdict] ? rep.verdict : 'suspicious';
-        const n = rep.signals?.length || 0;
-        // On a phone the verdict, the advice and the signs come first; the rest opens with a tap.
-        const more = (title, html) => (html ? `<details class="rx"${matchMedia('(max-width: 767px)').matches ? '' : ' open'}><summary class="rh">${title}</summary>${html}</details>` : '');
+        const more = (title, html) => (html ? `<h3 class="rh">${title}</h3>${html}` : '');
         container.innerHTML = `
           <article class="rv" data-v="${v}" style="--a:${Number(rep.risk) || 0}">
-            <div class="rv-l" role="img" aria-label="Risk ${esc(rep.risk)} of 100, ${WORD[v]}">${gauge(rep.risk)}<b class="rv-n" data-roll>${esc(rep.risk)}</b></div>
-            <div class="rv-r">
-              <h3 data-word>${WORD[v]}</h3>
-              <p class="rv-s">${esc(rep.summary || '')}</p>
-              ${detection?.subject ? `<p class="rv-sub">${esc(detection.subject)}</p>` : ''}
-              ${target ? `<p class="ioc rv-u">${esc(defang(target))}</p>` : ''}
-              ${isUrl && rep.finalUrl && rep.finalUrl !== rep.url ? `<p class="ioc rv-u">Lands on ${esc(defang(rep.finalUrl))}</p>` : ''}
-              <p class="rv-m">${detection ? `${sourceLabel(detection.source)}` : ''}<span>${esc(rep.confidence ?? '–')}% sure</span><span>${rep.durationMs != null ? `${(rep.durationMs / 1000).toFixed(1)} s` : '–'}${rep.cached ? ', from a recent check' : ''}</span><span>${esc(fmtTime(rep.analyzedAt || detection?.created_at || Date.now()))}</span>${detection?.sender ? `<span>From ${esc(detection.sender)}</span>` : ''}</p>
-              <div class="rv-b no-print">${target ? `<button type="button" class="btn btn-sm" data-act="copy">${icon('copy')}Copy safe link</button>` : ''}<button type="button" class="btn btn-sm" data-act="export">${icon('download')}Save as JSON</button></div>
-            </div>
+            <div class="rv-l" role="img" aria-label="Risk ${esc(rep.risk)} of 100">${gauge(rep.risk)}<p class="rv-n"><b data-roll>${esc(rep.risk)}</b> of 100 risk</p></div>
+            <div class="rv-r"><h3 data-word>${WORD[v]}</h3>${a.scam ? `<p class="rv-k">${esc(a.scam.name)}</p>` : ''}<p class="rv-s">${esc(a.line || rep.summary || '')}</p></div>
           </article>
-          <section class="rn"><h3 class="rh">What to do now</h3><ol>${NEXT[v].map((t, i) => `<li style="--i:${i}">${t}</li>`).join('')}</ol></section>
-          <h3 class="rh">${n ? `${n} sign${n === 1 ? '' : 's'} found` : 'Signs'}</h3>${signalList(rep.signals)}
-          ${isUrl ? '' : links(rep)}
-          ${more('Evidence', isUrl ? urlEvidence(rep) : messageEvidence(rep))}
-          ${isUrl && rep.stages?.length ? more('How long each check took', trace(rep.stages)) : ''}`;
+          <section class="rn"><h3 class="rh">${v === 'legit' ? 'Good to know' : 'What to do now'}</h3><${v === 'legit' ? 'ul' : 'ol'}>${a.todo.map((t, i) => `<li style="--i:${i}">${esc(t).replace('1930', '<a href="tel:1930">1930</a>')}</li>`).join('')}</${v === 'legit' ? 'ul' : 'ol'}></section>
+          <div class="rq">
+            ${messagePart(rep, a, detection)}
+            <div>${a.why.length ? `<section class="wy"><h3 class="rh">${v === 'legit' ? 'Good signs' : 'Why we warn you'}</h3><ul>${a.why.map((t, i) => `<li style="--i:${i}">${esc(t)}</li>`).join('')}</ul></section>` : ''}
+            ${places(rep)}${a.scam?.how ? `<section class="hw"><h3 class="rh">How this scam works</h3><p>${esc(a.scam.how)}</p></section>` : ''}</div>
+          </div>
+          ${detection?.id ? `<div class="aq no-print" data-aq>${asked(detection.answer)}</div>` : ''}
+          <details class="rx"><summary class="rh">Technical details</summary>
+            <p class="rv-m">${detection ? `<span>Number ${esc(detection.id)}, from ${esc(VIA[detection.source] || detection.source)}</span>` : ''}<span>${esc(rep.confidence ?? '–')}% sure</span><span>${rep.durationMs != null ? `${(rep.durationMs / 1000).toFixed(1)} s` : '–'}${rep.cached ? ', from a recent check' : ''}</span></p>
+            <div class="rv-b no-print">${target ? `<button type="button" class="btn btn-sm" data-act="copy">${icon('copy')}Copy safe link</button>` : ''}<button type="button" class="btn btn-sm" data-act="export">${icon('download')}Save as JSON</button></div>
+            ${more('Every sign', signalList(rep.signals))}${isUrl ? '' : links(rep)}
+            ${more('Evidence', isUrl ? urlEvidence(rep) : messageEvidence(rep))}
+            ${isUrl && rep.stages?.length ? more('How long each check took', trace(rep.stages)) : ''}
+          </details>`;
 
         if (window.FTC && !FTC.calm) {
             const art = container.querySelector('.rv');
@@ -182,7 +241,26 @@ const Report = (() => {
         container.querySelector('[data-act="copy"]')?.addEventListener('click', () => FS.copy(defang(target)));
         container.querySelector('[data-act="export"]').addEventListener('click', () =>
             FS.download(`fraudshield-${detection?.id || 'report'}-${rep.verdict}.json`, JSON.stringify({ detection, report: rep }, null, 2)));
+        const aq = container.querySelector('[data-aq]');
+        aq?.addEventListener('click', async e => {
+            const b = e.target.closest('[data-answer]');
+            if (!b || b.disabled) return;
+            aq.querySelectorAll('button').forEach(x => { x.disabled = true; });
+            try {
+                const r = await answer(detection.id, b.dataset.answer);
+                detection.answer = r.answer;
+            } catch (err) { FS.toast(err.message, 'error'); }
+            aq.innerHTML = asked(detection.answer);
+        });
     }
 
-    return { render, WORD };
+    /** Saves the user's own answer and tells every list on the page. */
+    async function answer(id, value) {
+        const r = await FS.api(`/detections/${id}/answer`, { method: 'POST', body: { answer: value } });
+        FS.toast(r.message, 'success');
+        document.dispatchEvent(new CustomEvent('fs:answer', { detail: { id, status: r.status, answer: r.answer } }));
+        return r;
+    }
+
+    return { render, row, wordsOf, WORD };
 })();

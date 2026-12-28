@@ -48,15 +48,15 @@ const FS = (() => {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const defang = s => String(s ?? '').replace(/^http/i, 'hxxp').replace(/\./g, '[.]');
     const VERDICT_COLOR = { legit: 'var(--legit)', suspicious: 'var(--suspicious)', malicious: 'var(--malicious)' };
-    const VERDICT_LABEL = { legit: 'Legit', suspicious: 'Suspicious', malicious: 'Malicious' };
+    const VERDICT_LABEL = { legit: 'Looks fine', suspicious: 'Be careful', malicious: 'Likely scam' };
     const VERDICT_ICON = { legit: 'check', suspicious: 'alert', malicious: 'alert' };
     const SOURCES = {
-        manual: { label: 'Manual', icon: 'search' },
+        manual: { label: 'By hand', icon: 'search' },
         screenshot: { label: 'Screenshot', icon: 'image' },
         gmail: { label: 'Gmail', icon: 'mail' },
-        sms: { label: 'Android SMS', icon: 'phone' },
+        sms: { label: 'SMS', icon: 'phone' },
     };
-    const STATUS_LABEL = { open: 'Open', acknowledged: 'Acknowledged', resolved: 'Resolved', false_positive: 'False positive' };
+    const STATUS_LABEL = { open: 'Not looked at yet', acknowledged: 'Seen', resolved: 'Done', false_positive: 'Marked safe' };
 
     const verdictBadge = v => `<span class="badge ${esc(v)}">${icon(VERDICT_ICON[v] || 'alert')}${esc(VERDICT_LABEL[v] || v)}</span>`;
     const riskColor = r => r >= 65 ? VERDICT_COLOR.malicious : r >= 30 ? VERDICT_COLOR.suspicious : VERDICT_COLOR.legit;
@@ -71,6 +71,9 @@ const FS = (() => {
         return `${Math.round(s / 86400)}d ago`;
     }
     const fmtTime = iso => new Date(iso).toLocaleString(undefined, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const fmtWhen = iso => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    /** "VM-HDFCBK-S" is a company called HDFCBK, 'Name <a@b.c>' is Name. */
+    const whoFrom = s => { const t = String(s || '').trim(); return !t || t === 'unknown' ? '' : /^[A-Z]{2}-([A-Z0-9]{3,11})(?:-[PSTG])?$/i.exec(t)?.[1] || t.replace(/\s*<[^<>]*>$/, '').replace(/^"|"$/g, '') || t; };
     const fmtNum = n => (n ?? 0).toLocaleString();
 
     // ------------------------------------------------------------ session & API
@@ -132,7 +135,7 @@ const FS = (() => {
         if (method !== 'GET' && session.csrf) headers['X-CSRF-Token'] = session.csrf;
         let res;
         try {
-            res = await fetch(`/api${path}`, { method, headers, credentials: 'same-origin', body: form || (body !== undefined ? JSON.stringify(body) : undefined) });
+            res = await fetch(`/api${path}`, { method, headers, credentials: 'same-origin', keepalive: method === 'DELETE', body: form || (body !== undefined ? JSON.stringify(body) : undefined) });
         } catch (err) {
             if (await connectionLost()) { toOffline(); throw new Error('Connection lost'); }
             throw new Error('Request failed — please try again.');
@@ -167,7 +170,7 @@ const FS = (() => {
     function onDetection(d) {
         emit('detection', d);
         if (d.verdict === 'malicious' && d.source !== 'manual') {
-            toast(`${SOURCES[d.source]?.label || d.source}: ${d.subject || d.sender || d.target}`, 'alert', `Malicious · risk ${d.risk}`);
+            toast(`${SOURCES[d.source]?.label || d.source}: ${d.subject || d.sender || d.target}`, 'alert', d.label || 'Likely scam');
         }
         bumpOpenCount(d);
     }
@@ -247,7 +250,7 @@ const FS = (() => {
     const PRIMARY = [
         { id: 'overview', href: '/dashboard.html', label: 'Overview' },
         { id: 'investigate', href: '/analyzer.html', label: 'Check' },
-        { id: 'detections', href: '/detections.html', label: 'Detections', badge: true },
+        { id: 'detections', href: '/detections.html', label: 'Messages', badge: true },
         { id: 'integrations', href: '/integrations.html', label: 'Integrations' },
     ];
 
@@ -445,7 +448,7 @@ const FS = (() => {
 
     return {
         banner,
-        icon, esc, defang, verdictBadge, riskBar, riskColor, sourceLabel, timeAgo, fmtTime, fmtNum,
+        icon, esc, defang, verdictBadge, riskBar, riskColor, sourceLabel, timeAgo, fmtTime, fmtWhen, whoFrom, fmtNum,
         api, toast, on, init, bars, user, updateUser, logout, download, copy, initials,
         VERDICT_COLOR, VERDICT_LABEL, SOURCES, STATUS_LABEL, setOpenCount,
     };

@@ -198,7 +198,7 @@
         if (!firstDetectionShown) {
             firstDetectionShown = true;
             const src = d.source === 'gmail' ? 'Gmail' : d.source === 'sms' ? 'Android SMS' : d.source;
-            FS.toast(`First message received from ${src} — ${d.verdict}! Check Detections.`, 'success');
+            FS.toast(`First message received from ${src}: ${FS.VERDICT_LABEL[d.verdict].toLowerCase()}. See Messages.`, 'success');
         }
     });
     FS.on('stream', s => logEvent(`stream · ${s}`));
