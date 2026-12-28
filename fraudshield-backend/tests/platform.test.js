@@ -129,6 +129,53 @@ test('production configuration fails closed', () => {
     }
 });
 
+test('preview deployment without PREVIEW_DATABASE_URL fails closed', () => {
+    const cfg = require('../lib/config');
+    const saved = { ...process.env };
+    try {
+        Object.assign(process.env, {
+            NODE_ENV: 'test',
+            VERCEL_ENV: 'preview',
+            DATA_ENCRYPTION_KEY: 'a'.repeat(64),
+            DATABASE_URL: 'postgres://user:pass@host:5432/prod',
+        });
+        delete process.env.PREVIEW_DATABASE_URL;
+        delete process.env.ALLOW_PREVIEW_PRODUCTION_DB;
+        const fresh = path.resolve(__dirname, '../lib/config.js');
+        delete require.cache[fresh];
+        const preview = require(fresh);
+        const errs = preview.validation.errors.join('\n');
+        assert.match(errs, /PREVIEW_DATABASE_URL/);
+    } finally {
+        process.env = saved;
+        delete require.cache[path.resolve(__dirname, '../lib/config.js')];
+        require.cache[path.resolve(__dirname, '../lib/config.js')] = { exports: cfg, loaded: true };
+    }
+});
+
+test('preview deployment with PREVIEW_DATABASE_URL overrides DATABASE_URL', () => {
+    const cfg = require('../lib/config');
+    const saved = { ...process.env };
+    try {
+        Object.assign(process.env, {
+            NODE_ENV: 'test',
+            VERCEL_ENV: 'preview',
+            DATA_ENCRYPTION_KEY: 'a'.repeat(64),
+            DATABASE_URL: 'postgres://user:pass@host:5432/prod',
+            PREVIEW_DATABASE_URL: 'postgres://user:pass@host:5432/preview',
+        });
+        const fresh = path.resolve(__dirname, '../lib/config.js');
+        delete require.cache[fresh];
+        const preview = require(fresh);
+        assert.equal(preview.dbUrl, 'postgres://user:pass@host:5432/preview');
+        assert.ok(!preview.validation.errors.some(e => /PREVIEW_DATABASE_URL/.test(e)));
+    } finally {
+        process.env = saved;
+        delete require.cache[path.resolve(__dirname, '../lib/config.js')];
+        require.cache[path.resolve(__dirname, '../lib/config.js')] = { exports: cfg, loaded: true };
+    }
+});
+
 // ------------------------------------------------------------ frontend output encoding
 test('frontend escaping neutralises attacker-controlled strings', () => {
     const code = fs.readFileSync(path.join(__dirname, '../public/js/core.js'), 'utf8');

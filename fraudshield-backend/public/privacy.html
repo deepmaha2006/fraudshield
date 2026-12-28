@@ -1,85 +1,509 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
-<link rel="manifest" href="/manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy · FraudShield</title>
+  <meta name="description" content="FraudShield Privacy Policy — how we collect, use, and protect your personal data under the DPDP Act 2023 and IT Act 2000.">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/fs-tokens.css?v=20261229">
-  <link rel="stylesheet" href="css/fs-base.css?v=20261229">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+  <link rel="stylesheet" href="css/ft-tech.css?v=20261229">
   <style>
-    .legal-wrap { max-width: 760px; margin: 48px auto; padding: 0 24px 80px; }
-    .legal-wrap h1 { font-size: 28px; margin-bottom: 8px; }
-    .legal-wrap .meta { color: var(--note); font-size: 13px; margin-bottom: 32px; }
-    .legal-wrap h2 { font-size: 16px; font-weight: 600; margin: 28px 0 8px; }
-    .legal-wrap p, .legal-wrap li { font-size: 14px; line-height: 1.7; color: var(--ink-72); margin-bottom: 8px; }
-    .legal-wrap ul { padding-left: 20px; }
-    .confirm { background: #fef9c3; border-left: 3px solid #ca8a04; padding: 4px 10px; border-radius: 2px; font-size: 13px; color: #713f12; }
-    .back { display: inline-block; margin-bottom: 24px; font-size: 13px; }
+    /* ── legal page chrome ─────────────────────────────────────────── */
+    :root { scroll-padding-top: 80px; }
+
+    .top { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 24px;
+      padding: 0 var(--pad); height: 64px; background: var(--ink); color: #fff; }
+    .top .logo { display: flex; align-items: center; gap: 10px; font-family: var(--fh); font-weight: 700;
+      font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #fff; text-decoration: none; }
+    .top .logo svg { width: 32px; height: 32px; }
+    .top-nav { display: flex; gap: 20px; margin-left: auto; }
+    .top-nav a { font-size: 13px; color: rgba(255,255,255,.65); text-decoration: none; }
+    .top-nav a:hover { color: #fff; }
+
+    /* ── hero ───────────────────────────────────────────────────────── */
+    .lp-hero { background: var(--ink); color: #fff; padding: clamp(40px,6vw,80px) var(--pad) clamp(32px,4vw,56px); }
+    .lp-hero .badge { display: inline-block; background: rgba(245,181,68,.18); color: #F5B544;
+      border: 1px solid rgba(245,181,68,.3); font-size: 11px; font-family: var(--fm);
+      letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border-radius: 4px; margin-bottom: 20px; }
+    .lp-hero h1 { font-family: var(--fh); font-weight: 700; font-size: clamp(28px,4vw,48px);
+      text-transform: uppercase; letter-spacing: -.01em; margin-bottom: 12px; }
+    .lp-hero .meta { font-size: 13px; color: rgba(255,255,255,.55); display: flex; flex-wrap: wrap; gap: 16px; }
+    .lp-hero .meta span { display: flex; align-items: center; gap: 6px; }
+    .lp-hero .meta .dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.3); }
+
+    /* ── body layout ────────────────────────────────────────────────── */
+    .lp-body { display: grid; grid-template-columns: 220px 1fr; gap: 0; max-width: 1100px;
+      margin: 0 auto; padding: 48px var(--pad) 120px; align-items: start; }
+    @media (max-width: 860px) { .lp-body { grid-template-columns: 1fr; } }
+
+    /* ── TOC ────────────────────────────────────────────────────────── */
+    .lp-toc { position: sticky; top: 80px; padding-right: 32px; }
+    .lp-toc-title { font-size: 10px; font-family: var(--fm); letter-spacing: .1em; text-transform: uppercase;
+      color: var(--note); margin-bottom: 12px; }
+    .lp-toc a { display: block; font-size: 12px; color: var(--note); text-decoration: none;
+      padding: 5px 0; border-left: 2px solid transparent; padding-left: 12px; line-height: 1.4;
+      transition: color .15s, border-color .15s; }
+    .lp-toc a:hover, .lp-toc a.active { color: var(--ink); border-left-color: #F5B544; }
+    @media (max-width: 860px) { .lp-toc { position: static; padding: 0 0 32px; display: none; } }
+
+    /* ── main content ────────────────────────────────────────────────── */
+    .lp-main { min-width: 0; }
+    .lp-main section { margin-bottom: 48px; scroll-margin-top: 80px; }
+    .lp-main h2 { font-family: var(--fh); font-weight: 700; font-size: 13px; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--note); margin-bottom: 16px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+    .lp-main h2 .num { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff;
+      font-size: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .lp-main p { font-size: 14px; line-height: 1.75; color: var(--note); margin-bottom: 12px; }
+    .lp-main ul, .lp-main ol { font-size: 14px; line-height: 1.75; color: var(--note);
+      padding-left: 20px; margin-bottom: 12px; list-style: initial; }
+    .lp-main li { margin-bottom: 6px; }
+    .lp-main a { color: var(--blue); text-decoration: underline; }
+    .lp-main strong { color: var(--ink); font-weight: 600; }
+    .lp-main code { font-family: var(--fm); font-size: 12px; background: rgba(15,17,20,.06);
+      padding: 2px 5px; border-radius: 3px; }
+
+    /* data table */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+    .data-table th { text-align: left; font-weight: 600; font-size: 11px; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--note); padding: 8px 12px; border-bottom: 2px solid var(--line); }
+    .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top;
+      color: var(--note); line-height: 1.5; }
+    .data-table td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
+    @media (max-width: 600px) { .data-table, .data-table thead, .data-table tbody, .data-table tr, .data-table td { display: block; }
+      .data-table thead { display: none; }
+      .data-table td { padding: 6px 0; border: none; }
+      .data-table td:first-child { font-size: 12px; color: var(--note); font-weight: 400; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; } }
+
+    /* callout */
+    .callout { border-left: 3px solid #F5B544; background: rgba(245,181,68,.06); padding: 14px 16px;
+      border-radius: 0 6px 6px 0; margin-bottom: 16px; }
+    .callout.info { border-color: var(--blue); background: rgba(26,26,230,.04); }
+    .callout p { margin: 0; font-size: 13px; }
+    .callout strong { color: var(--ink); }
+
+    /* rights grid */
+    .rights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .right-card { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+    .right-card h3 { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+    .right-card p { font-size: 12px; color: var(--note); margin: 0; line-height: 1.5; }
+
+    /* ── footer ─────────────────────────────────────────────────────── */
+    .lp-footer { background: var(--ink); color: rgba(255,255,255,.45); padding: clamp(32px,4vw,56px) var(--pad); }
+    .lp-footer-in { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; }
+    .lp-footer-brand { font-family: var(--fh); font-weight: 700; font-size: 15px; text-transform: uppercase;
+      color: rgba(255,255,255,.8); letter-spacing: .04em; }
+    .lp-footer-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; }
+    .lp-footer-links a { color: rgba(255,255,255,.45); text-decoration: none; }
+    .lp-footer-links a:hover { color: #fff; }
+    .lp-footer small { width: 100%; font-size: 11px; margin-top: 12px; }
   </style>
 </head>
-<body class="light">
-  <div class="legal-wrap">
-    <a class="back" href="/">← Back to FraudShield</a>
+<body>
+  <header class="top">
+    <a class="logo" href="/" aria-label="FraudShield home">
+      <svg viewBox="28 26 57 57" aria-hidden="true">
+        <path fill="currentColor" d="M29 33A6 6 0 0 1 41 33V76A6 6 0 0 1 29 76Z"/>
+        <path fill="currentColor" d="M50.8 27L79.2 27L79.9 27.1L80.5 27.2L81 27.4L81.7 27.8L82.2 28.2L82.6 28.6L83.2 29.3L83.5 29.9L83.7 30.4L83.9 31L83.9 31.6L84 46.2L83.9 46.7L83.7 47.5L83.5 48L83.1 48.7L82.8 49.2L82.3 49.6L81.9 50L81.4 50.3L80.9 50.6L80.3 50.8L79.7 50.9L79.2 51L50.8 51L50 50.9L49.4 50.7L48.9 50.5L48.2 50.1L47.7 49.8L47.3 49.3L46.7 48.6L46.4 48L46.2 47.5L46 46.5L46 46L46 32L46 31.4L46.2 30.4L46.5 29.7L47 28.9L47.6 28.3L48.2 27.8L49 27.3L49.8 27.1Z"/>
+        <path fill="#F5B544" d="M51 56H70A5.5 5.5 0 0 1 75.5 61.5V68.5A5.5 5.5 0 0 1 70 74H60L52.6 80.6A1.400 1.400 0 0 1 50.300 79.5V74A5 5 0 0 1 46 69V61A5 5 0 0 1 51 56Z"/>
+      </svg>
+      FraudShield
+    </a>
+    <nav class="top-nav" aria-label="Legal pages">
+      <a href="/terms.html">Terms of Service</a>
+      <a href="/">Back to Home</a>
+    </nav>
+  </header>
+
+  <div class="lp-hero">
+    <div class="badge">Legal</div>
     <h1>Privacy Policy</h1>
-    <p class="meta">Last updated: <span id="date"></span> &nbsp;·&nbsp; <span class="confirm">[CONFIRM] This is a draft template. A lawyer must review it before this service is opened to external users.</span></p>
-
-    <h2>1. Who we are</h2>
-    <p><span class="confirm">[CONFIRM operator name, registered address, and contact e-mail]</span> ("FraudShield", "we", "us", "our") operates the FraudShield SOC service available at <span class="confirm">[CONFIRM: public URL]</span>.</p>
-
-    <h2>2. Data we collect</h2>
-    <ul>
-      <li><strong>Account data:</strong> full name, e-mail address, phone number (optional).</li>
-      <li><strong>Authentication data:</strong> bcrypt-hashed password, session tokens (opaque, stored server-side).</li>
-      <li><strong>Identity verification data:</strong> document type, document number (stored as a one-way hash), name and date of birth as they appear on the document. <span class="confirm">[CONFIRM: is manual ID verification in use?]</span></li>
-      <li><strong>Detection data:</strong> URLs, message text, and screenshots you submit for analysis; analysis verdicts and reports.</li>
-      <li><strong>Gmail integration:</strong> Gmail App Password (stored AES-256-GCM encrypted), e-mail metadata (sender, subject, links) of messages your Gmail account receives. We do not store e-mail body content beyond what is needed to produce a detection report.</li>
-      <li><strong>SMS integration:</strong> SMS sender and message body forwarded from the FraudShield Android app.</li>
-      <li><strong>Technical data:</strong> IP address and user-agent recorded with each session; server logs.</li>
-    </ul>
-
-    <h2>3. How we use your data</h2>
-    <ul>
-      <li>To authenticate you and maintain your session.</li>
-      <li>To analyse URLs, messages, and e-mails for fraud and phishing on your behalf.</li>
-      <li>To send you high-risk alert e-mails (if enabled in your settings).</li>
-      <li>To send transactional e-mails (password reset, e-mail verification).</li>
-      <li>To provide usage statistics visible in your dashboard.</li>
-    </ul>
-
-    <h2>4. Data retention</h2>
-    <p>Detection records are automatically deleted after <span class="confirm">[CONFIRM: default is 180 days; configurable by operator]</span> days. Sessions and expired tokens are purged within 7 days of expiry. You may delete your account at any time from Settings; all your data is deleted immediately.</p>
-
-    <h2>5. Data sharing</h2>
-    <p>We do not sell your data. We share data only with the following sub-processors:</p>
-    <ul>
-      <li><strong>Supabase / PostgreSQL</strong> — database hosting. <span class="confirm">[CONFIRM hosting region and DPA status]</span></li>
-      <li><strong>Render</strong> — application hosting. <span class="confirm">[CONFIRM hosting region and DPA status]</span></li>
-      <li><strong>Google</strong> — Gmail SMTP sending (outbound alert e-mails only).</li>
-    </ul>
-    <p>Outbound analysis probes (DNS lookups, HTTP fetches to URLs you submit) are made from our server. No personal data is transmitted in these probes.</p>
-
-    <h2>6. Cookies</h2>
-    <p>We use a single session cookie (<code>__Host-sid</code>) that is strictly necessary for authentication. It is HttpOnly, SameSite=Strict, and Secure. No analytics, tracking, or advertising cookies are set.</p>
-
-    <h2>7. Your rights</h2>
-    <p>Subject to applicable law, you have the right to access, correct, or delete your personal data. You can delete your account and all associated data from <a href="/profile.html">Settings</a>. For other requests, contact us at <span class="confirm">[CONFIRM: privacy contact e-mail]</span>.</p>
-    <p>If you are in the European Economic Area, you have additional rights under GDPR, including the right to lodge a complaint with a supervisory authority. <span class="confirm">[CONFIRM: applicable supervisory authority]</span></p>
-
-    <h2>8. Security</h2>
-    <p>We use industry-standard measures including TLS 1.2+ for all connections, bcrypt (cost 12) for password hashing, AES-256-GCM for stored credentials, and HttpOnly secure cookies for sessions.</p>
-
-    <h2>9. Changes</h2>
-    <p>We will update this page when our practices change and notify you by e-mail for material changes.</p>
-
-    <h2>10. Contact</h2>
-    <p><span class="confirm">[CONFIRM: privacy contact e-mail and postal address]</span></p>
+    <p class="meta">
+      <span>Last updated: <time id="date">28 December 2026</time></span>
+      <span class="dot"></span>
+      <span>Governed by Indian law · DPDP Act 2023</span>
+    </p>
   </div>
-  <script src="js/legal-date.js?v=20261240"></script>
+
+  <div class="lp-body">
+    <nav class="lp-toc" aria-label="On this page">
+      <div class="lp-toc-title">On this page</div>
+      <a href="#who-we-are">1. Who We Are</a>
+      <a href="#data-collected">2. Data We Collect</a>
+      <a href="#how-we-use">3. How We Use Your Data</a>
+      <a href="#legal-basis">4. Legal Basis (DPDP 2023)</a>
+      <a href="#retention">5. Data Retention</a>
+      <a href="#sharing">6. Data Sharing</a>
+      <a href="#cookies">7. Cookies</a>
+      <a href="#your-rights">8. Your Rights</a>
+      <a href="#grievance">9. Grievance Officer</a>
+      <a href="#security">10. Security</a>
+      <a href="#children">11. Children</a>
+      <a href="#changes">12. Changes</a>
+      <a href="#contact">13. Contact</a>
+    </nav>
+
+    <main class="lp-main">
+
+      <section id="who-we-are">
+        <h2><span class="num">1</span> Who We Are</h2>
+        <p>
+          FraudShield ("<strong>we</strong>", "<strong>us</strong>", "<strong>our</strong>") is a phishing
+          and scam-detection service operated by
+          <strong>[TODO: legal name, e.g. FraudShield / your name / your company name]</strong>,
+          located at <strong>[TODO: registered address, City, State, PIN, India]</strong>.
+        </p>
+        <p>
+          The service is available at <strong>fraudshield-detects.vercel.app</strong> and through
+          the FraudShield Android app published on GitHub Releases.
+        </p>
+        <p>
+          For the purposes of the <strong>Digital Personal Data Protection Act 2023 (DPDP Act)</strong>
+          and the <strong>Information Technology Act 2000 read with SPDI Rules 2011</strong>,
+          we are the <em>Data Fiduciary</em> responsible for processing your personal data.
+        </p>
+      </section>
+
+      <section id="data-collected">
+        <h2><span class="num">2</span> Data We Collect</h2>
+        <div class="callout">
+          <p><strong>We collect only what is needed to run the fraud-detection service.</strong>
+          We do not sell your data, run advertising, or use third-party analytics scripts.</p>
+        </div>
+        <table class="data-table" role="table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>What we collect</th>
+              <th>Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Account data</td>
+              <td>Full name, e-mail address, phone number (optional)</td>
+              <td>Account creation and communication</td>
+            </tr>
+            <tr>
+              <td>Authentication data</td>
+              <td>bcrypt-hashed password (cost 12); session tokens stored server-side</td>
+              <td>Secure login</td>
+            </tr>
+            <tr>
+              <td>Detection data</td>
+              <td>URLs, message text, and screenshots you submit for analysis; analysis verdicts and reports</td>
+              <td>Fraud detection</td>
+            </tr>
+            <tr>
+              <td>Gmail integration</td>
+              <td>Gmail App Password (AES-256-GCM encrypted at rest); e-mail metadata — sender, subject, links — of messages in your inbox</td>
+              <td>Automated inbox scan for phishing links</td>
+            </tr>
+            <tr>
+              <td>SMS integration</td>
+              <td>SMS sender ID and message body forwarded from the FraudShield Android app</td>
+              <td>SMS scam detection</td>
+            </tr>
+            <tr>
+              <td>Technical data</td>
+              <td>IP address and user-agent recorded per session; server access logs</td>
+              <td>Security, rate limiting, abuse prevention</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          We do <strong>not</strong> collect payment data (the service is free), government-issued
+          ID numbers, biometric data, or financial account numbers.
+          We do not read the full body of your e-mails — only the sender, subject line, and embedded links.
+        </p>
+      </section>
+
+      <section id="how-we-use">
+        <h2><span class="num">3</span> How We Use Your Data</h2>
+        <ul>
+          <li>To authenticate you and maintain your login session.</li>
+          <li>To analyse URLs, messages, and e-mails you submit for fraud and phishing indicators.</li>
+          <li>To send you high-risk alert e-mails (if you have enabled this in settings).</li>
+          <li>To send transactional e-mails such as password-reset and e-mail-verification messages.</li>
+          <li>To show usage statistics in your dashboard.</li>
+          <li>To run nightly inbox scans if you have connected your Gmail account.</li>
+          <li>To detect and prevent abuse of the service (rate limiting, security monitoring).</li>
+        </ul>
+        <p>
+          We do <strong>not</strong> use your data to train machine-learning models,
+          serve advertising, build behavioural profiles, or share it with marketing partners.
+        </p>
+      </section>
+
+      <section id="legal-basis">
+        <h2><span class="num">4</span> Legal Basis under DPDP Act 2023</h2>
+        <p>
+          Under the <strong>Digital Personal Data Protection Act 2023 (DPDP Act)</strong> and the
+          IT Act 2000 read with the <em>Information Technology (Reasonable Security Practices
+          and Procedures and Sensitive Personal Data or Information) Rules 2011 (SPDI Rules)</em>,
+          we process your personal data on the following bases:
+        </p>
+        <ul>
+          <li>
+            <strong>Consent (Section 7, DPDP Act 2023):</strong> You provide clear, free, and
+            informed consent when you create an account by ticking the sign-up checkbox.
+            Consent covers account data, authentication, and detection data.
+          </li>
+          <li>
+            <strong>Contractual necessity:</strong> Processing authentication data and detection
+            data is necessary to provide the service you requested.
+          </li>
+          <li>
+            <strong>Legitimate interest / legal obligation:</strong> Server logs and IP addresses
+            are retained for security, fraud prevention, and compliance with applicable Indian laws.
+          </li>
+        </ul>
+        <p>
+          Gmail App Passwords are sensitive personal data under the SPDI Rules 2011.
+          We obtain explicit, specific consent before collecting them.
+        </p>
+      </section>
+
+      <section id="retention">
+        <h2><span class="num">5</span> Data Retention</h2>
+        <ul>
+          <li><strong>Detection records</strong> — deleted automatically after <strong>180 days</strong> (configurable by the operator).</li>
+          <li><strong>Sessions and expired tokens</strong> — purged within 7 days of expiry.</li>
+          <li><strong>Server logs</strong> — retained for up to 90 days for security purposes.</li>
+          <li><strong>Account data</strong> — retained until you delete your account from Settings.</li>
+        </ul>
+        <p>
+          You may delete your account and all associated data at any time from
+          <a href="/profile.html">Settings → Delete Account</a>.
+          Deletion is immediate and permanent.
+        </p>
+      </section>
+
+      <section id="sharing">
+        <h2><span class="num">6</span> Data Sharing &amp; Sub-Processors</h2>
+        <p>
+          We do <strong>not</strong> sell, rent, or trade your personal data.
+          We share data only with the following sub-processors who help us operate the service:
+        </p>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Sub-processor</th>
+              <th>Purpose</th>
+              <th>Data shared</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Supabase / PostgreSQL</td>
+              <td>Cloud database hosting (encrypted at rest)</td>
+              <td>All stored user and detection data</td>
+            </tr>
+            <tr>
+              <td>Vercel</td>
+              <td>Application and serverless hosting</td>
+              <td>IP addresses in access logs</td>
+            </tr>
+            <tr>
+              <td>Google</td>
+              <td>Gmail SMTP — outbound alert and transactional e-mail delivery only</td>
+              <td>E-mail address and message content of alerts you receive</td>
+            </tr>
+            <tr>
+              <td>Cloudflare Turnstile</td>
+              <td>CAPTCHA (bot-prevention on sign-up and login)</td>
+              <td>IP address and browser fingerprint — no cookies set by Turnstile</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Outbound analysis probes (DNS lookups, TLS handshakes, HTTP fetches to URLs you submit)
+          are made from our server. Only the URL itself leaves our system — no personal data
+          is included in these probes.
+        </p>
+      </section>
+
+      <section id="cookies">
+        <h2><span class="num">7</span> Cookies</h2>
+        <div class="callout info">
+          <p>
+            <strong>FraudShield sets exactly one cookie:</strong> a session cookie
+            (<code>__Host-sid</code>) that is strictly necessary for you to stay logged in.
+            It is <code>HttpOnly</code>, <code>SameSite=Strict</code>, <code>Secure</code>,
+            and scoped to the top-level site path.
+          </p>
+        </div>
+        <p>
+          We set <strong>no</strong> analytics cookies, advertising cookies, tracking pixels,
+          or third-party cookies of any kind. No cookie consent banner is required for strictly
+          necessary cookies under applicable law.
+        </p>
+        <p>
+          If you log out or delete your account, the session cookie is invalidated immediately.
+          If you close your browser without logging out, the session expires automatically
+          after 12 hours (or the idle timeout you configured).
+        </p>
+      </section>
+
+      <section id="your-rights">
+        <h2><span class="num">8</span> Your Rights</h2>
+        <p>Under the <strong>DPDP Act 2023</strong> and <strong>IT Act SPDI Rules 2011</strong>, you have the following rights as a Data Principal:</p>
+        <div class="rights-grid">
+          <div class="right-card">
+            <h3>Access &amp; Summary</h3>
+            <p>Request a summary of personal data we hold about you and how it has been processed.</p>
+          </div>
+          <div class="right-card">
+            <h3>Correction &amp; Completion</h3>
+            <p>Correct inaccurate or incomplete personal data in your profile at any time from Settings.</p>
+          </div>
+          <div class="right-card">
+            <h3>Erasure</h3>
+            <p>Delete your account and all data from Settings → Delete Account. Erasure is immediate.</p>
+          </div>
+          <div class="right-card">
+            <h3>Withdraw Consent</h3>
+            <p>Withdraw consent for Gmail integration at any time from Settings → Gmail. This does not affect prior lawful processing.</p>
+          </div>
+          <div class="right-card">
+            <h3>Grievance Redressal</h3>
+            <p>Lodge a complaint with our Grievance Officer (Section 9 below) within 7 days of any data-processing concern.</p>
+          </div>
+          <div class="right-card">
+            <h3>Nominate</h3>
+            <p>Nominate another person to exercise your rights in the event of your death or incapacity (DPDP Act Section 14).</p>
+          </div>
+        </div>
+        <p>
+          To exercise your rights, please contact us at the address in Section 13.
+          We will respond within <strong>30 days</strong> of receiving a verifiable request.
+        </p>
+      </section>
+
+      <section id="grievance">
+        <h2><span class="num">9</span> Grievance Officer</h2>
+        <div class="callout">
+          <p>
+            Pursuant to <strong>Section 9 of the DPDP Act 2023</strong> and
+            <strong>Rule 5(9) of the IT Act SPDI Rules 2011</strong>, we have appointed
+            a Grievance Officer to address data-privacy complaints:
+          </p>
+        </div>
+        <table class="data-table">
+          <tbody>
+            <tr>
+              <td>Name</td>
+              <td><strong>[TODO: Grievance Officer full name]</strong></td>
+            </tr>
+            <tr>
+              <td>Designation</td>
+              <td>[TODO: e.g. Privacy Officer / Founder]</td>
+            </tr>
+            <tr>
+              <td>E-mail</td>
+              <td><a href="mailto:stutiagrawal255@gmail.com">stutiagrawal255@gmail.com</a></td>
+            </tr>
+            <tr>
+              <td>Address</td>
+              <td>[TODO: registered address, City, State, PIN, India]</td>
+            </tr>
+            <tr>
+              <td>Response time</td>
+              <td>Acknowledgement within 48 hours; resolution within 30 days</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          If you are not satisfied with our response, you may escalate your complaint to the
+          <strong>Data Protection Board of India</strong> once constituted under the DPDP Act 2023,
+          or to the adjudicating officer under the IT Act 2000.
+        </p>
+      </section>
+
+      <section id="security">
+        <h2><span class="num">10</span> Security</h2>
+        <p>We implement industry-standard security measures to protect your personal data:</p>
+        <ul>
+          <li><strong>TLS 1.2+</strong> for all data in transit.</li>
+          <li><strong>AES-256-GCM</strong> encryption for stored Gmail App Passwords.</li>
+          <li><strong>bcrypt (cost 12)</strong> for password hashing — your plaintext password is never stored.</li>
+          <li><strong>HttpOnly, SameSite=Strict, Secure</strong> cookies — session tokens cannot be read by scripts.</li>
+          <li>CSRF protection on all state-changing requests.</li>
+          <li>Rate limiting to prevent brute-force and abuse.</li>
+        </ul>
+        <p>
+          In the unlikely event of a data breach affecting your personal data, we will notify you
+          as required by applicable Indian law.
+        </p>
+      </section>
+
+      <section id="children">
+        <h2><span class="num">11</span> Children's Data</h2>
+        <p>
+          FraudShield is not intended for use by persons under 18 years of age.
+          We do not knowingly collect personal data from children.
+          If you believe we have inadvertently collected data from a person under 18,
+          please contact our Grievance Officer immediately so we can delete it.
+        </p>
+      </section>
+
+      <section id="changes">
+        <h2><span class="num">12</span> Changes to This Policy</h2>
+        <p>
+          We may update this Privacy Policy when our practices change or when required by law.
+          We will update the "Last updated" date at the top of this page.
+          For <strong>material changes</strong> — changes that significantly affect how we use your data
+          — we will notify you by e-mail at least 7 days in advance.
+          Continued use of the service after the effective date of a material change
+          constitutes your acceptance of the updated policy.
+        </p>
+      </section>
+
+      <section id="contact">
+        <h2><span class="num">13</span> Contact Us</h2>
+        <p>For any privacy-related questions, data requests, or complaints:</p>
+        <table class="data-table">
+          <tbody>
+            <tr>
+              <td>E-mail</td>
+              <td><a href="mailto:stutiagrawal255@gmail.com">stutiagrawal255@gmail.com</a></td>
+            </tr>
+            <tr>
+              <td>Postal address</td>
+              <td>[TODO: registered address, City, State, PIN, India]</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <p>
+            <strong>Before this service is opened to external users,</strong> the
+            <strong>[TODO]</strong> placeholders in this policy must be replaced with your legal
+            name, registered address, and grievance officer details.
+            This policy template should be reviewed by a qualified legal professional.
+          </p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="lp-footer">
+    <div class="lp-footer-in">
+      <div class="lp-footer-brand">FraudShield</div>
+      <nav class="lp-footer-links" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/privacy.html" aria-current="page">Privacy Policy</a>
+        <a href="/terms.html">Terms of Service</a>
+        <a href="https://github.com/deepmaha2006/fraudshield">GitHub</a>
+      </nav>
+      <small>© <span id="year">2026</span> FraudShield. Governed by the laws of India.</small>
+    </div>
+  </footer>
+
+  <script src="js/ft-legal.js?v=20261241"></script>
 </body>
 </html>

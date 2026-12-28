@@ -73,6 +73,26 @@ function load() {
         turnstileSecretKey: env.TURNSTILE_SECRET_KEY || '',
     };
 
+    // ---- preview deployment isolation (Vercel sets VERCEL_ENV=preview for PR/branch previews)
+    // Preview builds must never connect to the production database: a preview user can overwrite
+    // or leak production data. Set PREVIEW_DATABASE_URL in Vercel dashboard scoped to Preview
+    // environments, or set ALLOW_PREVIEW_PRODUCTION_DB=true to acknowledge the risk explicitly.
+    const vercelEnvValue = env.VERCEL_ENV || '';
+    if (vercelEnvValue === 'preview') {
+        if (env.PREVIEW_DATABASE_URL) {
+            cfg.dbUrl = env.PREVIEW_DATABASE_URL;
+        } else if (!bool(env.ALLOW_PREVIEW_PRODUCTION_DB, false)) {
+            errors.push(
+                'VERCEL_ENV=preview detected but PREVIEW_DATABASE_URL is not set. ' +
+                'Preview deployments must use a separate database to avoid modifying production data. ' +
+                'Set PREVIEW_DATABASE_URL in the Vercel dashboard (scoped to Preview environments only), ' +
+                'or set ALLOW_PREVIEW_PRODUCTION_DB=true to acknowledge the risk.'
+            );
+        } else {
+            warnings.push('ALLOW_PREVIEW_PRODUCTION_DB=true: preview deployments are using the same DATABASE_URL as production.');
+        }
+    }
+
     // ---- always required
     if (!/^[0-9a-f]{64}$/i.test(cfg.dataKey)) errors.push('DATA_ENCRYPTION_KEY must be 64 hex characters (32 random bytes).');
     else if (/^(.)\1+$/.test(cfg.dataKey) || /^(0123456789abcdef)+$/i.test(cfg.dataKey)) errors.push('DATA_ENCRYPTION_KEY is a placeholder value; generate a random key.');
