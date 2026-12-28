@@ -2,10 +2,10 @@
 
 (async () => {
     if (!(await FS.init())) return;
-    const { esc, icon, timeAgo, fmtNum, defang, SOURCES } = FS;
+    const { esc, icon, fmtNum } = FS;
     const { calm, isLink } = FTC;
     const $ = id => document.getElementById(id);
-    const titleOf = d => d.subject || (/^https?:/i.test(d.target) ? defang(d.target) : d.target);
+    const titleOf = Report.wordsOf;
 
     // ---- scan box: says what it recognised, then hands over to the checking page
     const box = $('quick-input');
@@ -22,7 +22,7 @@
     });
 
     // ---- numbers
-    const KPI = [['total24h', 'Checked today', k => `${fmtNum(k.total7d)} in 7 days`, 'k1'], ['malicious24h', 'Malicious today', k => `${fmtNum(k.malicious7d)} in 7 days`, 'k2'], ['openIncidents', 'Waiting for you', () => 'Suspicious or malicious', 'k3'], ['avgAnalysisMs', 'Seconds to a verdict', k => (k.avgConfidence != null ? `${k.avgConfidence}% sure on average` : 'Nothing measured yet'), 'k4']];
+    const KPI = [['total24h', 'Checked today', k => `${fmtNum(k.total7d)} in 7 days`, 'k1'], ['malicious24h', 'Scams today', k => `${fmtNum(k.malicious7d)} in 7 days`, 'k2'], ['openIncidents', 'Waiting for you', () => 'Have a look at these', 'k3'], ['avgAnalysisMs', 'Seconds per check', k => (k.avgConfidence != null ? `${k.avgConfidence}% sure on average` : 'Nothing measured yet'), 'k4']];
     $('metrics').innerHTML = KPI.map(([k, t, , c], i) => `<a class="cx-k ${c}" style="--i:${i}" href="${['/detections.html', '/detections.html?verdict=malicious', '/detections.html?status=open', '/weekly-summary.html'][i]}"><span>${t}</span><b id="k-${k}">0</b><small id="s-${k}">&nbsp;</small></a>`).join('');
     function renderMetrics(k) {
         for (const [key, , sub] of KPI) {
@@ -70,13 +70,9 @@
     }
 
     // ---- latest detections
-    const row = (d, i) => `
-      <li class="cx-row ${esc(d.verdict)}" data-id="${d.id}" tabindex="0" role="button" style="--i:${i}">
-        <b>${esc(d.risk)}</b><span class="w"><span class="t">${esc(titleOf(d))}</span><small>${esc([SOURCES[d.source]?.label || d.source, d.sender, timeAgo(d.created_at)].filter(Boolean).join(', '))}</small></span>
-        <em>${esc(FS.VERDICT_LABEL[d.verdict] || d.verdict)}</em></li>`;
     function renderActivity(total7d) {
         $('activity-sub').textContent = `${fmtNum(total7d)} item${total7d === 1 ? '' : 's'} checked in the last 7 days.`;
-        $('activity').innerHTML = recent.length ? recent.slice(0, 6).map(row).join('') : '<li class="cx-empty">Nothing here yet. Paste a link above to make the first check.</li>';
+        $('activity').innerHTML = recent.length ? recent.slice(0, 6).map((d, i) => Report.row(d, i)).join('') : '<li class="cx-empty">Nothing here yet. Paste a link above to make the first check.</li>';
     }
 
     function renderIndicators(items) {
@@ -90,7 +86,7 @@
         const gOn = g?.live === 'live', pOn = devs.some(d => d.last_seen_at && Date.now() - new Date(d.last_seen_at) < 864e5);
         const S = [
             ['mail', 'Gmail', g ? `${g.email}, ${fmtNum(g.messages_scanned)} scanned` : 'Not connected', g ? (gOn ? 'Live' : g.status) : 'Connect', gOn ? 'on' : g ? 'mid' : 'off', '/integrations.html'],
-            ['phone', 'Android SMS', devs.length ? `${devs.length} phone${devs.length > 1 ? 's' : ''}, ${fmtNum(devs.reduce((n, d) => n + d.messages_received, 0))} texts` : 'No phone paired', devs.length ? (pOn ? 'Live' : 'Idle') : 'Pair', pOn ? 'on' : devs.length ? 'mid' : 'off', '/integrations.html'],
+            ['phone', 'SMS', devs.length ? `${devs.length} phone${devs.length > 1 ? 's' : ''}, ${fmtNum(devs.reduce((n, d) => n + d.messages_received, 0))} texts` : 'No phone paired', devs.length ? (pOn ? 'Live' : 'Idle') : 'Pair', pOn ? 'on' : devs.length ? 'mid' : 'off', '/integrations.html'],
             ['search', 'By hand', 'Links, messages, screenshots', 'Ready', 'on', '/analyzer.html'],
         ];
         $('sources').innerHTML = `<svg class="wires" viewBox="0 0 100 210" preserveAspectRatio="none" aria-hidden="true">${S.map((s, i) => `<path class="${s[4]}" vector-effect="non-scaling-stroke" d="M100 ${35 + i * 70}C40 ${35 + i * 70} 60 105 0 105"/>`).join('')}</svg><span class="core">${icon('shield')}</span><div>${S.map(s => `<a class="cx-src ${s[4]}" href="${s[5]}">${icon(s[0])}<span><b>${s[1]}</b><small>${esc(s[2])}</small></span><em>${esc(s[3])}</em></a>`).join('')}</div>`;
@@ -114,12 +110,11 @@
     }
     const openRow = el => el?.dataset.id && Drawer.open(el.dataset.id);
     $('activity').addEventListener('click', e => openRow(e.target.closest('.cx-row')));
-    $('activity').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRow(e.target.closest('.cx-row')); } });
     let timer;
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load().catch(() => {}), 1200); };
     FS.on('detection', d => {
         recent = [d, ...recent.filter(x => x.id !== d.id)];
-        $('activity').innerHTML = recent.slice(0, 6).map(row).join('');
+        $('activity').innerHTML = recent.slice(0, 6).map((d, i) => Report.row(d, i)).join('');
         if (!calm) $('activity').firstElementChild.classList.add('fresh');
         renderRadar(recent); later();
     });

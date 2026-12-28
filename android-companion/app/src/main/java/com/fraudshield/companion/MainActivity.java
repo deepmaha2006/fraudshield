@@ -266,7 +266,7 @@ public class MainActivity extends Activity {
             Store.pair(this, m.getString("token"), m.getLong("id"), m.getString("account"));
             finishChoice();
         } else if (t.equals("unpair")) { AlertJob.stop(this); Store.unpair(this); tellState(); }
-        else if (t.equals("test")) Alerts.show(this, 0, "sms", "FraudShield test", new JSONObject().put("verdict", "malicious").put("risk", 92).put("summary", "This is only a test. Real alerts look like this."));
+        else if (t.equals("test")) Alerts.show(this, 0, "sms", "FraudShield test", new JSONObject().put("verdict", "malicious").put("risk", 92).put("scam", "only a test"));
         else if (t.equals("background")) openBackgroundSettings();
         else if (t.equals("print")) ((PrintManager) getSystemService(PRINT_SERVICE)).print("FraudShield report", web.createPrintDocumentAdapter("FraudShield report"), new PrintAttributes.Builder().build());
         else if (t.equals("save")) {
@@ -360,7 +360,8 @@ public class MainActivity extends Activity {
     private boolean take(Intent i) {
         if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
         String a = String.valueOf(i.getAction());
-        if (a.equals("com.fraudshield.OPEN") && "/detections.html".equals(i.getStringExtra(PAGE))) { load("/detections.html"); return true; }
+        String page = String.valueOf(i.getStringExtra(PAGE));
+        if (a.equals("com.fraudshield.OPEN") && page.matches("/detections\\.html(\\?open=\\d{1,10})?")) { load(page); return true; }
         if (a.equals(Intent.ACTION_PROCESS_TEXT)) sharedText = text(i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT));
         else if (a.equals(Intent.ACTION_SEND)) {
             Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);

@@ -201,7 +201,7 @@ class GmailWatcher {
         const report = await deps.analyzeMessage({
             text: mail.text || '',
             html: typeof mail.html === 'string' ? mail.html : '',
-            meta: { fromName: from.name, fromAddress: from.address, replyTo, authResults },
+            meta: { fromName: from.name, fromAddress: from.address, replyTo, authResults, subject: mail.subject || '' },
             passive: history, // links in older mail are judged without opening them
         });
         report.channel = { type: 'gmail', mailbox: this.email, category, uid, messageId: mail.messageId || null, date: mail.date || null };

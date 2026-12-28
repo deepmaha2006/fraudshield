@@ -4,7 +4,7 @@
     if (!(await FS.init())) return;
     const { esc, icon, riskBar, sourceLabel, fmtTime, fmtNum, defang, SOURCES, STATUS_LABEL } = FS;
     const $ = id => document.getElementById(id);
-    const VERDICTS = [['legit', 'Legit', '--legit'], ['suspicious', 'Suspicious', '--suspicious'], ['malicious', 'Malicious', '--malicious']];
+    const VERDICTS = [['legit', FS.VERDICT_LABEL.legit, '--legit'], ['suspicious', FS.VERDICT_LABEL.suspicious, '--suspicious'], ['malicious', FS.VERDICT_LABEL.malicious, '--malicious']];
 
     $('print-btn').innerHTML = `${icon('print')}Print / PDF`;
     $('print-btn').addEventListener('click', () => window.print());
@@ -43,7 +43,7 @@
         const cmp = (curr, p) => `${delta(curr, p)} vs prev period`;
         $('kpis').innerHTML = [
             ['Items analysed', fmtNum(r.total), cmp(r.total, prev.total)],
-            ['Malicious', fmtNum(r.byVerdict.malicious), cmp(r.byVerdict.malicious, prev.byVerdict.malicious)],
+            ['Likely scams', fmtNum(r.byVerdict.malicious), cmp(r.byVerdict.malicious, prev.byVerdict.malicious)],
             ['Suspicious', fmtNum(r.byVerdict.suspicious), cmp(r.byVerdict.suspicious, prev.byVerdict.suspicious)],
             ['Legit', fmtNum(r.byVerdict.legit), cmp(r.byVerdict.legit, prev.byVerdict.legit)],
             ['Still open', fmtNum(r.byStatus.open), 'need triage'],
@@ -66,7 +66,7 @@
                 'Urgency cue': '"Act now" or "Account blocked" language is a classic pressure tactic.',
                 'Short URL': 'Short links hide the real destination — always expand them before clicking.',
             };
-            const tip = TIPS[top.label] || `Your most common signal was "${top.label}" (${top.count} detections this period).`;
+            const tip = TIPS[top.label] || `Most common sign: ${top.label} (${top.count} time${top.count === 1 ? '' : 's'}).`;
             const strong = document.createElement('strong');
             strong.textContent = 'Tip: ';
             tipEl.innerHTML = '';
@@ -77,7 +77,7 @@
         $('high').innerHTML = r.highRisk.length ? r.highRisk.map(d => `
           <tr class="clickable" data-id="${d.id}"><td class="nowrap dim">${esc(fmtTime(d.created_at))}</td><td>${sourceLabel(d.source)}</td>
             <td class="cell-main"><div class="t">${esc(d.subject || defang(d.target))}</div><div class="s">${esc(d.sender || d.summary || '')}</div></td>
-            <td>${riskBar(d.risk)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">No malicious items in this period.</div></td></tr>';
+            <td>${riskBar(d.risk)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">No scams in this period.</div></td></tr>';
 
         const series = fillDays(r.daily, days);
         const labels = series.map(d => new Date(d.day + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));

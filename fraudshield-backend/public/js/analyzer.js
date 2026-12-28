@@ -2,7 +2,7 @@
 
 (async () => {
     if (!(await FS.init())) return;
-    const { esc, verdictBadge, riskBar, timeAgo, defang } = FS;
+    const { esc } = FS;
     const { calm, isLink } = FTC;
     const $ = id => document.getElementById(id);
     const result = $('result');
@@ -157,16 +157,20 @@
     async function loadHistory() {
         const [a, b] = await Promise.all(['manual', 'screenshot'].map(s => FS.api(`/detections?source=${s}&limit=8`)));
         const items = [...a.items, ...b.items].sort((x, y) => y.id - x.id).slice(0, 8);
-        $('history').innerHTML = items.length ? items.map((d, i) => `
-          <tr class="clickable" data-id="${d.id}" tabindex="0" style="--i:${i}">
-            <td class="nowrap dim">${timeAgo(d.created_at)}</td>
-            <td class="cell-main"><div class="t ioc">${esc(/^https?:/i.test(d.target) ? defang(d.target) : d.target)}</div><div class="s">${esc(d.summary || '')}</div></td>
-            <td>${verdictBadge(d.verdict)}</td><td>${riskBar(d.risk)}</td></tr>`).join('')
-            : '<tr><td colspan="4"><p class="cx-empty">Nothing checked yet. Try a sample above.</p></td></tr>';
+        $('history').innerHTML = items.map((d, i) => Report.row(d, i)).join('') || '<li class="cx-empty">Nothing checked yet. Try a sample above.</li>';
     }
-    const openRow = e => { const tr = e.target.closest('tr[data-id]'); if (tr) Drawer.open(tr.dataset.id); };
-    $('history').addEventListener('click', openRow);
-    $('history').addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); });
+    $('history').addEventListener('click', e => { const li = e.target.closest('.cx-row'); if (li) Drawer.open(li.dataset.id); });
+    Drawer.onStatus(() => loadHistory().catch(() => {}));
+
+    // ---- what the checks know: the scam types, and how fresh the lists are
+    async function loadScams() {
+        const k = await FS.api('/scams');
+        $('scams').innerHTML = k.scams.map(s => `<details><summary>${esc(s.name)}</summary><p>${esc(s.what)}</p><p>${esc(s.how)}</p></details>`).join('');
+        const day = iso => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+        $('known-note').textContent = `Scam types updated ${day(k.updated)}.${k.sites ? ` ${k.sites.toLocaleString()} known scam sites, last updated ${day(k.checkedAt)}.` : ''}`;
+        $('scams-all').addEventListener('click', () => { $('known').classList.add('all'); $('scams').children[6].firstChild.focus(); });
+        $('known').hidden = false;
+    }
 
     // ---- fill in and run
     function fill(value, kind = isLink(value) ? 'url' : 'message') {
@@ -206,4 +210,5 @@
     }
 
     loadHistory().catch(() => {});
+    loadScams().catch(() => {});
 })();

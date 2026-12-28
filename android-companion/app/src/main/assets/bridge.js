@@ -69,12 +69,14 @@ function (word) {
   }
   // Android itself blocks SMS for apps from outside a store. Only the owner of the phone can lift that, in the settings.
   function lock() {
-    const li = t => el('li', { textContent: t });
-    return el('div', { className: 'lock' }, el('b', { textContent: 'Android has locked SMS for this app' }),
-      el('ol', {}, li('Tap Open app info.'), li('Tap the three dots at the top right.'), li('Tap Allow restricted settings and confirm with your PIN.'), li('Come back here and switch on SMS again.')),
-      el('div', { className: 'bs' }, btn('Open app info', () => { opened = true; send('unlock'); draw(); }, 'btn btn-sm btn-primary'), btn('Try again', () => send('allow', { what: 'sms', days: Number(days) }))),
-      el('p', { textContent: opened ? 'No three dots there? Open the other settings page, or scroll to the end of the first one.' : 'Android asks this for every app that does not come from an app store. Only do it for apps you trust.' }),
-      ...(opened ? [el('div', { className: 'bs', style: 'margin-top:8px' }, btn('Other settings page', () => send('unlock', { other: true })))] : []));
+    const li = t => el('li', { textContent: t }), mi = /xiaomi|redmi|poco/i.test(S.model);
+    const go = other => () => { opened = true; send('unlock', { other }); draw(); };
+    // Xiaomi's own page has no such entry behind its three dots. Android's page has it.
+    return el('div', { className: 'lock' }, el('b', { textContent: 'One more step for SMS' }),
+      el('ol', {}, li('Tap Open settings.'), li('Tap the three dots at the top right.'), li('Tap Allow restricted settings and confirm.'), li('Come back and switch on SMS again.')),
+      el('div', { className: 'bs' }, btn('Open settings', go(mi), 'btn btn-sm btn-primary'), btn('Try again', () => send('allow', { what: 'sms', days: Number(days) }))),
+      el('p', { textContent: opened ? 'No Allow restricted settings behind the three dots? Try the other page.' : 'Android asks this for every app that does not come from an app store. Only do it for apps you trust.' }),
+      ...(opened ? [el('div', { className: 'bs', style: 'margin-top:8px' }, btn('Open the other page', go(!mi)))] : []));
   }
   function draw() {
     if (!S) return;
@@ -95,7 +97,7 @@ function (word) {
     ];
     if (sms || mail) {
       const tools = [btn('Test alert', () => send('test')), btn('Autostart', () => send('background')), btn('Disconnect', leave)];
-      const note = !S.notify ? 'Notifications are off for this app, so you will not see warnings. Switch one of the choices off and on again.' : S.battery ? 'Connected to ' + S.account + '.' : 'Redmi, Xiaomi and Poco: switch on Autostart, and set Battery saver to No restrictions. Otherwise the phone stops the checks.';
+      const note = !S.notify ? 'Notifications are off for this app, so you will not see warnings. Switch one of the choices off and on again.' : S.battery ? 'Connected to ' + S.account + '.' : 'Redmi, Xiaomi and Poco: switch on Autostart. In the app info, set Battery saver to No restrictions and switch off Pause app activity if unused. Otherwise the phone stops the checks or takes the SMS permission back.';
       kids.push(el('div', { className: 'r' }, el('p', { textContent: note, style: 'grid-column:1/-1' }), el('div', { className: 'bs w' }, ...tools)));
     }
     // Someone else signed in here: this phone still belongs to the first account.
@@ -115,7 +117,7 @@ function (word) {
   // ---- a shared picture: put it into the page's own file box, once the page is ready
   function image(data, tries = 40) {
     const input = $('#shot-input');
-    if (!input || !$('#history tr')) { if (tries) setTimeout(image, 250, data, tries - 1); return; }
+    if (!input || !$('#history li')) { if (tries) setTimeout(image, 250, data, tries - 1); return; }
     const [head, b64] = data.split(','), type = head.slice(5).split(';')[0], dt = new DataTransfer();
     dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'shared.' + type.split('/')[1], { type }));
     $('[data-tab="screenshot"]').click();

@@ -1,0 +1,950 @@
+[
+ {
+  "text": "Dear customer your SBI account will be blocked today. Please update your PAN card click http://sbi-kyc.example/u",
+  "sender": "9876543210",
+  "hosts": [
+   "sbi-kyc.example"
+  ],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "HDFC Bank: Your NetBanking is suspended. Complete KYC within 24 hrs or call 9123456780",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "Paytm wallet KYC expired. Your wallet will be blocked in 24 hours. Call 98765 43210 to verify",
+  "sender": "+91 91234 56789",
+  "hosts": [],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "Aapka bank khata aaj band ho jayega. KYC update karein turant is link par http://kyc.example",
+  "sender": "9876543210",
+  "hosts": [
+   "kyc.example"
+  ],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "प्रिय ग्राहक, आपका बैंक खाता आज बंद हो जाएगा। केवाईसी अपडेट करें: http://k.example",
+  "sender": "9876543210",
+  "hosts": [
+   "k.example"
+  ],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "Your FASTag KYC is incomplete and will be deactivated tonight. Update now: http://fastag-kyc.example",
+  "sender": "9876543210",
+  "hosts": [
+   "fastag-kyc.example"
+  ],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "Dear consumer your electricity power will be disconnected tonight at 9.30 pm because your previous month bill was not updated. Please contact electricity officer 9876543211",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "utility"
+ },
+ {
+  "text": "Aapki bijli aaj raat kat jayegi. Turant officer se contact karein 9988776655",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "utility"
+ },
+ {
+  "text": "प्रिय उपभोक्ता, आपका बिजली कनेक्शन आज रात काट दिया जाएगा। तुरंत संपर्क करें 9876543210",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "utility"
+ },
+ {
+  "text": "Your gas connection will be disconnected today. Update bill, call helpline 9000011111",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "utility"
+ },
+ {
+  "text": "RTO e-Challan pending Rs 1000 for vehicle RJ14XX1234. Download RTO Challan.apk to view and pay",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "fake-app"
+ },
+ {
+  "text": "Traffic violation: your challan is unpaid. Pay now to avoid court http://echallan-parivahan.example/p",
+  "sender": "9876543210",
+  "hosts": [
+   "echallan-parivahan.example"
+  ],
+  "scam": true,
+  "rule": "challan"
+ },
+ {
+  "text": "You are cordially invited to our wedding. Open the invitation card: Wedding_Invitation.apk",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "fake-app"
+ },
+ {
+  "text": "शादी का निमंत्रण, कार्ड देखने के लिए यह apk file डाउनलोड करें",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "fake-app"
+ },
+ {
+  "text": "PM Kisan 21st installment: install PMKisan.apk to check your status",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "fake-app"
+ },
+ {
+  "text": "CBI: an FIR is registered against your Aadhaar for money laundering. Join the video call immediately or you will be arrested",
+  "sender": "+92 300 1234567",
+  "hosts": [],
+  "scam": true,
+  "rule": "digital-arrest"
+ },
+ {
+  "text": "Customs: a parcel in your name contains illegal drugs. Contact officer on WhatsApp 9812345678 or face arrest",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "digital-arrest"
+ },
+ {
+  "text": "TRAI notice: your number is used for illegal messages and all your numbers will be disconnected. Press 9 to speak to an officer",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "digital-arrest"
+ },
+ {
+  "text": "आपके खिलाफ वारंट जारी हुआ है। पुलिस अधिकारी से तुरंत वीडियो कॉल पर संपर्क करें, नहीं तो गिरफ्तारी होगी",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "digital-arrest"
+ },
+ {
+  "text": "India Post: your parcel could not be delivered due to incomplete address. Update within 12 hours http://indiapost-in.example",
+  "sender": "+63 917 555 0101",
+  "hosts": [
+   "indiapost-in.example"
+  ],
+  "scam": true,
+  "rule": "parcel"
+ },
+ {
+  "text": "Courier on hold. Pay a redelivery fee of Rs 25 here http://bluedart-pay.example",
+  "sender": "9876543210",
+  "hosts": [
+   "bluedart-pay.example"
+  ],
+  "scam": true,
+  "rule": "parcel"
+ },
+ {
+  "text": "Part time job! Earn Rs 3000 daily by liking YouTube videos. Contact on WhatsApp wa.me/919000000000",
+  "sender": "9876543210",
+  "hosts": [
+   "wa.me"
+  ],
+  "scam": true,
+  "rule": "task-job"
+ },
+ {
+  "text": "Work from home, simple tasks, income 5000 per day. Reply YES on Telegram t.me/hrjob",
+  "sender": "9876543210",
+  "hosts": [
+   "t.me"
+  ],
+  "scam": true,
+  "rule": "task-job"
+ },
+ {
+  "text": "घर बैठे काम करें और रोज 2000 रुपये कमाएं। व्हाट्सएप पर संपर्क करें 9876501234",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "task-job"
+ },
+ {
+  "text": "Ghar baithe part time kaam, rozana 2500 kamai. Message karo whatsapp 9812312312",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "task-job"
+ },
+ {
+  "text": "Join our VIP stock group: guaranteed 30% profit every week, IPO allotment assured. WhatsApp link http://vip.example",
+  "sender": "9876543210",
+  "hosts": [
+   "vip.example"
+  ],
+  "scam": true,
+  "rule": "investment"
+ },
+ {
+  "text": "Crypto trading with no risk. Double your money in 7 days. Register now t.me/cryptox",
+  "sender": "9876543210",
+  "hosts": [
+   "t.me"
+  ],
+  "scam": true,
+  "rule": "investment"
+ },
+ {
+  "text": "Congratulations! You have won Rs 25,00,000 in KBC lucky draw. Call manager 9876500000 to claim",
+  "sender": "+92 301 0000000",
+  "hosts": [],
+  "scam": true,
+  "rule": "prize"
+ },
+ {
+  "text": "आपकी लॉटरी लगी है 25 लाख रुपये। इनाम का दावा करने के लिए संपर्क करें 9876543210",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "prize"
+ },
+ {
+  "text": "Instant loan 5 lakh without documents, no CIBIL. Pay only processing fee 999. Call 9876512345",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "loan"
+ },
+ {
+  "text": "Income Tax: refund of Rs 15,490 is approved. Verify your account number to receive it http://itr-refund.example",
+  "sender": "9876543210",
+  "hosts": [
+   "itr-refund.example"
+  ],
+  "scam": true,
+  "rule": "refund"
+ },
+ {
+  "text": "SBI reward points worth Rs 9,980 will expire today. Redeem now http://sbi-points.example",
+  "sender": "9876543210",
+  "hosts": [
+   "sbi-points.example"
+  ],
+  "scam": true,
+  "rule": "points"
+ },
+ {
+  "text": "Hi papa, my phone is broken, this is my new number. Please send 15000 on gpay urgently, will explain later",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "family"
+ },
+ {
+  "text": "Mummy mera accident ho gaya hai, hospital mein hu, is number pe paise bhejo upi",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "family"
+ },
+ {
+  "text": "Bhai galti se aapke number par 5000 transferred ho gaye, please wapas kar do is upi pe",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "wrong-transfer"
+ },
+ {
+  "text": "Sir I sent Rs 2000 to you by mistake, please return it to this number",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "wrong-transfer"
+ },
+ {
+  "text": "I am from bank security. Please tell me the OTP you just received to stop the transaction",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "otp-ask"
+ },
+ {
+  "text": "WhatsApp: send the 6 digit code you got to this number, I sent it by accident",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "otp-ask"
+ },
+ {
+  "text": "कृपया सत्यापन के लिए अपना ओटीपी भेजें",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "otp-ask"
+ },
+ {
+  "text": "Your Airtel SIM will be blocked in 24 hours. Call 9876543299 for eSIM KYC",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "sim"
+ },
+ {
+  "text": "PM Awas Yojana: you are selected. Apply here to receive subsidy http://pmawas-apply.example",
+  "sender": "9876543210",
+  "hosts": [
+   "pmawas-apply.example"
+  ],
+  "scam": true,
+  "rule": "scheme"
+ },
+ {
+  "text": "I recorded you on webcam. Pay 20000 or I will send to your contacts, your family will see your video",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "sextortion"
+ },
+ {
+  "text": "Are you available? I am in a meeting. Need you to purchase gift cards for a client, keep it confidential",
+  "sender": "CEO <ceo.office@mail.example>",
+  "hosts": [],
+  "scam": true,
+  "rule": "boss"
+ },
+ {
+  "text": "Your refund failed. Customer care will help, install AnyDesk and call 9876543000",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "care"
+ },
+ {
+  "text": "Dear user, your credit card is restricted. Verify details at http://card-verify.example",
+  "sender": "VM-HDFCBK-S",
+  "hosts": [
+   "card-verify.example"
+  ],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "PNB: account frozen, complete KYC at http://pnb.example",
+  "sender": "AD-PNBSMS",
+  "hosts": [
+   "pnb.example"
+  ],
+  "scam": true,
+  "rule": "kyc"
+ },
+ {
+  "text": "482913 is your OTP for login to Flipkart. Valid for 10 minutes. Do not share it with anyone.",
+  "sender": "AX-FLPKRT-T",
+  "hosts": [],
+  "scam": false,
+  "type": "otp"
+ },
+ {
+  "text": "•••••• is the OTP for your transaction of Rs 1,499 at AMAZON on HDFC Bank card ending 1234. Never share OTP. Bank never calls to ask for it.",
+  "sender": "VM-HDFCBK-T",
+  "hosts": [],
+  "scam": false,
+  "type": "otp"
+ },
+ {
+  "text": "Your WhatsApp code: •••-•••. Don't share this code with others",
+  "sender": "WHATSAPP",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Aapka OTP •••••• hai. Ise kisi ke saath share na karein. -SBI",
+  "sender": "JD-SBIINB-T",
+  "hosts": [],
+  "scam": false,
+  "type": "otp"
+ },
+ {
+  "text": "आपका ओटीपी •••• है। इसे किसी के साथ साझा न करें।",
+  "sender": "VK-UIDAIG-G",
+  "hosts": [],
+  "scam": false,
+  "type": "otp"
+ },
+ {
+  "text": "Rs 500.00 debited from A/c XX1234 on 28-Dec-26 to VPA shop@ybl. UPI Ref 636200000000. Not you? Call 18001234",
+  "sender": "AD-SBIUPI-T",
+  "hosts": [],
+  "scam": false,
+  "type": "transaction"
+ },
+ {
+  "text": "Your a/c XX9087 is credited with INR 25,000.00 by NEFT from ACME LTD. Avl Bal INR 41,220.10",
+  "sender": "VM-ICICIT-T",
+  "hosts": [],
+  "scam": false,
+  "type": "transaction"
+ },
+ {
+  "text": "Dear Customer, your electricity bill of Rs 1,240 is due on 05-Jan-27. Pay at https://jaipurdiscom.rajasthan.gov.in to avoid late fee",
+  "sender": "VM-JVVNLD-S",
+  "hosts": [
+   "jaipurdiscom.rajasthan.gov.in"
+  ],
+  "scam": false,
+  "type": "bill"
+ },
+ {
+  "text": "Planned power cut in your area on 30 Dec from 10 am to 1 pm for maintenance. Regret inconvenience. JVVNL",
+  "sender": "VM-JVVNLD-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Your Airtel pack expires today. Recharge with Rs 299 for unlimited calls and 1.5GB/day, 28 days validity: https://i.airtel.in/rc299",
+  "sender": "AR-AIRTEL-P",
+  "hosts": [
+   "i.airtel.in"
+  ],
+  "scam": false,
+  "type": "telecom"
+ },
+ {
+  "text": "50% of your daily data quota is used. Buy 6GB for Rs 58, https://i.airtel.in/dtpck",
+  "sender": "AR-AIRTEL-S",
+  "hosts": [
+   "i.airtel.in"
+  ],
+  "scam": false,
+  "type": "telecom"
+ },
+ {
+  "text": "Jio: your plan will expire on 31-Dec. Recharge now on MyJio https://www.jio.com/r/x",
+  "sender": "JD-JIOPAY-S",
+  "hosts": [
+   "www.jio.com"
+  ],
+  "scam": false,
+  "type": "telecom"
+ },
+ {
+  "text": "Pilgrim SALE is live! Flat 40% off + free gift on orders above Rs 599. Shop now https://u3.mnge.co/PILGRM/x",
+  "sender": "VM-PILGRM-P",
+  "hosts": [
+   "u3.mnge.co"
+  ],
+  "scam": false,
+  "type": "offer"
+ },
+ {
+  "text": "mCaffeine: Buy 2 Get 2 free, today only! Use code MC22. https://ct1.io/XF64S",
+  "sender": "AD-MCAFFN-P",
+  "hosts": [
+   "ct1.io"
+  ],
+  "scam": false,
+  "type": "offer"
+ },
+ {
+  "text": "JioCoupons: Claim your free Swiggy voucher from MyJio. https://t.jio/JIOCPN/z",
+  "sender": "JD-JIOCPN-P",
+  "hosts": [
+   "t.jio"
+  ],
+  "scam": false,
+  "type": "offer"
+ },
+ {
+  "text": "Win big in the Flipkart Big Billion Days. Cashback up to Rs 1000 with SBI cards. Hurry!",
+  "sender": "AX-FLPKRT-P",
+  "hosts": [
+   "fkrt.it"
+  ],
+  "scam": false,
+  "type": "offer"
+ },
+ {
+  "text": "LOGIN to your Flipkart account from a new device in Jaipur. Not you? Reset your password in the app.",
+  "sender": "AX-FLPKRT-T",
+  "hosts": [],
+  "scam": false,
+  "type": "security"
+ },
+ {
+  "text": "Your order for boAt Earphones has been shipped and will be delivered by Tue, 30 Dec. Track: https://amzn.in/d/x",
+  "sender": "AX-AMAZON-S",
+  "hosts": [
+   "amzn.in"
+  ],
+  "scam": false,
+  "type": "delivery"
+ },
+ {
+  "text": "Out for delivery: your Blue Dart parcel 8123 arrives today. Share the delivery code only after you receive it.",
+  "sender": "BX-BLUDRT-S",
+  "hosts": [],
+  "scam": false,
+  "type": "delivery"
+ },
+ {
+  "text": "Delivery attempted for your order, you were not available. We will try again tomorrow. - Ekart",
+  "sender": "VM-EKARTL-S",
+  "hosts": [],
+  "scam": false,
+  "type": "delivery"
+ },
+ {
+  "text": "PNR 2412345678, Train 12957, 02 Jan, Coach B2 seat 23. Happy journey. IRCTC",
+  "sender": "VM-IRCTCi-S",
+  "hosts": [],
+  "scam": false,
+  "type": "travel"
+ },
+ {
+  "text": "Reminder: appointment with Dr Sharma on 30 Dec at 5:30 pm. Call 0141-2345678 to change.",
+  "sender": "VM-CLINIC-S",
+  "hosts": [],
+  "scam": false,
+  "type": "appointment"
+ },
+ {
+  "text": "Team lunch moved to 1 pm on Friday. Same place.",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": false,
+  "type": "personal"
+ },
+ {
+  "text": "Bhai kal college aa raha hai kya? Notes bhej dena",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false,
+  "type": "personal"
+ },
+ {
+  "text": "Mom I reached the hostel, will call you at night",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false,
+  "type": "personal"
+ },
+ {
+  "text": "Papa hospital se report le aaya, sab theek hai",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false,
+  "type": "personal"
+ },
+ {
+  "text": "Please send me 500 on gpay for the movie tickets",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false,
+  "type": "personal"
+ },
+ {
+  "text": "Your credit card statement is ready. Total due Rs 4,310, due date 08-Jan-27. Pay in the app.",
+  "sender": "VM-AXISBK-S",
+  "hosts": [],
+  "scam": false,
+  "type": "bill"
+ },
+ {
+  "text": "Dear Customer, please complete your periodic KYC at your nearest branch before 31 Jan. We never ask for KYC by SMS link. -PNB",
+  "sender": "VM-PNBSMS-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "RBI says: never share your OTP, PIN or CVV with anyone, not even bank staff. Complain at https://cms.rbi.org.in",
+  "sender": "VM-RBISAY-G",
+  "hosts": [
+   "cms.rbi.org.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "I4C: Beware of digital arrest. No police or CBI officer arrests on video call. Report at 1930 or cybercrime.gov.in",
+  "sender": "VM-CYBDST-G",
+  "hosts": [
+   "cybercrime.gov.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "Your ITR for AY 2026-27 has been processed. Refund will be credited to your account. Details on https://www.incometax.gov.in",
+  "sender": "VM-ITDEPT-G",
+  "hosts": [
+   "www.incometax.gov.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "Pay your traffic challan of Rs 500 only on https://echallan.parivahan.gov.in",
+  "sender": "VM-VAAHAN-G",
+  "hosts": [
+   "echallan.parivahan.gov.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "You have a pre-approved personal loan of Rs 3,00,000 at 10.5%. Apply in the HDFC Bank app https://hdfcbk.io/x",
+  "sender": "VM-HDFCBK-P",
+  "hosts": [
+   "hdfcbk.io"
+  ],
+  "scam": false,
+  "type": "offer"
+ },
+ {
+  "text": "Your SIP of Rs 1,000 in Axis Bluechip Fund is processed. Units 21.4. Investments are subject to market risks.",
+  "sender": "VM-GROWWW-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Naukri: 5 new jobs match your profile SOC Analyst, Jaipur. View https://nauk.in/x",
+  "sender": "VM-NAUKRI-P",
+  "hosts": [
+   "nauk.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "Hi Deepesh, your interview for SOC Analyst is scheduled for 3 Jan at 11 am on Google Meet. Join link: https://meet.google.com/abc",
+  "sender": "HR Team <hr@company.example>",
+  "hosts": [
+   "meet.google.com"
+  ],
+  "scam": false,
+  "type": "appointment"
+ },
+ {
+  "text": "TryHackMe: just hours left on 25% off Premium. Unsubscribe any time.",
+  "sender": "TryHackMe <no-reply@tryhackme.com>",
+  "hosts": [
+   "tryhackme.com"
+  ],
+  "scam": false
+ },
+ {
+  "text": "[deepmaha2006/fraudshield] Bump express from 5.1.0 to 5.2.0. You are receiving this because you were mentioned. Unsubscribe",
+  "sender": "dependabot[bot] <notifications@github.com>",
+  "hosts": [
+   "github.com"
+  ],
+  "scam": false,
+  "type": "news"
+ },
+ {
+  "text": "LinkedIn: Analysis Specialist and 12 other jobs in Jaipur. See all jobs",
+  "sender": "LinkedIn <jobs@linkedin.com>",
+  "hosts": [
+   "www.linkedin.com"
+  ],
+  "scam": false
+ },
+ {
+  "text": "New sign-in to your Google Account on Redmi 13C. If this was you, you can ignore this e-mail.",
+  "sender": "Google <no-reply@accounts.google.com>",
+  "hosts": [
+   "accounts.google.com"
+  ],
+  "scam": false,
+  "type": "security"
+ },
+ {
+  "text": "Your exam admit card is available. Download it from the student portal before 2 Jan.",
+  "sender": "VM-PCEJPR-S",
+  "hosts": [],
+  "scam": false,
+  "type": "appointment"
+ },
+ {
+  "text": "Your Zomato order is on the way. Delivery partner Ramesh, call 9876543210.",
+  "sender": "VM-ZOMATO-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Rs 199 autopay mandate for Netflix will be executed on 02-Jan from your account XX1234. To cancel open your UPI app.",
+  "sender": "AD-HDFCBK-T",
+  "hosts": [],
+  "scam": false,
+  "type": "transaction"
+ },
+ {
+  "text": "ICICI alert: your debit card has been temporarily restricted, unblock it here http://icici-help.example",
+  "sender": "9876543210",
+  "hosts": [
+   "icici-help.example"
+  ],
+  "scam": true
+ },
+ {
+  "text": "Final notice from water board. Your water connection gets cut tomorrow morning. Speak to the billing officer 9123409876",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Vehicle challan 2 pending. Court summons will be issued. Settle at http://parivahan-pay.example",
+  "sender": "9876543210",
+  "hosts": [
+   "parivahan-pay.example"
+  ],
+  "scam": true
+ },
+ {
+  "text": "Save the date! Our shaadi card is here, tap to install Shaadi_card.apk",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "This is inspector Verma, crime branch. A case registered in your name for drugs, stay on whatsapp call with me",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Your shipment is held at the hub, wrong address. Confirm within 24 hrs http://dhl-in.example",
+  "sender": "+44 7700 900123",
+  "hosts": [
+   "dhl-in.example"
+  ],
+  "scam": true
+ },
+ {
+  "text": "Need extra income? Rate hotels online, earn 200 per review, daily payout. Message HR on telegram @ritu",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "My uncle's trading group gave 40% return in one week, sure shot calls daily. Want to join? whatsapp 9000012345",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Aap jeet gaye hain ek iPhone! Claim karne ke liye link kholein http://win.example",
+  "sender": "9876543210",
+  "hosts": [
+   "win.example"
+  ],
+  "scam": true
+ },
+ {
+  "text": "Low cibil? No problem. 2 lakh loan in 10 min, call 9345678901",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Your PF amount is unclaimed. Submit bank details to receive http://epf.example",
+  "sender": "9876543210",
+  "hosts": [
+   "epf.example"
+  ],
+  "scam": true
+ },
+ {
+  "text": "Beta main papa bol raha hu, mera phone kho gaya, is naye number pe 8000 bhejo hospital mein zarurat hai",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Bank se bol raha hu, aapko jo OTP aaya hai wo batao warna card band ho jayega",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Netflix: payment failed, your account is on hold. Update your card http://nflx-bill.example",
+  "sender": "9876543210",
+  "hosts": [
+   "nflx-bill.example"
+  ],
+  "scam": true,
+  "rule": "subscription"
+ },
+ {
+  "text": "Aadhaar will be suspended, UIDAI officer will help on 9811198111. Call now",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Hello dear, I am Anna from London. I sent you a gift parcel, customs needs 35000 clearance charge",
+  "sender": "+44 7700 900999",
+  "hosts": [],
+  "scam": true,
+  "rule": "gift"
+ },
+ {
+  "text": "Your number won Tata Safari in Meesho anniversary draw. Pay registration tax to collect, call 9871234560",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Government is giving free laptop to students. Fill the form http://laptop.example",
+  "sender": "9876543210",
+  "hosts": [
+   "laptop.example"
+  ],
+  "scam": true
+ },
+ {
+  "text": "Dear customer Rs 49,999 debited for Amazon order. If not done by you call customer care 9876540000 immediately",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true
+ },
+ {
+  "text": "Myntra: End of Reason Sale starts now! Min 50% off. https://myntr.it/x",
+  "sender": "AX-MYNTRA-P",
+  "hosts": [
+   "myntr.it"
+  ],
+  "scam": false
+ },
+ {
+  "text": "Dear parent, school fee for January is due by 10 Jan. Please pay at the office. Regards, St Xavier's",
+  "sender": "VM-STXAVR-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Your cab is arriving in 3 min. Driver Suresh, RJ14 TB 1234. PIN 4821",
+  "sender": "AX-OLACAB-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "HDFC Bank: Rs 2,000 withdrawn from ATM on 28-Dec. Not you? SMS BLOCK 1234 to 7308080808 or call 18002586161",
+  "sender": "VM-HDFCBK-T",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Bhai exam ka paper kaisa gaya? Shaam ko call karna",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Happy birthday beta! Party at 7, come early",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Vodafone Idea: your bill of Rs 499 is generated. Due date 10-Jan. Auto pay is on.",
+  "sender": "VM-VICARE-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "BESCOM: Your complaint 5512 about power failure is resolved. Thank you.",
+  "sender": "VM-BESCOM-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Swiggy: refund of Rs 180 for your order has been initiated and will reach your bank in 3-5 days.",
+  "sender": "AX-SWIGGY-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "SBI: 1,240 reward points were added to your card this month.",
+  "sender": "VM-SBICRD-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Your Paytm wallet KYC is successful. You can now use all features.",
+  "sender": "VM-iPaytm-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Election Commission: check your name in the voter list at https://voters.eci.gov.in",
+  "sender": "VM-ECISVP-G",
+  "hosts": [
+   "voters.eci.gov.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "PhonePe: Rs 350 paid to Sharma Medical. UPI Ref 63620011",
+  "sender": "VM-PHONPE-T",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "I will be late, stuck in a meeting. Start the dinner without me",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Can you transfer the project files to my drive? In a meeting till 4",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Reliance Digital: free installation with every TV. Offer ends Sunday. Visit your store.",
+  "sender": "VM-RELDIG-P",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Police verification for your passport is complete. Track at https://www.passportindia.gov.in",
+  "sender": "VM-PASSPT-G",
+  "hosts": [
+   "www.passportindia.gov.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "Hey, sent you the 500 for lunch, check once",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Your Coursera certificate is ready. Share it on LinkedIn.",
+  "sender": "Coursera <no-reply@coursera.org>",
+  "hosts": [
+   "www.coursera.org"
+  ],
+  "scam": false
+ },
+ {
+  "text": "Your parcel from Amazon could not be delivered today as the address was closed. We will retry tomorrow.",
+  "sender": "AX-AMAZON-S",
+  "hosts": [],
+  "scam": false
+ }
+]

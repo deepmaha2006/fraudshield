@@ -8,10 +8,10 @@ Published only on [GitHub Releases](https://github.com/deepmaha2006/fraudshield/
 
 1. If an app with an older signature is installed, remove it first.
 2. Open **FraudShield.apk** and allow your browser to install apps, if Android asks.
-3. Open the app, sign in, and go to **Integrations**. Under **This phone** you have two separate switches:
+3. Open the app, sign in, and tap **Connect**. Under **This phone** you have two separate switches:
    - **SMS**: only new ones, or also the last 7 or 30 days
    - **E-mail warnings**: for the Gmail that is connected on the same page
-4. On Redmi, Xiaomi and Poco: tap **Autostart** and turn it on. Then Settings, Apps, FraudShield, Battery saver: **No restrictions**.
+4. On Redmi, Xiaomi and Poco: tap **Autostart** and turn it on. Then Settings, Apps, FraudShield, Battery saver: **No restrictions**, and turn **Pause app activity if unused** off. If it stays on, Android takes the SMS permission away after some weeks without opening the app.
 5. Tap **Test alert**.
 
 ## "App was denied access" when you allow SMS
@@ -23,7 +23,7 @@ This comes from Android, not from FraudShield. Android locks SMS access for ever
 3. Tap the three dots at the top right, then **Allow restricted settings**, and confirm with your PIN.
 4. Go back to the app and switch on **SMS** again. Now choose **Allow**.
 
-Some Xiaomi versions have no three dots on their own app page. In the app, tap **Open app info**, then **Other settings page**: that opens Android's page.
+On many Xiaomi phones the three dots on Xiaomi's own page only show *App info* and *Share*. So on Xiaomi, Redmi and Poco the button **Open settings** in the app goes to Android's page, which has the entry. **Open the other page** goes to the one of the maker. Leave **Service SMS** under *Other permissions* switched on.
 
 If neither shows the option, install by USB. Android does not lock apps that come this way.
 
@@ -66,8 +66,8 @@ gh secret set ANDROID_KEY_ALIAS -b fraudshield -R deepmaha2006/fraudshield
 Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then:
 
 ```
-git tag android-v2.1
-git push origin android-v2.1
+git tag android-v2.2
+git push origin android-v2.2
 ```
 
 The workflow builds the APK, checks the signature and publishes it. It stops with a clear error if a secret is missing.

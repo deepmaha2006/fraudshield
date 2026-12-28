@@ -12,6 +12,8 @@ const { recordDetection } = require('../lib/detections');
 const { publish } = require('../lib/realtime');
 const { analyzeMessage } = require('../engine');
 const gmail = require('../integrations/gmail');
+const { updateFeeds } = require('../lib/knowledge');
+const { labelOf } = require('../engine/scams');
 const QRCode = require('qrcode');
 
 // 32-character alphabet that avoids look-alike characters (0,1,I,O).
@@ -74,7 +76,7 @@ router.post('/ingest/sms', ingestIpLimiter, authenticateDevice, deviceLimiter, a
     publish(device.user_id, 'integration', { type: 'device', id: device.id, status: 'seen' });
 
     const history = b.history === true; // an older message that the user asked to have checked
-    const report = await analyzeMessage({ text: body, passive: history });
+    const report = await analyzeMessage({ text: body, meta: { sender }, passive: history });
     report.channel = { type: 'sms', device: device.name, deviceId: device.id, sender, receivedAt };
     const detection = await recordDetection(device.user_id, {
         source: 'sms', sender, subject: null, target: report.links[0]?.url || report.preview.slice(0, 160), report, history,
@@ -83,6 +85,7 @@ router.post('/ingest/sms', ingestIpLimiter, authenticateDevice, deviceLimiter, a
         id: detection.id,
         verdict: report.verdict,
         risk: report.risk,
+        scam: report.about.scam?.name ?? null,
         summary: report.summary,
         advice: report.verdict === 'legit' ? null : 'Do not tap links, call back, or share OTP / PIN. Delete and block the sender.',
     });
@@ -111,24 +114,39 @@ router.get('/ingest/alerts', ingestIpLimiter, authenticateDevice, alertsLimiter,
     const newest = Number((await get('SELECT MAX(id) AS id FROM detections WHERE user_id = ?', [device.user_id]))?.id || 0);
     if (raw === undefined) return res.json({ cursor: newest, items: [] });
     const after = Number(raw), PAGE = 10;
-    const items = await all(`SELECT id, source, sender, risk, verdict, summary, created_at FROM detections
+    const items = await all(`SELECT id, source, sender, risk, verdict, summary, created_at, category, scam_type FROM detections
         WHERE user_id = ? AND id > ? AND id <= ? AND verdict <> 'legit' AND source IN ('gmail', 'sms') AND report NOT LIKE '%"history":true%' ORDER BY id LIMIT ${PAGE}`, [device.user_id, after, newest]);
-    res.json({ cursor: items.length === PAGE ? Number(items[PAGE - 1].id) : newest, items });
+    res.json({
+        cursor: items.length === PAGE ? Number(items[PAGE - 1].id) : newest,
+        items: items.map(({ category, scam_type, ...i }) => ({ ...i, scam: category === 'scam' ? labelOf(category, scam_type) : null })),
+    });
 });
 
 // ---------------------------------------------------------------- scheduled maintenance (hosts without a long-running process)
 // Called by Vercel Cron (or any scheduler) with "Authorization: Bearer <CRON_SECRET>".
-router.get('/cron', async (req, res) => {
+const fromCron = (req, res) => {
     const given = Buffer.from(req.get('authorization') || '');
     const want = Buffer.from(`Bearer ${config.cronSecret}`);
     if (config.cronSecret.length < 16 || given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
         log.security('cron.rejected', { rid: req.id, ip: req.ip, configured: Boolean(config.cronSecret) });
-        return res.status(401).json({ message: 'Authentication required.' });
+        res.status(401).json({ message: 'Authentication required.' });
+        return false;
     }
+    return true;
+};
+
+router.get('/cron', async (req, res) => {
+    if (!fromCron(req, res)) return;
     const purged = await purgeExpired();
     const mailboxes = await gmail.syncAll();
     log.info('cron.done', { ...purged, mailboxes });
     res.json({ ok: true });
+});
+
+// Its own run, because the first one already uses the time for mailboxes.
+router.get('/cron/feeds', async (req, res) => {
+    if (!fromCron(req, res)) return;
+    res.json({ ok: true, feeds: await updateFeeds() });
 });
 
 // ---------------------------------------------------------------- everything below needs a console session

@@ -30,11 +30,11 @@ final class Alerts {
         if ((!verdict.equals("malicious") && !verdict.equals("suspicious")) || !Store.canNotify(c)) return;
         createChannels(c);
         boolean bad = verdict.equals("malicious");
-        String what = source.equals("gmail") ? "e-mail" : "SMS";
-        String title = (bad ? "Scam " : "Suspicious ") + what + (from.isEmpty() ? "" : " from " + from);
-        String why = "Risk " + d.optInt("risk") + "/100. " + d.optString("summary");
+        String scam = d.isNull("scam") ? "" : d.optString("scam");
+        String title = (bad ? "Likely scam" : "Be careful") + (scam.isEmpty() ? "" : ": " + scam);
+        String why = (source.equals("gmail") ? "E-mail" : "SMS") + (from.isEmpty() ? "" : " from " + from) + ". Tap to see why.";
         String advice = bad ? "Do not open links, reply, call back or share an OTP." : "Check who sent it before you open anything.";
-        Intent open = new Intent(c, MainActivity.class).setAction("com.fraudshield.OPEN").putExtra(MainActivity.PAGE, "/detections.html")
+        Intent open = new Intent(c, MainActivity.class).setAction("com.fraudshield.OPEN").putExtra(MainActivity.PAGE, "/detections.html" + (id > 0 ? "?open=" + id : ""))
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         post(c, "d" + id, bad ? LOUD : QUIET, title, why, why + "\n\n" + advice, bad, open);
     }
@@ -58,7 +58,7 @@ final class Alerts {
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+            .setContentIntent(PendingIntent.getActivity(c, tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
             .build();
         // Same tag, same notification: the SMS answer and the regular check do not ring twice.
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(tag, 1, n);

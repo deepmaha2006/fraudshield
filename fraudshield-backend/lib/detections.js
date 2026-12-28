@@ -2,6 +2,9 @@
 
 const { run, get } = require('../db');
 const { publish } = require('./realtime');
+const { applyKnowledge } = require('./knowledge');
+const { describe, snippet } = require('../engine/plain');
+const { labelOf } = require('../engine/scams');
 const { sendHighRiskAlert } = require('../mailer');
 const { log } = require('./logger');
 const config = require('./config');
@@ -22,6 +25,11 @@ function toRow(d) {
         summary: d.summary,
         status: d.status,
         created_at: d.created_at,
+        snippet: d.snippet ?? null,
+        category: d.category ?? null,
+        scam_type: d.scam_type ?? null,
+        answer: d.answer ?? null,
+        label: labelOf(d.category, d.scam_type),
     };
 }
 
@@ -32,11 +40,14 @@ function toRow(d) {
 async function recordDetection(userId, { source, sender = null, subject = null, target, report, history = false }) {
     // Older mail and SMS that the user asked to have checked: recorded, but never rings or sends an e-mail.
     if (history) report.history = true;
+    await applyKnowledge(userId, report);
+    report.about = describe(report, { sender, subject });
     const { lastID } = await run(
-        `INSERT INTO detections (user_id, source, kind, sender, subject, target, risk, verdict, confidence, summary, report)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO detections (user_id, source, kind, sender, subject, target, risk, verdict, confidence, summary, report, snippet, category, scam_type)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [userId, source, report.kind, sender, subject, String(target).slice(0, 1000), report.risk, report.verdict,
-            report.confidence ?? null, report.summary ?? null, JSON.stringify(report)]);
+            report.confidence ?? null, report.summary ?? null, JSON.stringify(report),
+            snippet(report, { subject }), report.about.type.id, report.about.scam?.id ?? null]);
 
     const row = await get('SELECT * FROM detections WHERE id = ?', [lastID]);
     publish(userId, 'detection', toRow(row));

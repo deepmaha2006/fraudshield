@@ -322,6 +322,35 @@ const MIGRATIONS = [
             PRIMARY KEY (user_id, msg_id)
         )`);
     },
+
+    // 7: what a message is, in words for the list; the user's own answer; and the public list of scam sites.
+    async () => {
+        await run('ALTER TABLE detections ADD COLUMN snippet TEXT');
+        await run('ALTER TABLE detections ADD COLUMN category TEXT');
+        await run('ALTER TABLE detections ADD COLUMN scam_type TEXT');
+        await run('ALTER TABLE detections ADD COLUMN answer TEXT');
+        await run('CREATE INDEX IF NOT EXISTS idx_detections_category ON detections(user_id, category)');
+        await run(`CREATE TABLE IF NOT EXISTS blocked_hosts (
+            host TEXT PRIMARY KEY,
+            source TEXT NOT NULL,
+            seen_at TEXT NOT NULL
+        )`);
+        await run('CREATE INDEX IF NOT EXISTS idx_blocked_hosts_source ON blocked_hosts(source, seen_at)');
+        await run(`CREATE TABLE IF NOT EXISTS feed_runs (
+            source TEXT PRIMARY KEY,
+            ran_at TEXT NOT NULL,
+            ok INTEGER NOT NULL,
+            hosts INTEGER NOT NULL DEFAULT 0,
+            message TEXT
+        )`);
+        await run(`CREATE TABLE IF NOT EXISTS user_hosts (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            host TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT ${NOW},
+            PRIMARY KEY (user_id, host)
+        )`);
+    },
 ];
 
 if (MIGRATIONS.length !== require('./lib/schema').SCHEMA_VERSION || (PG && pg.MIGRATIONS.length !== MIGRATIONS.length)) {

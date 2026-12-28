@@ -26,7 +26,7 @@
 
     $('delete-form').addEventListener('submit', async e => {
         e.preventDefault();
-        if (!confirm('Delete your account permanently? Detections, Gmail connection and paired devices are removed. This cannot be undone.')) return;
+        if (!confirm('Delete your account permanently? Your messages, Gmail connection and paired devices are removed. This cannot be undone.')) return;
         try {
             await FS.api('/user/account', { method: 'DELETE', body: { password: e.target.password.value } });
             location.href = '/index.html';

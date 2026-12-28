@@ -6,60 +6,16 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
-<title>Detections · FraudShield</title>
+<title>Messages · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261230">
-<link rel="stylesheet" href="css/fs-base.css?v=20261230">
-<link rel="stylesheet" href="css/fs-console.css?v=20261230">
-<style>
-.det-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
-.det-search { flex: 1; min-width: 160px; border: 0; border-bottom: 1px solid var(--line-bold); padding: 7px 0; font: 500 var(--b2)/1 var(--f-body); background: none; color: var(--ink); outline: 0; }
-.det-search:focus { border-bottom-color: var(--ink); }
-.det-select { border: 1px solid var(--line-bold); background: none; padding: 6px 10px; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--ink-72); cursor: pointer; }
-.det-count { margin-left: auto; font: 500 var(--m1)/1 var(--f-mono); color: var(--note); white-space: nowrap; }
-.det-table { font-size: var(--b2); }
-.det-col-head th { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); text-align: left; }
-.det-table td { padding: 12px 8px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.det-table tr.clickable { cursor: pointer; transition: background .15s; }
-.det-table tr.clickable:hover, .det-table tr.clickable:focus-within { background: var(--mist); }
-.det-table .cell-main .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
-.det-table .cell-main .s { font-size: var(--m2); color: var(--note); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
-.det-table .dim { color: var(--note); }
-.det-table .nowrap { white-space: nowrap; }
-.det-table .col-id { width: 60px; }
-.det-table .col-time { width: 110px; }
-.det-table .col-src { width: 90px; }
-.det-table .col-verdict { width: 110px; }
-.det-table .col-risk { width: 80px; }
-.det-table .col-status { width: 110px; }
-.det-table .flash { animation: row-flash .8s var(--e-soft,ease); }
-@keyframes row-flash { from { background: var(--mist); } to { background: transparent; } }
-.det-table .empty td { text-align: center; padding: 48px 24px; color: var(--note); }
-.pager { display: flex; gap: 8px; align-items: center; margin-top: 24px; }
-.pager-info { margin-left: auto; font: 500 var(--m2)/1 var(--f-mono); color: var(--note); }
-.col-del { width: 36px; }
-.del-btn { background: none; border: none; color: var(--note); cursor: pointer; padding: 4px 6px; opacity: 0; transition: opacity .15s, color .15s; font-size: 1rem; line-height: 1; }
-tr.clickable:is(:hover,:focus-within) .del-btn { opacity: 1; }
-.del-btn:hover { color: var(--malicious); }
-.det-table tr.del-pending { opacity: .35; pointer-events: none; }
-/* quick tabs */
-.quick-tabs { display: flex; gap: 2px; margin-bottom: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; padding-bottom: 1px; }
-.quick-tab { padding: 10px 16px; border: 0; background: none; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; color: var(--note); cursor: pointer; position: relative; white-space: nowrap; }
-.quick-tab.active { color: var(--ink); }
-.quick-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--ink); }
-/* quick safe/scam inline buttons */
-.qact { display: inline-flex; gap: 4px; white-space: nowrap; }
-.qact-btn { background: none; border: 1px solid var(--line); padding: 3px 8px; font: 500 var(--m2)/1 var(--f-mono); color: var(--note); cursor: pointer; opacity: 0; transition: opacity .15s, color .15s, border-color .15s; }
-tr.clickable:is(:hover,:focus-within) .qact-btn { opacity: 1; }
-.qact-btn:hover { border-color: currentColor; }
-.qact-btn.safe:hover { color: var(--legit); }
-.qact-btn.scam:hover { color: var(--malicious); }
-</style>
-<link rel="stylesheet" href="css/ft-console.css?v=20261232">
-<link rel="stylesheet" href="css/ft-mobile.css?v=20261232" media="(max-width: 767px)">
-<script src="js/ft-pref.js?v=20261230"></script>
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261240">
+<link rel="stylesheet" href="css/fs-base.css?v=20261240">
+<link rel="stylesheet" href="css/fs-console.css?v=20261240">
+<link rel="stylesheet" href="css/ft-console.css?v=20261240">
+<link rel="stylesheet" href="css/ft-mobile.css?v=20261240" media="(max-width: 767px)">
+<script src="js/ft-pref.js?v=20261240"></script>
 </head>
 <body class="fs console">
 <nav class="console-bar">
@@ -67,7 +23,7 @@ tr.clickable:is(:hover,:focus-within) .qact-btn { opacity: 1; }
   <div class="console-nav">
     <a href="/dashboard.html">Overview</a>
     <a href="/analyzer.html">Check</a>
-    <a href="/detections.html" aria-current="page">Detections <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/detections.html" aria-current="page">Messages <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
     <a href="/practice.html">Practice</a>
@@ -78,91 +34,33 @@ tr.clickable:is(:hover,:focus-within) .qact-btn { opacity: 1; }
   </div>
 </nav>
 
-<main class="console-main" data-page="detections">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px">
-    <h1 class="head h4">Detections</h1>
-    <button class="pill" id="export-btn"><span data-label>Export CSV</span></button>
+<main class="console-main dl" data-page="detections">
+  <div class="dl-top"><h1 class="head h4">Your messages</h1><button type="button" class="btn btn-sm" id="export-btn">Save list</button></div>
+
+  <div class="quick-tabs" role="group" aria-label="Show">
+    <button type="button" class="quick-tab" data-qtab="review">To look at</button>
+    <button type="button" class="quick-tab" data-qtab="scam">Scams</button>
+    <button type="button" class="quick-tab" data-qtab="all">All</button>
   </div>
 
-  <!-- quick tabs -->
-  <div class="quick-tabs" role="tablist" aria-label="Quick filter">
-    <button class="quick-tab" role="tab" data-qtab="review" aria-selected="false">Needs review</button>
-    <button class="quick-tab" role="tab" data-qtab="malicious" aria-selected="false">Malicious</button>
-    <button class="quick-tab active" role="tab" data-qtab="all" aria-selected="true">All</button>
-  </div>
-
-  <!-- filters: must be a <form> so detections.js can use form.elements + FormData -->
   <form class="det-toolbar" id="filters" aria-label="Filters">
-    <label class="visually-hidden" for="det-q">Search</label>
-    <input class="det-search" id="det-q" name="q" type="search" placeholder="Search…" autocomplete="off">
-    <label class="visually-hidden" for="det-verdict">Verdict</label>
-    <select class="det-select" id="det-verdict" name="verdict">
-      <option value="">All verdicts</option>
-      <option value="malicious">Malicious</option>
-      <option value="suspicious">Suspicious</option>
-      <option value="legit">Legit</option>
-    </select>
-    <label class="visually-hidden" for="det-source">Source</label>
-    <select class="det-select" id="det-source" name="source">
-      <option value="">All sources</option>
-      <option value="gmail">Gmail</option>
-      <option value="sms">Android SMS</option>
-      <option value="screenshot">Screenshot</option>
-      <option value="manual">Manual</option>
-    </select>
-    <label class="visually-hidden" for="det-status">Status</label>
-    <select class="det-select" id="det-status" name="status">
-      <option value="">All statuses</option>
-      <option value="open">Open</option>
-      <option value="acknowledged">Acknowledged</option>
-      <option value="resolved">Resolved</option>
-      <option value="false_positive">False positive</option>
-    </select>
-    <span class="det-count" id="count">—</span>
-    <input type="hidden" name="created_day" id="det-created-day">
+    <input class="det-search" name="q" type="search" placeholder="Search words or sender" aria-label="Search" autocomplete="off">
+    <select class="det-select" name="category" aria-label="Kind of message"><option value="">Every kind</option><option value="scam">Scams</option><option value="otp">One-time codes</option><option value="transaction">Bank and payments</option><option value="bill">Bills</option><option value="delivery">Deliveries</option><option value="travel">Travel</option><option value="appointment">Appointments</option><option value="telecom">Recharge and phone plan</option><option value="offer">Offers</option><option value="security">Security notices</option><option value="news">Newsletters</option><option value="personal">Personal</option><option value="government">Government</option><option value="link">Links</option></select>
+    <select class="det-select" name="source" aria-label="Where it came from"><option value="">From anywhere</option><option value="sms">SMS</option><option value="gmail">Gmail</option><option value="screenshot">Screenshots</option><option value="manual">Checked by hand</option></select>
+    <span class="det-count" id="count"></span>
+    <input type="hidden" name="verdict"><input type="hidden" name="status"><input type="hidden" name="created_day">
   </form>
+  <p id="day-note" hidden>One day only. <button type="button" class="btn btn-sm" id="day-off">Show every day</button></p>
 
-  <!-- table: 8 columns (7 data + 1 delete action) -->
-  <div class="table-scroll"><table class="det-table" style="width:100%;border-collapse:collapse">
-    <thead>
-      <tr class="det-col-head">
-        <th scope="col" class="col-id">ID</th>
-        <th scope="col" class="col-time">When</th>
-        <th scope="col" class="col-src">Source</th>
-        <th scope="col" class="col-msg">Target / Sender</th>
-        <th scope="col" class="col-verdict">Verdict</th>
-        <th scope="col" class="col-risk">Risk</th>
-        <th scope="col" class="col-status">Status</th>
-        <th scope="col" class="col-del" aria-label="Actions"></th>
-      </tr>
-    </thead>
-    <tbody id="rows" aria-label="Detections" aria-live="polite">
-      <!-- skeleton rows replaced by detections.js on first load -->
-      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:90%;margin:14px 0"></div></td></tr>
-      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:80%;margin:14px 0"></div></td></tr>
-      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:85%;margin:14px 0"></div></td></tr>
-      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:75%;margin:14px 0"></div></td></tr>
-      <tr class="skel-row" aria-hidden="true"><td colspan="8"><div class="skel" style="height:18px;width:88%;margin:14px 0"></div></td></tr>
-    </tbody>
-  </table></div>
-
-  <!-- pagination -->
-  <div class="pager">
-    <button class="pill" id="prev"><span data-label>Previous</span></button>
-    <button class="pill" id="next"><span data-label>Next</span></button>
-    <span class="pager-info" id="page-info"></span>
-  </div>
-  <!-- Next step -->
-  <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
-    Next step: <a href="/weekly-summary.html" class="u-line">View your reports →</a>
-  </div>
+  <ul class="dl-list" id="rows" aria-live="polite"><li class="skel"></li><li class="skel"></li><li class="skel"></li><li class="skel"></li><li class="skel"></li></ul>
+  <div class="pager" hidden><button type="button" class="pill" id="prev">Newer</button><button type="button" class="pill" id="next">Older</button><span class="pager-info" id="page-info"></span></div>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261232"></script>
-<script src="js/ft-console.js?v=20261232"></script>
-<script src="js/report.js?v=20261232"></script>
-<script src="js/drawer.js?v=20261232"></script>
-<script src="js/detections.js?v=20261232"></script>
+<script src="js/core.js?v=20261240"></script>
+<script src="js/ft-console.js?v=20261240"></script>
+<script src="js/report.js?v=20261240"></script>
+<script src="js/drawer.js?v=20261240"></script>
+<script src="js/detections.js?v=20261240"></script>
 </body>
 </html>
