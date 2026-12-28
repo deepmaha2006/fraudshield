@@ -45,7 +45,7 @@
         total = data.total;
         lastItems = data.items;
         const emptyMsg = (Object.keys(filters()).length === 0)
-            ? `${icon('inbox')}<div>No detections yet.</div><div style="font-size:var(--b2);color:var(--note);margin-top:6px">Investigate a link or connect Gmail to start seeing results.</div>`
+            ? `${icon('inbox')}<div>No detections yet.</div><div style="font-size:var(--b2);color:var(--note);margin-top:6px">Check a link or connect Gmail to start seeing results.</div>`
             : `${icon('search')}<div>Nothing here.</div><div style="font-size:var(--b2);color:var(--note);margin-top:6px">Try a different filter or clear the search.</div>`;
         $('rows').innerHTML = data.items.length ? data.items.map(row).join('') :
             `<tr><td colspan="8"><div class="empty">${emptyMsg}</div></td></tr>`;

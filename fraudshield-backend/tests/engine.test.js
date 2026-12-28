@@ -113,3 +113,18 @@ test('message analysis without links works offline and flags coercive lures', as
     assert.ok(r.signals.some(s => s.id === 'remote-access'));
     assert.equal(r.links.length, 0);
 });
+
+test('Hindi script is scored like English, without flagging ordinary messages', async () => {
+    const risk = async text => (await engine.analyzeMessage({ text })).risk;
+    assert.ok(await risk('आपका खाता आज बंद हो जाएगा, तुरंत ओटीपी भेजें') >= 30);
+    assert.ok(await risk('आपका खाता आज बंद हो जाएगा, तुरंत OTP भेजें') >= 30);
+    assert.ok(await risk('आज रात बिजली काट दी जाएगी। तुरंत संपर्क करें') >= 30);
+    assert.ok(await risk('आपका लॉगिन ओटीपी 482910 है। किसी को न बताएं') < 30);
+    assert.ok(await risk('नमस्ते, कल शाम को घर पर मिलते हैं') < 30);
+});
+
+test('defanged links inside a message are still found', () => {
+    assert.deepEqual(engine.extractUrls('Update now: hxxps://kyc-now[.]example/otp today'), ['https://kyc-now.example/otp']);
+    assert.deepEqual(engine.extractUrls('see login[.]evil-site[.]com/x'), ['login.evil-site.com/x']);
+    assert.deepEqual(engine.extractUrls('a list [.] of things'), []);
+});

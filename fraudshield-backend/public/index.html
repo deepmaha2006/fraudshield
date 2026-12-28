@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap" />
   <link rel="stylesheet" href="css/ft-tech.css?v=20261229" />
   <link rel="stylesheet" href="css/ft-fx.css?v=20261229" />
-  <link rel="stylesheet" href="css/ft-auth.css?v=20261229" />
+  <link rel="stylesheet" href="css/ft-auth.css?v=20261230" />
   <script src="js/ft-pref.js?v=20261229"></script>
 </head>
 <body>
@@ -508,36 +508,17 @@
     <p class="small">© <span id="year">2026</span> FraudShield. Every message and link on this page is a made-up sample.</p>
   </footer>
   <i class="aim" id="aim" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
-  <script src="js/ft-rules.js?v=20261229"></script>
-  <script src="js/ft-art.js?v=20261229"></script>
-  <script src="js/vendor/gsap.min.js?v=20261229"></script>
-  <script src="js/vendor/ScrollTrigger.min.js?v=20261229"></script>
-  <script src="js/vendor/lenis.min.js?v=20261229"></script>
-  <script src="js/vendor/three.min.js?v=20261229"></script>
-  <script src="js/fs-world.js?v=20261229"></script>
-  <script src="js/fs-globe.js?v=20261229"></script>
-  <script src="js/fs-scenes.js?v=20261229"></script>
-  <script src="js/ft-stack.js?v=20261229"></script>
-  <script src="js/ft-sorter.js?v=20261229"></script>
-  <script src="js/ft-page.js?v=20261229"></script>
-  <script src="js/ft-shader.js?v=20261229"></script>
-  <script src="js/ft-fx.js?v=20261229"></script>
-  <script src="js/core.js?v=20261231"></script>
-  <script src="js/landing.js?v=20261229"></script>
-  <!-- Last: it calls _onTurnstileLoad, which landing.js defines. -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
-
   <!-- auth dialogs ──────────────────────────────────────────────── -->
   <!-- Login -->
   <div class="fs-dialog" id="modal-login" aria-labelledby="login-title" aria-modal="true" role="dialog">
-    <div class="fs-dialog-panel">
+    <div class="fs-dialog-panel" data-lenis-prevent>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
         <h2 id="login-title" style="margin:0">Sign in</h2>
         <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
       </div>
       <p class="login-note hidden" id="login-note" role="status"></p>
       <form id="login-form" style="display:flex;flex-direction:column;gap:24px">
-        <div class="err-strip" data-error role="alert"></div>
+        <div class="err-strip hidden" data-error role="alert"></div>
         <label class="field-l">
           <input type="email" id="l-email" name="email" required placeholder=" " autocomplete="email" />
           <span>Email</span>
@@ -554,13 +535,13 @@
 
   <!-- Sign up -->
   <div class="fs-dialog" id="modal-signup" aria-labelledby="signup-title" aria-modal="true" role="dialog">
-    <div class="fs-dialog-panel">
+    <div class="fs-dialog-panel" data-lenis-prevent>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
         <h2 id="signup-title" style="margin:0">Create account</h2>
         <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
       </div>
       <form id="signup-form" style="display:flex;flex-direction:column;gap:24px">
-        <div class="err-strip" data-error role="alert"></div>
+        <div class="err-strip hidden" data-error role="alert"></div>
         <label class="field-l">
           <input type="text" id="r-name" name="fullName" required maxlength="120" placeholder=" " autocomplete="name" />
           <span>Full name</span>
@@ -586,14 +567,14 @@
 
   <!-- Forgot password -->
   <div class="fs-dialog" id="modal-forgot" aria-labelledby="forgot-title" aria-modal="true" role="dialog">
-    <div class="fs-dialog-panel">
+    <div class="fs-dialog-panel" data-lenis-prevent>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
         <h2 id="forgot-title" style="margin:0">Reset password</h2>
         <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
       </div>
       <form id="forgot-form" style="display:flex;flex-direction:column;gap:24px">
         <p style="font-size:var(--b2);color:var(--note);margin:0">Enter your account email. If registered, we send a single-use link valid for 30 minutes.</p>
-        <div class="err-strip" data-error role="alert"></div>
+        <div class="err-strip hidden" data-error role="alert"></div>
         <label class="field-l">
           <input type="email" id="f-email" name="email" required placeholder=" " autocomplete="email" />
           <span>Email</span>
@@ -603,5 +584,25 @@
       </form>
     </div>
   </div>
+
+  <!-- Scripts stay below the dialogs: landing.js looks them up as soon as it runs. -->
+  <script src="js/ft-rules.js?v=20261230"></script>
+  <script src="js/ft-art.js?v=20261229"></script>
+  <script src="js/vendor/gsap.min.js?v=20261229"></script>
+  <script src="js/vendor/ScrollTrigger.min.js?v=20261229"></script>
+  <script src="js/vendor/lenis.min.js?v=20261229"></script>
+  <script src="js/vendor/three.min.js?v=20261229"></script>
+  <script src="js/fs-world.js?v=20261229"></script>
+  <script src="js/fs-globe.js?v=20261229"></script>
+  <script src="js/fs-scenes.js?v=20261229"></script>
+  <script src="js/ft-stack.js?v=20261230"></script>
+  <script src="js/ft-sorter.js?v=20261229"></script>
+  <script src="js/ft-page.js?v=20261230"></script>
+  <script src="js/ft-shader.js?v=20261229"></script>
+  <script src="js/ft-fx.js?v=20261229"></script>
+  <script src="js/core.js?v=20261231"></script>
+  <script src="js/landing.js?v=20261230"></script>
+  <!-- Last: it calls _onTurnstileLoad, which landing.js defines. -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
 </body>
 </html>

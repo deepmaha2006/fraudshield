@@ -1,9 +1,6 @@
 // ft-stack.js : the six checks as a 3D exploded view. A phone lies down, six drawing plates lift out of it,
 // each one turns to face you while its check runs. Every drawing is code: FTStack.draw[i](ctx, t).
 window.FTStack = (() => {
-  const O3 = new THREE.Object3D(),
-    Quat = O3.quaternion.constructor,
-    Eul = O3.rotation.constructor; // the site’s trimmed three.js does not export these two by name
   const W = 1040,
     H = 660,
     B = '#1A1AE6',
@@ -436,6 +433,10 @@ window.FTStack = (() => {
   }
 
   function create(host) {
+    // The site’s trimmed three.js does not export these two by name.
+    const O3 = new THREE.Object3D(),
+      Quat = O3.quaternion.constructor,
+      Eul = O3.rotation.constructor;
     let R;
     try {
       R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -678,5 +679,5 @@ window.FTStack = (() => {
       },
     };
   }
-  return { create, draw, W, H };
+  return { create, draw, W, H, kit: { base, flag, rr, line, mono, head, txt, dot, sm, cl, B, K, O, G, T } };
 })();

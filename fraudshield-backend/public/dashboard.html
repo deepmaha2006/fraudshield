@@ -9,71 +9,19 @@
 <title>Overview · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261229">
-<link rel="stylesheet" href="css/fs-base.css?v=20261229">
-<link rel="stylesheet" href="css/fs-console.css?v=20261229">
-<style>
-.ov-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
-.chart-wrap { border: 1px solid var(--line); padding: 20px; }
-.chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 80px; }
-.chart-bar { flex: 1; background: var(--ink-16); min-height: 4px; border-radius: 1px; transition: background-color .3s; }
-.chart-bar.today { background: var(--blue); }
-.empty-state { text-align: center; padding: 64px 24px; }
-.empty-state .head { margin-bottom: 16px; }
-.empty-cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
-.empty-cell { padding: 28px 24px; border: 1px solid var(--line); }
-.empty-cell .head { font-size: var(--h6); margin-bottom: 8px; }
-.empty-cell p { font-size: var(--b2); color: var(--note); }
-.flash { animation: row-flash .8s var(--e-soft); }
-@keyframes row-flash { from { background: var(--mist); } to { background: transparent; } }
-
-/* dashboard.js compat: ld-* classes map to new design tokens */
-.ld-card { border: 1px solid var(--line); padding: clamp(16px,2vw,28px); }
-.ld-metric { }
-.ld-metric-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--note); }
-.ld-metric-head svg { width: 18px; height: 18px; opacity: .4; }
-.ld-metric-title { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; }
-.ld-metric-value { font: 700 var(--h4)/1 var(--f-head); margin-bottom: 4px; }
-.ld-metric-sub { font-size: var(--b2); color: var(--note); }
-.ld-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; list-style: none; }
-.ld-row:hover { background: var(--mist); padding-inline: 8px; margin-inline: -8px; }
-.ld-row-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--mist); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.ld-row-avatar svg { width: 16px; height: 16px; }
-.ld-row-title { font-size: var(--b2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ld-row-sub { font-size: var(--m2); color: var(--note); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ld-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-.ld-row-risk { font: 600 var(--b2)/1 var(--f-mono); }
-.ld-row-verdict { font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; }
-.ld-row-verdict.legit { color: var(--legit); }
-.ld-row-verdict.suspicious { color: var(--suspicious); }
-.ld-row-verdict.malicious { color: var(--malicious); }
-.ld-source { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--b2); }
-.ld-source:last-child { border-bottom: 0; }
-.ld-source-name { display: flex; align-items: center; gap: 10px; }
-.ld-source-name svg { width: 16px; height: 16px; opacity: .6; }
-.ld-source-state { display: flex; align-items: center; gap: 6px; color: var(--note); }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--note); }
-.dot.live { background: var(--legit); }
-.dot.warn { background: var(--suspicious-d); }
-.dot.down { background: var(--malicious-d); }
-.ld-row-list { list-style: none; padding: 0; margin: 0; }
-.ld-empty { font-size: var(--b2); color: var(--note); padding: 12px 0; }
-.dim { color: var(--note); }
-.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hbar { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; margin-bottom: 8px; }
-.hbar .lbl { font-size: var(--b2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hbar .n { font: 500 var(--m2)/1 var(--f-mono); color: var(--note); text-align: right; }
-.hbar .track { grid-column: 1 / -1; height: 3px; background: var(--mist); }
-.hbar .track span { display: block; height: 100%; background: var(--ink); min-width: 2px; }
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261230">
+<link rel="stylesheet" href="css/fs-base.css?v=20261230">
+<link rel="stylesheet" href="css/fs-console.css?v=20261230">
+<link rel="stylesheet" href="css/ft-console.css?v=20261230">
+<script src="js/ft-pref.js?v=20261230"></script>
 </head>
-<body class="fs console">
-<nav class="console-bar">
+<body class="fs console cx" data-page="overview">
+<nav class="console-bar" aria-label="Console">
   <a class="wordmark" href="/">FraudShield</a>
   <div class="console-nav">
     <a href="/dashboard.html" aria-current="page">Overview</a>
-    <a href="/analyzer.html">Investigate</a>
+    <a href="/analyzer.html">Check</a>
     <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
@@ -85,83 +33,51 @@
   </div>
 </nav>
 
-<main class="console-main" data-page="overview">
-  <!-- Quick paste box -->
-  <form id="quick-analyze" style="display:flex;gap:8px;margin-bottom:24px" role="search" aria-label="Quick analyse">
-    <input class="input" id="quick-input" type="text" placeholder="Paste a link or message to scan…" style="flex:1" aria-label="URL or message to scan" autocomplete="off" autocorrect="off" spellcheck="false">
-    <button class="btn btn-primary" type="submit">Scan</button>
-  </form>
-  <!-- Setup checklist — hidden once all 3 steps are done by dashboard.js -->
-  <div id="setup-checklist" style="margin-bottom:24px;border:1px solid var(--line);padding:16px 20px" aria-label="Setup checklist">
-    <div class="mono" style="margin-bottom:12px;font-size:var(--m2)">Get started</div>
-    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px">
-      <li id="cl-link"><a class="btn" href="/analyzer.html">Check a link or message</a></li>
-      <li id="cl-gmail"><a class="btn" href="/integrations.html">Connect Gmail</a></li>
-      <li id="cl-phone"><a class="btn" href="/integrations.html">Connect your phone</a></li>
-    </ul>
-  </div>
-  <!-- KPI strip — values start as skeletons, replaced by dashboard.js -->
-  <div class="kpi-strip" id="metrics" style="border:1px solid var(--line);margin-bottom:24px" aria-label="Key metrics">
-    <div class="kpi"><div class="kpi-val"><span class="skel" style="display:inline-block;width:3ch;height:1em"></span></div><div class="kpi-label">Analysed</div></div>
-    <div class="kpi"><div class="kpi-val" style="color:var(--malicious)"><span class="skel" style="display:inline-block;width:2ch;height:1em"></span></div><div class="kpi-label">Malicious</div></div>
-    <div class="kpi"><div class="kpi-val"><span class="skel" style="display:inline-block;width:2ch;height:1em"></span></div><div class="kpi-label">Open incidents</div></div>
-    <div class="kpi"><div class="kpi-val"><span class="skel" style="display:inline-block;width:4ch;height:1em"></span></div><div class="kpi-label">Avg. time to verdict</div></div>
-  </div>
-
-  <!-- main content -->
-  <div class="ov-grid" id="ov-content">
-    <div>
-      <!-- trend chart -->
-      <div class="chart-wrap" style="margin-bottom:24px">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;margin-bottom:16px">
-          <span class="mono">Checks (12 days)</span>
-          <span class="meta" id="range-text"></span>
-        </div>
-        <div id="trend"></div>
-        <table class="visually-hidden" id="trend-table" aria-label="Daily detection counts"></table>
-      </div>
-
-      <!-- recent activity -->
+<main>
+  <section class="cx-hero">
+    <div class="cx-hero-in">
       <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
-          <span class="mono">Recent detections</span>
-          <a class="meta u-line" href="/detections.html">View all</a>
-        </div>
-        <ul id="activity" class="ld-row-list" aria-live="polite" aria-label="Recent detection feed">
-          <!-- skeleton items replaced by dashboard.js on first load -->
-          <li class="skel-row" aria-hidden="true" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="width:32px;height:32px;border-radius:50%;flex-shrink:0" class="skel"></span><span style="flex:1;height:14px" class="skel"></span></li>
-          <li class="skel-row" aria-hidden="true" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="width:32px;height:32px;border-radius:50%;flex-shrink:0" class="skel"></span><span style="flex:1;height:14px" class="skel"></span></li>
-          <li class="skel-row" aria-hidden="true" style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span style="width:32px;height:32px;border-radius:50%;flex-shrink:0" class="skel"></span><span style="flex:1;height:14px" class="skel"></span></li>
-        </ul>
-        <p class="meta" id="activity-sub" style="padding-top:12px;color:var(--note)"></p>
+        <h1 class="head">Got something strange?</h1>
+        <form id="quick-analyze" class="cx-scan" role="search" aria-label="Quick check">
+          <textarea id="quick-input" rows="2" maxlength="10000" aria-label="Link or message to check" aria-describedby="quick-kind" placeholder="Paste it here" autocomplete="off" spellcheck="false"></textarea>
+          <button class="pill pill-fill" type="submit">Check it</button>
+        </form>
+        <p id="quick-kind" aria-live="polite"></p>
+        <p class="cx-or"><a href="/analyzer.html?tab=screenshot">Check a screenshot instead</a></p>
       </div>
+      <figure class="cx-radar">
+        <div class="radar" id="radar"><i class="arm" aria-hidden="true"></i></div>
+        <figcaption id="radar-note" aria-live="polite"></figcaption>
+      </figure>
     </div>
+  </section>
 
-    <div>
-      <!-- top indicators -->
-      <div style="border:1px solid var(--line);padding:20px;margin-bottom:16px">
-        <div class="mono" style="margin-bottom:16px">Top signals</div>
-        <div id="indicators"></div>
-      </div>
-      <!-- sources -->
-      <div style="border:1px solid var(--line);padding:20px">
-        <div class="mono" style="margin-bottom:16px">Sources</div>
-        <div id="sources"></div>
-      </div>
+  <section class="cx-kpis" id="metrics" aria-label="Key numbers"></section>
+
+  <div class="cx-wrap">
+    <section class="cx-setup" id="setup-checklist" aria-label="First steps">
+      <h2 class="head">Set up your shield</h2>
+      <ol>
+        <li id="cl-link"><a href="/analyzer.html">Check your first link</a></li>
+        <li id="cl-gmail"><a href="/integrations.html">Connect Gmail</a></li>
+        <li id="cl-phone"><a href="/integrations.html">Pair your phone</a></li>
+      </ol>
+    </section>
+
+    <div class="cx-grid">
+      <section class="cx-card blue c8"><header><h2 class="head">Checks per day</h2><span id="range-text"></span></header><div id="trend"></div><table class="visually-hidden" id="trend-table" aria-label="Checks per day"></table></section>
+      <section class="cx-card sun c4"><header><h2 class="head">Top signs</h2><span>7 days</span></header><div id="indicators"></div></section>
+      <section class="cx-card c7"><header><h2 class="head">Latest</h2><a href="/detections.html">See all</a></header><ul id="activity" aria-live="polite"></ul><p id="activity-sub"></p></section>
+      <section class="cx-card ink c5"><header><h2 class="head">Sources</h2></header><div id="sources"></div></section>
     </div>
-  </div>
-
-  <input type="hidden" id="range">
-  <!-- Next step -->
-  <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
-    Next step: <a href="/analyzer.html" class="u-line">Investigate a link or message →</a>
   </div>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261231"></script>
-<script src="js/report.js?v=20261229"></script>
-<script src="js/drawer.js?v=20261229"></script>
+<script src="js/core.js?v=20261230"></script>
+<script src="js/ft-console.js?v=20261230"></script>
+<script src="js/report.js?v=20261230"></script>
+<script src="js/drawer.js?v=20261230"></script>
 <script src="js/dashboard.js?v=20261230"></script>
 </body>
 </html>

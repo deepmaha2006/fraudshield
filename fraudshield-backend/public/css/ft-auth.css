@@ -99,3 +99,15 @@
 
 /* utility */
 .hidden { display: none !important; }
+
+/* header buttons: a filled button needs its own text colour, and the menu must not wrap */
+.top .btn.fill:not(:hover) { background: #fff; color: var(--ink); }
+.top:not(.dark) .btn.fill:not(:hover) { background: var(--ink); color: #fff; }
+.top nav a, .top .btn { white-space: nowrap; }
+@media (min-width: 1181px) and (max-width: 1560px) { .top nav { gap: 13px; } .top nav a { font-size: 15px; } .top { gap: 14px; } .top .ctl button { font-size: 15px; padding: 0 4px; } }
+
+/* messages from core.js (support ticket sent, errors) */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 400; display: grid; gap: 10px; max-width: min(420px, calc(100vw - 40px)); }
+.toasts .toast { padding: 14px 20px; background: var(--ink); color: #fff; border-left: 6px solid var(--ok); font-weight: 600; white-space: normal; }
+.toasts .toast.error { border-left-color: var(--heat); }
+.fs-dialog-panel { overscroll-behavior: contain; }
