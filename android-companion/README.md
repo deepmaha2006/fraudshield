@@ -1,61 +1,52 @@
 # FraudShield for Android
 
-The live FraudShield site as an app, with the same design and animations, plus what a browser cannot do: alerts in the background and reading new SMS.
+One app: the live FraudShield site with the same design and animations, plus what a browser cannot do. It reads new SMS, warns about dangerous Gmail in the background, and checks whatever you share with it.
 
-## Two editions
+Published only on [GitHub Releases](https://github.com/deepmaha2006/fraudshield/releases/latest).
 
-| | FraudShield.apk (`easy`) | FraudShield-SMS.apk (`sms`) |
-|---|---|---|
-| Full site, same design | Yes | Yes |
-| Alert for scam e-mails (Gmail connected in Integrations) | Yes, checked every 15 minutes or so | Yes |
-| Check a message, link or screenshot with Share | Yes | Yes |
-| Reads each new SMS by itself | No | Yes |
-| Install from the phone's browser | Yes | Can be blocked in India, see below |
+## Install
 
-Both have the same app ID, so one replaces the other and your settings stay.
+1. If an app with an older signature is installed, remove it first.
+2. Open **FraudShield.apk** and allow your browser to install apps, if Android asks.
+3. Open the app, sign in, and go to **Integrations**. Under **This phone** you have two separate switches:
+   - **SMS**: only new ones, or also the last 7 or 30 days
+   - **E-mail warnings**: for the Gmail that is connected on the same page
+4. On Redmi, Xiaomi and Poco: tap **Autostart** and turn it on. Then Settings, Apps, FraudShield, Battery saver: **No restrictions**.
+5. Tap **Test alert**.
 
-## Why two
+## "App was denied access" when you allow SMS
 
-Google Play Protect in India can block apps from a browser, chat or file manager if they ask for SMS access, because bank trojans do the same. No change in the code removes that. It does not look at how good the app is. This app is published only on GitHub, so FraudShield.apk is the download for everyone. Anyone who wants the SMS edition downloads it from the same release and installs it by USB.
+This comes from Android, not from FraudShield. Android locks SMS access for every app that was not installed from an app store. Only the owner of the phone can lift it. Google describes it under [restricted settings](https://support.google.com/android/answer/12623953).
 
-Do not tell users to turn Play Protect off. That is what scammers ask for.
+1. Switch on **SMS** in the app once, so that Android refuses it. The option can be missing before that.
+2. Open the app info: Settings, Apps, Manage apps, FraudShield.
+3. Tap the three dots at the top right, then **Allow restricted settings**, and confirm with your PIN.
+4. Go back to the app and switch on **SMS** again. Now choose **Allow**.
 
-## Install on a Redmi 13C
+Some Xiaomi versions have no three dots on their own app page. In the app, tap **Open app info**, then **Other settings page**: that opens Android's page.
 
-**FraudShield.apk, on the phone**
+If neither shows the option, install by USB. Android does not lock apps that come this way.
 
-1. If an older FraudShield is installed, remove it first.
-2. Open the APK. If Android asks, allow this browser to install apps.
-3. Open FraudShield, sign in, go to Integrations and tap **Turn on protection**.
+1. Settings, About phone: tap **OS version** seven times.
+2. Settings, Additional settings, Developer options: turn on **USB debugging** and **Install via USB**.
+3. On the computer (Windows): `winget install Google.PlatformTools`, then open a new terminal.
+4. Remove the app from the phone, connect the cable, and run `adb install FraudShield.apk`.
+5. Turn USB debugging off again.
 
-**FraudShield-SMS.apk, with a computer and a USB cable**
-
-1. Phone: Settings, About phone, tap **OS version** (or MIUI version) seven times.
-2. Settings, Additional settings, Developer options: turn on **USB debugging** and **Install via USB**. Xiaomi asks you to sign in to a Mi account with a SIM in the phone.
-3. Computer: install Android platform tools. On Windows: `winget install Google.PlatformTools`, then open a new terminal.
-4. Connect the cable and allow the computer on the phone.
-5. `adb devices` must show your phone. Then `adb install -r FraudShield-SMS.apk` and confirm on the phone.
-6. Open the app, sign in, Integrations, **Turn on protection**, allow SMS and notifications.
-7. Turn off USB debugging again.
-
-**Both, so that Xiaomi does not stop the alerts**
-
-- Tap **Open Autostart** in the app and turn it on for FraudShield.
-- Settings, Apps, FraudShield, Battery saver: **No restrictions**.
-- Tap **Send a test alert**.
+Only unlock apps whose maker you trust, and never because a caller asks you to.
 
 ## If it does not install
 
 | Message | Reason | What to do |
 |---|---|---|
-| App not installed, package appears to be invalid | The APK has no signature (all releases up to android-v1.0.4) or the download is incomplete | Use a release from android-v2.0 on |
+| App not installed, package appears to be invalid | No signature (releases up to android-v1.0.4), or the download is incomplete | Use the latest release |
 | App not installed, conflicts with an existing package | An app with another signing key is installed | Remove the old one first |
-| Blocked by Play Protect | The SMS edition came from a browser | Use USB, or FraudShield.apk |
-| INSTALL_FAILED_USER_RESTRICTED | "Install via USB" is off | Turn it on, see above |
+| Blocked by Play Protect | In India, Play Protect can block apps from a browser that ask for SMS | Install by USB, as above |
+| INSTALL_FAILED_USER_RESTRICTED | "Install via USB" is off | Turn it on |
 
 ## Make your signing key
 
-Once only. **Keep the file and its password safe, and never commit them.** Without them you cannot publish an update that installs over the old app. Needs a JDK and the GitHub CLI (`gh auth login`). Run this outside the repository folder.
+Once only. **Keep the file and its password safe, and never commit them.** Without them you cannot publish an update that installs over the old app. Run this outside the repository folder.
 
 ```
 keytool -genkeypair -keystore fraudshield.jks -alias fraudshield -keyalg RSA -keysize 4096 -validity 10950
@@ -70,35 +61,34 @@ gh secret set ANDROID_KEY_PASSWORD -R deepmaha2006/fraudshield
 gh secret set ANDROID_KEY_ALIAS -b fraudshield -R deepmaha2006/fraudshield
 ```
 
-`gh` asks for the two passwords. Type the same one twice.
-
 ## Release
 
 Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then:
 
 ```
-git tag android-v2.0
-git push origin android-v2.0
+git tag android-v2.1
+git push origin android-v2.1
 ```
 
-The workflow builds both editions, checks the signatures and publishes them. It stops with a clear error if a secret is missing, so an unsigned APK cannot be published again.
+The workflow builds the APK, checks the signature and publishes it. It stops with a clear error if a secret is missing.
 
 ## Privacy
 
-- New SMS are sent over HTTPS to the user's own FraudShield account and saved in its detections. Old messages are never read.
-- Messages that are only an OTP stay on the phone. In other messages the OTP digits are hidden first.
-- The phone holds a token that can only send SMS and ask for alerts. Remove a phone in Integrations and its token stops working.
-- Links to other sites open in the browser. The app itself shows only `server_url` from `strings.xml`.
+- Nothing is read until the user switches it on. Both switches work alone.
+- SMS go over HTTPS to the user's own account and are saved in its detections. A message that is only an OTP stays on the phone. In other messages the OTP digits are hidden first.
+- The phone keeps short keys of the messages it has sent, not their text.
+- The phone holds a token that can only send SMS and ask for alerts. **Disconnect** in the app, or **Revoke** on the site, ends it.
+- RCS chats (blue "chat" messages) and WhatsApp are not SMS. Android gives other apps no access to them. Use Share for those.
 
 ## How it works
 
 | File | Job |
 |---|---|
-| `MainActivity.java` | Shows the site, permissions, sharing, saving, printing |
-| `assets/bridge.js` | Adds "This phone" to the Integrations page and pairs without a code |
-| `AlertJob.java` | The 15-minute check, and sending an SMS |
-| `sms/SmsReceiver.java` | Receives new SMS (SMS edition only) |
+| `MainActivity.java` | Shows the site, permissions, the way to the settings, sharing, saving, printing |
+| `assets/bridge.js` | "This phone" on the Integrations page, and connecting without a code |
+| `SmsReceiver.java` | New SMS as they arrive |
+| `AlertJob.java` | Sends SMS, looks through the inbox for older and unannounced ones, asks for new warnings every 15 minutes |
 | `Site.java` | Which pages are ours, and the OTP rules. Has unit tests |
 | `Alerts.java`, `Api.java`, `Store.java`, `SplashView.java` | Notifications, server calls, storage, opening animation |
 
-Local build: `./gradlew assembleEasyDebug` or `assembleSmsDebug`.
+Local build: `./gradlew assembleDebug`.

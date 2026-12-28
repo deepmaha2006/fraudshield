@@ -33,6 +33,9 @@ final class Site {
     /** A plain one-time code without a link. It stays on the phone. */
     static boolean isCodeOnly(String body) { return CODE.matcher(body).find() && !hasLink(body); }
 
+    /** The same message always gives the same key, so that it is sent once, however the app learned of it. */
+    static String key(String sender, String body) { return Integer.toHexString(sender.hashCode()) + Integer.toHexString(body.trim().hashCode()); }
+
     /** Blanks out one-time codes, so that the digits never leave the phone. */
     static String hideCodes(String body) {
         Matcher m = CODE.matcher(body);

@@ -142,7 +142,7 @@ function httpSignals(httpInfo, startUrl) {
 }
 
 // ------------------------------------------------------------- URL pipeline
-async function analyzeUrlUncached(input) {
+async function analyzeUrlUncached(input, passive = false) {
     const started = Date.now();
     const stages = [];
     const url = normaliseUrl(input);
@@ -159,7 +159,7 @@ async function analyzeUrlUncached(input) {
     let finalUrl = url;
     let finalBody = '';
     const reachable = lex.facts.isIp || (dnsInfo && !failed(dnsInfo) && dnsInfo.resolves);
-    if (reachable) {
+    if (reachable && !passive) {
         const httpInfo = await stage(stages, 'HTTP fetch & redirects', () => probeHttp(url), 30000);
         if (failed(httpInfo)) {
             const e = httpInfo.__error;
@@ -184,7 +184,7 @@ async function analyzeUrlUncached(input) {
             finalBody = httpInfo.final?.body || '';
         }
     } else if (dnsInfo && !failed(dnsInfo)) {
-        stages.push({ name: 'HTTP fetch & redirects', status: 'skipped', ms: 0, error: 'Host does not resolve' });
+        stages.push({ name: 'HTTP fetch & redirects', status: 'skipped', ms: 0, error: reachable ? 'Not opened on purpose' : 'Host does not resolve' });
     }
 
     // 3. If the chain ended somewhere else, the destination is what matters
@@ -268,11 +268,12 @@ async function analyzeUrlUncached(input) {
     };
 }
 
-async function analyzeUrl(input) {
-    const key = String(input).trim().toLowerCase();
+/** `passive` looks at the address, DNS and registration, but does not open the page. */
+async function analyzeUrl(input, { passive = false } = {}) {
+    const key = (passive ? 'passive ' : '') + String(input).trim().toLowerCase();
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_TTL) return { ...hit.value, cached: true };
-    const value = await limited(() => analyzeUrlUncached(input));
+    const value = await limited(() => analyzeUrlUncached(input, passive));
     // Don't pin a partial result in the cache; a retry may get through.
     if (value.stages.every(s => s.status !== 'failed')) cache.set(key, { at: Date.now(), value });
     if (cache.size > 500) cache.delete(cache.keys().next().value);
@@ -374,7 +375,10 @@ function emailHeaderSignals(meta) {
  * Analyse an email or SMS. `meta` (email only) may contain fromName, fromAddress,
  * replyTo, authResults.
  */
-async function analyzeMessage({ text = '', html = '', meta = {} } = {}) {
+// Opening such a link by itself can already take the user off a list.
+const ACTION_LINK = /unsubscri|opt-?out|(?:email|manage)-?preferences/i;
+
+async function analyzeMessage({ text = '', html = '', meta = {}, passive = false } = {}) {
     const started = Date.now();
     // Hard caps before any regex runs over attacker-supplied content.
     text = String(text || '').slice(0, 50000);
@@ -415,7 +419,7 @@ async function analyzeMessage({ text = '', html = '', meta = {} } = {}) {
     const urls = [...perDomain.values()].slice(0, 5);
     evidence.urlsFound = [...new Set(candidates)].length;
 
-    const links = await Promise.all(urls.map(u => analyzeUrl(u).catch(err => ({
+    const links = await Promise.all(urls.map(u => analyzeUrl(u, { passive: passive || (Boolean(meta.fromAddress) && ACTION_LINK.test(`${u} ${anchors.find(a => a.href === u)?.text || ''}`)) }).catch(err => ({
         kind: 'url', input: u, url: u, verdict: 'suspicious', risk: 40, confidence: 0, summary: `Could not analyse: ${err.message}`, signals: [], stages: [],
     }))));
 

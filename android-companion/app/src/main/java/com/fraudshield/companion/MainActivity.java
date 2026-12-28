@@ -238,7 +238,11 @@ public class MainActivity extends Activity {
     private void tellState() {
         try {
             tell(json("state")
-                .put("sms", !Store.hasSmsEdition(this) ? "none" : Store.granted(this, Manifest.permission.RECEIVE_SMS) ? "on" : "off")
+                .put("sms", Store.wantsSms(this))
+                .put("smsAllowed", Store.smsAllowed(this))
+                .put("smsLocked", smsRefused && !Store.smsAllowed(this))
+                .put("mail", Store.wantsMail(this))
+                .put("old", Store.prefs(this).getLong("smsCursor", 0) < Store.prefs(this).getLong("smsSince", 0))
                 .put("notify", Store.canNotify(this))
                 .put("paired", Store.paired(this))
                 .put("device", Store.prefs(this).getLong("device", 0))
@@ -252,15 +256,18 @@ public class MainActivity extends Activity {
     private void handle(JSONObject m) throws JSONException {
         String t = m.getString("t");
         if (t.equals("hello")) { tellState(); deliverShare(); }
-        else if (t.equals("allow")) askConsent();
+        else if (t.equals("allow")) askConsent(m.getString("what").equals("sms"), m.optInt("days"));
+        else if (t.equals("off")) {
+            if (m.getString("what").equals("sms")) Store.prefs(this).edit().putBoolean("sms", false).remove("smsCursor").remove("smsSince").apply();
+            else Store.prefs(this).edit().putBoolean("mail", false).apply();
+            tellState();
+        } else if (t.equals("unlock")) openAppInfo(m.optBoolean("other"));
         else if (t.equals("pair") && m.getString("token").startsWith("fsd_")) {
             Store.pair(this, m.getString("token"), m.getLong("id"), m.getString("account"));
-            AlertJob.start(this);
-            tellState();
+            finishChoice();
         } else if (t.equals("unpair")) { AlertJob.stop(this); Store.unpair(this); tellState(); }
         else if (t.equals("test")) Alerts.show(this, 0, "sms", "FraudShield test", new JSONObject().put("verdict", "malicious").put("risk", 92).put("summary", "This is only a test. Real alerts look like this."));
         else if (t.equals("background")) openBackgroundSettings();
-        else if (t.equals("settings")) open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
         else if (t.equals("print")) ((PrintManager) getSystemService(PRINT_SERVICE)).print("FraudShield report", web.createPrintDocumentAdapter("FraudShield report"), new PrintAttributes.Builder().build());
         else if (t.equals("save")) {
             toSave = Base64.decode(m.getString("data"), Base64.DEFAULT);
@@ -269,13 +276,18 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------ permission: first our own words, then Android's question
-    private void askConsent() {
-        boolean sms = Store.hasSmsEdition(this);
+    private boolean askedSms, smsRefused;
+    private int days;
+
+    private void askConsent(final boolean sms, int back) {
+        askedSms = sms;
+        days = back == 7 || back == 30 ? back : 0;
         new AlertDialog.Builder(this)
-            .setTitle(sms ? "Check new messages on this phone?" : "Send alerts to this phone?")
-            .setMessage((sms ? "FraudShield will read each new SMS when it arrives. The text goes to your FraudShield account over a secure connection, is checked for scams, and is saved there in your detections.\n\n"
-                + "Plain OTP messages stay on this phone. In other messages the OTP digits are hidden first. Old messages are not read.\n\n" : "")
-                + "It also asks your account every 15 minutes for new Gmail warnings. Dangerous ones ring, suspicious ones arrive quietly.\n\nYou can turn this off at any time on the Integrations page.")
+            .setTitle(sms ? "Let FraudShield read your SMS?" : "Get e-mail warnings here?")
+            .setMessage(sms
+                ? "FraudShield reads each new SMS" + (days > 0 ? ", and the SMS of the last " + days + " days" : "") + ". The text goes to your FraudShield account over a secure connection, is checked for scams, and is saved there in your detections.\n\n"
+                    + "Messages that are only an OTP stay on this phone. In other messages the OTP digits are hidden first.\n\nYou can switch this off at any time on this page."
+                : "This phone asks your account about every 15 minutes for new warnings from your connected Gmail. Dangerous ones ring, suspicious ones arrive quietly.\n\nYou can switch this off at any time on this page.")
             .setPositiveButton("Continue", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int w) { askAndroid(); }
             })
@@ -290,16 +302,47 @@ public class MainActivity extends Activity {
 
     private void askAndroid() {
         List<String> want = new ArrayList<String>();
-        if (Store.hasSmsEdition(this) && !Store.granted(this, Manifest.permission.RECEIVE_SMS)) want.add(Manifest.permission.RECEIVE_SMS);
+        if (askedSms && !Store.smsAllowed(this)) { want.add(Manifest.permission.RECEIVE_SMS); want.add(Manifest.permission.READ_SMS); }
         if (!Store.canNotify(this)) want.add(Store.NOTIFY);
-        if (want.isEmpty()) tell(json("allowed")); else requestPermissions(want.toArray(new String[0]), ALLOW);
+        if (want.isEmpty()) answered(); else requestPermissions(want.toArray(new String[0]), ALLOW);
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
-        if (code != ALLOW) return;
+        if (code == ALLOW) answered();
+    }
+
+    private void answered() {
+        if (askedSms && !Store.smsAllowed(this)) {
+            // Refused by the user, or by Android: apps from outside a store need "Allow restricted settings" first.
+            // The page then shows the steps. The choice is finished in onResume when the user comes back.
+            smsRefused = true;
+            tellState();
+        } else if (Store.paired(this)) finishChoice();
+        else tell(json("allowed")); // the page makes the connection and answers with "pair"
+    }
+
+    private void finishChoice() {
+        if (askedSms) Store.startSms(this, System.currentTimeMillis() - days * 24L * 60 * 60 * 1000);
+        else Store.prefs(this).edit().putBoolean("mail", true).apply();
+        smsRefused = false;
+        AlertJob.start(this);
         tellState();
-        tell(json("allowed")); // the page shows what is still off
+    }
+
+    /**
+     * The screen with "Allow restricted settings" in its menu. Xiaomi puts its own app page in front of
+     * Android's, and that menu can be missing there, so the page offers Android's own one as a second way.
+     */
+    private void openAppInfo(boolean android) {
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+        if (android) {
+            try {
+                startActivity(new Intent(i).setComponent(new ComponentName("com.android.settings", "com.android.settings.applications.InstalledAppDetails")));
+                return;
+            } catch (RuntimeException e) { /* not on this version */ }
+        }
+        open(i);
     }
 
     /** Xiaomi, Redmi and Poco stop apps in the background until "Autostart" is on. */
@@ -310,7 +353,7 @@ public class MainActivity extends Activity {
                 return;
             } catch (RuntimeException e) { /* not on this version */ }
         }
-        open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        openAppInfo(false);
     }
 
     // ------------------------------------------------------------ shared into the app, or opened from an alert
@@ -369,6 +412,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (smsRefused && Store.smsAllowed(this)) { smsRefused = false; answered(); } // back from the settings with SMS allowed
         tellState();
     }
 

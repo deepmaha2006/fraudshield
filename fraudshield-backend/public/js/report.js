@@ -151,6 +151,8 @@ const Report = (() => {
         const target = isUrl ? rep.url : (rep.links?.[0]?.url || '');
         const v = WORD[rep.verdict] ? rep.verdict : 'suspicious';
         const n = rep.signals?.length || 0;
+        // On a phone the verdict, the advice and the signs come first; the rest opens with a tap.
+        const more = (title, html) => (html ? `<details class="rx"${matchMedia('(max-width: 767px)').matches ? '' : ' open'}><summary class="rh">${title}</summary>${html}</details>` : '');
         container.innerHTML = `
           <article class="rv" data-v="${v}" style="--a:${Number(rep.risk) || 0}">
             <div class="rv-l" role="img" aria-label="Risk ${esc(rep.risk)} of 100, ${WORD[v]}">${gauge(rep.risk)}<b class="rv-n" data-roll>${esc(rep.risk)}</b></div>
@@ -165,10 +167,10 @@ const Report = (() => {
             </div>
           </article>
           <section class="rn"><h3 class="rh">What to do now</h3><ol>${NEXT[v].map((t, i) => `<li style="--i:${i}">${t}</li>`).join('')}</ol></section>
-          ${isUrl && rep.stages?.length ? `<h3 class="rh">How long each check took</h3>${trace(rep.stages)}` : ''}
           <h3 class="rh">${n ? `${n} sign${n === 1 ? '' : 's'} found` : 'Signs'}</h3>${signalList(rep.signals)}
           ${isUrl ? '' : links(rep)}
-          <h3 class="rh">Evidence</h3>${isUrl ? urlEvidence(rep) : messageEvidence(rep)}`;
+          ${more('Evidence', isUrl ? urlEvidence(rep) : messageEvidence(rep))}
+          ${isUrl && rep.stages?.length ? more('How long each check took', trace(rep.stages)) : ''}`;
 
         if (window.FTC && !FTC.calm) {
             const art = container.querySelector('.rv');

@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/deepmaha2006/fraudshield/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/fraudshield/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/deepmaha2006/fraudshield/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/fraudshield/actions/workflows/codeql.yml)
-[![160 tests](https://img.shields.io/badge/tests-160%20passing-brightgreen)](#development)
+[![170 tests](https://img.shields.io/badge/tests-170%20passing-brightgreen)](#development)
 [![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/fraudshield/security/dependabot)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue)](#license)
 [![Node.js ≥22](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs)](https://nodejs.org)
@@ -249,7 +249,7 @@ The server holds an IMAP IDLE connection; Gmail pushes each new message instantl
 
 ## Android app
 
-Download **FraudShield.apk** from the [latest release](https://github.com/deepmaha2006/fraudshield/releases/latest), sign in, and tap **Turn on protection** under Integrations. A second edition also reads new SMS. Installing, signing and releasing: [android-companion/README.md](android-companion/README.md).
+Download **FraudShield.apk** from the [latest release](https://github.com/deepmaha2006/fraudshield/releases/latest), sign in, and switch on what it may check under Integrations. You choose whether it reads SMS, e-mail warnings, or both. Installing, signing and releasing: [android-companion/README.md](android-companion/README.md).
 
 ## Development
 
@@ -325,6 +325,7 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 | `GET` | `/api/live` | Session | Server-Sent Events live feed |
 | `POST` | `/api/ingest/sms` | Device token | Receive SMS from Android companion |
 | `GET` | `/api/ingest/alerts?after=ID` | Device token | New Gmail and SMS warnings for the Android app |
+| `PUT` | `/api/integrations/gmail/scope` | Session | Which Gmail tabs to check, and how far back |
 | `GET` | `/api/cron` | CRON_SECRET | Daily maintenance (Vercel Cron) |
 | `GET` | `/healthz` | — | Health check (no DB) |
 | `GET` | `/readyz` | — | Readiness check (requires DB) |

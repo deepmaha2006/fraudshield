@@ -101,7 +101,7 @@ function numberPlaceholders(sql) {
     return out;
 }
 
-const TABLES = [...ID_TABLES, 'schema_meta', 'gmail_accounts', 'avatars'].join('|');
+const TABLES = [...ID_TABLES, 'schema_meta', 'gmail_accounts', 'gmail_seen', 'avatars'].join('|');
 // eslint-disable-next-line security/detect-non-literal-regexp -- built from the constant table list above
 const TABLE_REF = new RegExp(`\\b(FROM|JOIN|INTO|UPDATE|REFERENCES|ON|TABLE(?:\\s+IF(?:\\s+NOT)?\\s+EXISTS)?)(\\s+)(${TABLES})\\b(?!\\s*\\.)`, 'gi');
 
@@ -296,6 +296,23 @@ const MIGRATIONS = [
             created_at ${TS}
         )`);
         await run('CREATE INDEX IF NOT EXISTS idx_pair_codes_user ON device_pair_codes(user_id)');
+    },
+
+    // 6: Gmail beyond the first few inbox messages: which tabs to check, how far back to go,
+    //    and which messages are done (Gmail's own ID, the same in every folder).
+    async run => {
+        await run("ALTER TABLE gmail_accounts ADD COLUMN categories TEXT NOT NULL DEFAULT 'primary,social,promotions,updates,forums'");
+        await run('ALTER TABLE gmail_accounts ADD COLUMN mailbox TEXT');
+        await run('ALTER TABLE gmail_accounts ADD COLUMN history_uid BIGINT');
+        await run('ALTER TABLE gmail_accounts ADD COLUMN history_since TEXT');
+        await run('ALTER TABLE gmail_accounts ADD COLUMN history_left INTEGER NOT NULL DEFAULT 0');
+        await run(`CREATE TABLE IF NOT EXISTS gmail_seen (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            msg_id TEXT NOT NULL,
+            category TEXT NOT NULL,
+            created_at ${TS},
+            PRIMARY KEY (user_id, msg_id)
+        )`);
     },
 ];
 

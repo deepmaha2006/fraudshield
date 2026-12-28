@@ -305,6 +305,23 @@ const MIGRATIONS = [
         )`);
         await run('CREATE INDEX IF NOT EXISTS idx_pair_codes_user ON device_pair_codes(user_id)');
     },
+
+    // 6: Gmail beyond the first few inbox messages: which tabs to check, how far back to go,
+    //    and which messages are done (Gmail's own ID, the same in every folder).
+    async () => {
+        await run("ALTER TABLE gmail_accounts ADD COLUMN categories TEXT NOT NULL DEFAULT 'primary,social,promotions,updates,forums'");
+        await run('ALTER TABLE gmail_accounts ADD COLUMN mailbox TEXT');
+        await run('ALTER TABLE gmail_accounts ADD COLUMN history_uid BIGINT');
+        await run('ALTER TABLE gmail_accounts ADD COLUMN history_since TEXT');
+        await run('ALTER TABLE gmail_accounts ADD COLUMN history_left INTEGER NOT NULL DEFAULT 0');
+        await run(`CREATE TABLE IF NOT EXISTS gmail_seen (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            msg_id TEXT NOT NULL,
+            category TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT ${NOW},
+            PRIMARY KEY (user_id, msg_id)
+        )`);
+    },
 ];
 
 if (MIGRATIONS.length !== require('./lib/schema').SCHEMA_VERSION || (PG && pg.MIGRATIONS.length !== MIGRATIONS.length)) {
@@ -380,6 +397,7 @@ async function purgeExpired() {
     const cutoff = new Date(Date.now() - config.retentionDays * 86400000).toISOString();
     const week = new Date(Date.now() - 7 * 86400000).toISOString();
     const d = await run('DELETE FROM detections WHERE created_at < ?', [cutoff]);
+    await run('DELETE FROM gmail_seen WHERE created_at < ?', [cutoff]);
     const s = await run('DELETE FROM sessions WHERE expires_at < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)', [week, week]);
     const r = await run('DELETE FROM password_resets WHERE expires_at < ?', [week]);
     const v = await run('DELETE FROM email_verifications WHERE expires_at < ?', [week]);

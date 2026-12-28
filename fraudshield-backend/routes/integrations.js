@@ -73,10 +73,11 @@ router.post('/ingest/sms', ingestIpLimiter, authenticateDevice, deviceLimiter, a
     await run(`UPDATE devices SET messages_received = messages_received + 1, last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`, [device.id]);
     publish(device.user_id, 'integration', { type: 'device', id: device.id, status: 'seen' });
 
-    const report = await analyzeMessage({ text: body });
+    const history = b.history === true; // an older message that the user asked to have checked
+    const report = await analyzeMessage({ text: body, passive: history });
     report.channel = { type: 'sms', device: device.name, deviceId: device.id, sender, receivedAt };
     const detection = await recordDetection(device.user_id, {
-        source: 'sms', sender, subject: null, target: report.links[0]?.url || report.preview.slice(0, 160), report,
+        source: 'sms', sender, subject: null, target: report.links[0]?.url || report.preview.slice(0, 160), report, history,
     });
     res.json({
         id: detection.id,
@@ -111,7 +112,7 @@ router.get('/ingest/alerts', ingestIpLimiter, authenticateDevice, alertsLimiter,
     if (raw === undefined) return res.json({ cursor: newest, items: [] });
     const after = Number(raw), PAGE = 10;
     const items = await all(`SELECT id, source, sender, risk, verdict, summary, created_at FROM detections
-        WHERE user_id = ? AND id > ? AND id <= ? AND verdict <> 'legit' AND source IN ('gmail', 'sms') ORDER BY id LIMIT ${PAGE}`, [device.user_id, after, newest]);
+        WHERE user_id = ? AND id > ? AND id <= ? AND verdict <> 'legit' AND source IN ('gmail', 'sms') AND report NOT LIKE '%"history":true%' ORDER BY id LIMIT ${PAGE}`, [device.user_id, after, newest]);
     res.json({ cursor: items.length === PAGE ? Number(items[PAGE - 1].id) : newest, items });
 });
 
@@ -134,11 +135,12 @@ router.get('/cron', async (req, res) => {
 router.use('/integrations', authenticate, requireCsrf);
 
 router.get('/integrations', async (req, res) => {
-    const [g, devices] = await Promise.all([
-        get('SELECT email, enabled, status, last_error, messages_scanned, last_event_at, created_at FROM gmail_accounts WHERE user_id = ?', [req.user.id]),
+    const [g, devices, counts] = await Promise.all([
+        get('SELECT email, enabled, status, last_error, messages_scanned, last_event_at, created_at, categories, mailbox, history_since, history_left FROM gmail_accounts WHERE user_id = ?', [req.user.id]),
         all('SELECT id, name, platform, messages_received, last_seen_at, created_at FROM devices WHERE user_id = ? ORDER BY id', [req.user.id]),
+        all('SELECT category, COUNT(*) AS n FROM gmail_seen WHERE user_id = ? GROUP BY category', [req.user.id]),
     ]);
-    res.json({ gmail: g ? { ...g, live: gmail.watcherStatus(req.user.id) } : null, devices, serverUrls: serverUrls(req), polling: config.serverless });
+    res.json({ gmail: g ? { ...g, live: gmail.watcherStatus(req.user.id), counts: Object.fromEntries(counts.map(c => [c.category, Number(c.n)])) } : null, devices, serverUrls: serverUrls(req), polling: config.serverless });
 });
 
 router.post('/integrations/gmail', rateLimit({ name: 'gmail-connect', windowMs: 10 * 60 * 1000, max: 8, keyFn: req => `g${req.user.id}` }), validate({
@@ -153,12 +155,12 @@ router.post('/integrations/gmail', rateLimit({ name: 'gmail-connect', windowMs: 
     await run(`INSERT INTO gmail_accounts (user_id, email, secret, enabled, status, last_error, last_uid, uid_validity)
                VALUES (?, ?, ?, 1, 'connecting', NULL, NULL, NULL)
                ON CONFLICT(user_id) DO UPDATE SET email = excluded.email, secret = excluded.secret, enabled = 1,
-               status = 'connecting', last_error = NULL, last_uid = NULL, uid_validity = NULL`,
+               status = 'connecting', last_error = NULL, last_uid = NULL, uid_validity = NULL, history_uid = NULL, history_since = NULL`,
         [req.user.id, email, encrypt(appPassword)]);
     // Serverless: the console page triggers the first sync right after this response.
     if (!config.serverless) gmail.startWatcher(req.user.id).catch(err => log.error('gmail.start_failed', { uid: req.user.id, message: err.message }));
     log.security('integration.gmail_connected', { rid: req.id, uid: req.user.id, level: 'info' });
-    res.json({ message: `${config.serverless ? `Connected to ${email}. New mail is checked every minute while FraudShield is open.` : `Monitoring ${email} in real time.`} The latest messages are being analysed now.` });
+    res.json({ message: `${config.serverless ? `Connected to ${email}. New mail is checked every minute while FraudShield is open.` : `Monitoring ${email} in real time.`} The last 7 days are being checked now.` });
 });
 
 router.patch('/integrations/gmail', validate({ enabled: { type: 'boolean', required: true } }), async (req, res) => {
@@ -175,6 +177,19 @@ router.patch('/integrations/gmail', validate({ enabled: { type: 'boolean', requi
 });
 
 // Serverless hosts only: check the mailbox now. The console calls this while it is open.
+// Which tabs to check, and how far back. A newly added tab is looked through for the last days as well.
+router.put('/integrations/gmail/scope', rateLimit({ name: 'gmail-scope', windowMs: 60 * 1000, max: 12, keyFn: req => `g${req.user.id}` }), async (req, res) => {
+    const list = Array.isArray(req.body?.categories) ? gmail.CATEGORIES.filter(c => req.body.categories.includes(c)) : [];
+    const days = Number(req.body?.days);
+    if (!list.length) throw httpError(400, 'Choose at least one kind of mail.');
+    if (![0, 7, 30].includes(days)) throw httpError(400, 'Choose 0, 7 or 30 days.');
+    const { changes } = await run('UPDATE gmail_accounts SET categories = ?, history_uid = last_uid, history_since = ?, history_left = 0 WHERE user_id = ?',
+        [list.join(','), days ? gmail.daysAgo(days) : null, req.user.id]);
+    if (!changes) throw httpError(404, 'No Gmail account connected.');
+    if (!config.serverless) gmail.startWatcher(req.user.id).catch(err => log.error('gmail.start_failed', { uid: req.user.id, message: err.message }));
+    res.json({ message: days ? `Saved. The last ${days} days are being checked.` : 'Saved. New mail is checked.' });
+});
+
 router.post('/integrations/gmail/sync', rateLimit({ name: 'gmail-sync', windowMs: 60 * 1000, max: 6, keyFn: req => `g${req.user.id}` }), async (req, res) => {
     if (!config.serverless) return res.json({ synced: false }); // the IDLE watcher already does it
     const synced = await gmail.syncOnce(req.user.id).catch(err => { log.warn('gmail.sync_failed', { uid: req.user.id, message: err.message }); return false; });
@@ -184,6 +199,7 @@ router.post('/integrations/gmail/sync', rateLimit({ name: 'gmail-sync', windowMs
 router.delete('/integrations/gmail', async (req, res) => {
     await gmail.stopWatcher(req.user.id);
     await run('DELETE FROM gmail_accounts WHERE user_id = ?', [req.user.id]);
+    await run('DELETE FROM gmail_seen WHERE user_id = ?', [req.user.id]);
     publish(req.user.id, 'integration', { type: 'gmail', status: 'disconnected' });
     log.security('integration.gmail_disconnected', { rid: req.id, uid: req.user.id, level: 'info' });
     res.json({ message: 'Gmail disconnected and stored credentials deleted.' });

@@ -81,7 +81,10 @@
         auth_failed: ['down', 'Credentials rejected'], paused: ['', 'Paused'],
     };
 
+    const TABS = [['primary', 'Primary'], ['promotions', 'Promotions'], ['social', 'Social'], ['updates', 'Updates'], ['forums', 'Forums']];
+    let editing = false;
     function renderGmail() {
+        if (editing) return; // keep the choice that is not saved yet
         const g = state.gmail;
         const status = g ? (g.live || g.status) : null;
         const [dot, text] = GMAIL_STATUS[status] || ['', status || 'Not connected'];
@@ -93,24 +96,39 @@
             return;
         }
 
+        const on = new Set(g.categories.split(',')), sum = g.last_event_at ? `Last one ${timeAgo(g.last_event_at)}.` : 'Waiting for the first one.';
         $('gmail-body').innerHTML = `
-          <dl class="kv">
-            <dt>Mailbox</dt><dd class="mono">${esc(g.email)}</dd>
-            <dt>Status</dt><dd>${esc(text)}</dd>
-            <dt>Messages scanned</dt><dd>${fmtNum(g.messages_scanned)}</dd>
-            <dt>Last message</dt><dd>${g.last_event_at ? `${esc(fmtTime(g.last_event_at))} (${timeAgo(g.last_event_at)})` : '—'}</dd>
-            <dt>Connected since</dt><dd>${esc(fmtTime(g.created_at))}</dd>
-          </dl>
+          <p class="gm-who"><b>${esc(g.email)}</b><span>${fmtNum(g.messages_scanned)} mails checked. ${esc(sum)}</span></p>
           ${g.last_error ? `<div class="callout ${status === 'auth_failed' ? 'danger' : 'warn'}">${esc(g.last_error)}</div>` : ''}
+          ${g.history_since ? `<p class="gm-run"><i aria-hidden="true"></i>${g.history_left ? `${fmtNum(g.history_left)} older mails left to check` : 'Looking for older mail'}</p>` : ''}
+          <form id="gm-scope">
+            <fieldset><legend>Which mail to check</legend><div class="gm-tabs">
+              ${TABS.map(([k, t]) => `<label><input type="checkbox" name="c" value="${k}"${on.has(k) ? ' checked' : ''}><span>${t}<b>${fmtNum(g.counts[k] || 0)}</b></span></label>`).join('')}
+            </div></fieldset>
+            <label class="gm-back">Older mail <select name="days" class="select"><option value="0">Only new mail</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></label>
+            <button class="btn btn-primary" type="submit">Save and check</button>
+          </form>
+          <p class="gm-note">${g.mailbox === 'INBOX' ? 'Gmail shares only your inbox. To include archived mail, open Gmail settings, Labels, and tick Show in IMAP for All Mail.' : 'Archived mail is included. Spam is not, because Google has already caught it. The text is read on our server only to check it. A shortened copy stays in your detections.'}</p>
           <div class="row">
-            <button class="btn" id="g-toggle">${g.enabled ? 'Pause monitoring' : 'Resume monitoring'}</button>
-            <a class="btn" href="/detections.html?source=gmail">View Gmail detections</a>
-            <button class="btn btn-danger" id="g-remove" style="margin-left:auto">Disconnect</button>
+            <a class="btn" href="/detections.html?source=gmail">See results</a>
+            <button class="btn" id="g-toggle">${g.enabled ? 'Pause' : 'Resume'}</button>
+            <button class="btn btn-danger" id="g-remove">Disconnect</button>
           </div>
-          ${status === 'auth_failed' ? `<details><summary style="cursor:pointer">Replace App Password</summary>
-            <form class="row" id="gmail-form" style="margin-top:10px;flex-wrap:nowrap"><input type="hidden" name="email" value="${esc(g.email)}">
-              <input class="input mono" name="appPassword" type="password" required placeholder="new app password" autocomplete="new-password">
+          ${status === 'auth_failed' ? `<details open><summary style="cursor:pointer">Replace App Password</summary>
+            <form class="row" id="gmail-form" style="margin-top:10px"><input type="hidden" name="email" value="${esc(g.email)}">
+              <input class="input" name="appPassword" type="password" required placeholder="New App Password" autocomplete="new-password">
               <button class="btn btn-primary" type="submit">Reconnect</button></form></details>` : ''}`;
+        $('gm-scope').addEventListener('change', () => { editing = true; });
+        $('gm-scope').addEventListener('submit', async e => {
+            e.preventDefault();
+            const f = new FormData(e.target);
+            try {
+                const r = await FS.api('/integrations/gmail/scope', { method: 'PUT', body: { categories: f.getAll('c'), days: Number(f.get('days')) } });
+                editing = false;
+                FS.toast(r.message, 'success');
+                await load();
+            } catch (err) { FS.toast(err.message, 'error'); }
+        });
         $('g-toggle').addEventListener('click', async () => {
             try { const r = await FS.api('/integrations/gmail', { method: 'PATCH', body: { enabled: !g.enabled } }); FS.toast(r.message, 'success'); load(); }
             catch (err) { FS.toast(err.message, 'error'); }
