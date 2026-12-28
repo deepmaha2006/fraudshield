@@ -1,6 +1,10 @@
 # FraudShield: frontend design spec
 
-Reference studied: [unitedcarriers.com](https://unitedcarriers.com/) (built by Bearplus on Webflow). Inspected live on 26 Dec 2026 at 1536 × 726, page by page, reading computed styles, stylesheets and animation scripts.
+> **Updated 2026-12-28.** The landing page has been replaced with the tech frontend (branch `tech-frontend`). The travel / logistics reference below is retired. The new look is documented in `fraudshield-tech-frontend/README.md`: cobalt `#1A1AE6`, ink `#0F1114`, white, alert orange `#FF4B14`, yellow `#FFC247`. Oxanium 700 uppercase headings (variable weight `200..800` for pointer-weight effects), Instrument Sans for body, JetBrains Mono for labels. Square corners, 2 px ink outlines, filled buttons with two cut corners. No travel or logistics references. Everything drawn in code. Files: `css/ft-tech.css`, `css/ft-fx.css`, `css/ft-auth.css`, `js/ft-pref.js`, `js/ft-rules.js`, `js/ft-art.js`, `js/ft-stack.js`, `js/ft-sorter.js`, `js/ft-page.js`, `js/ft-shader.js`, `js/ft-fx.js`.
+
+---
+
+Reference studied (retired): [unitedcarriers.com](https://unitedcarriers.com/) (built by Bearplus on Webflow). Inspected live on 26 Dec 2026 at 1536 × 726, page by page, reading computed styles, stylesheets and animation scripts.
 Target project: [github.com/deepmaha2006/fraudshield](https://github.com/deepmaha2006/fraudshield)
 
 **How to read this file**
