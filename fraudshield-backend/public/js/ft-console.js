@@ -28,6 +28,16 @@ window.FTC = (() => {
     b.addEventListener('click', () => { try { localStorage.setItem('fs-motion', calm ? 'on' : 'off'); location.reload(); } catch { FS.toast('This browser blocks saved settings', 'error'); } }); right.prepend(b);
   }
 
+  // ── phones: the menu becomes a tab bar at the bottom, the rest moves into the account menu
+  const small = matchMedia('(max-width: 767px)'), I = { '/dashboard.html': 'overview', '/analyzer.html': 'search', '/detections.html': 'shield', '/integrations.html': 'plug', '/weekly-summary.html': 'report' };
+  $$('.console-nav a').forEach(a => { const k = Object.keys(I).find(p => a.getAttribute('href').endsWith(p)); if (!k) { a.classList.add('nav-extra'); return; } a.dataset.short = a.firstChild.textContent.trim(); a.insertAdjacentHTML('afterbegin', FS.icon(I[k])); });
+  document.addEventListener('click', e => { if (!small.matches || !e.target.closest('#topbar-avatar')) return; setTimeout(() => { const m = $('#user-menu'), out = m && $('#logout-btn', m); if (!out || $('.um', m)) return; const link = (t, h) => Object.assign(document.createElement('a'), { className: 'um', textContent: t, href: h }); const sw = Object.assign(document.createElement('button'), { className: 'um', type: 'button', textContent: calm ? 'Turn motion on' : 'Turn motion off' }); sw.addEventListener('click', () => $('.cx-motion')?.click()); out.before(link('Practice', '/practice.html'), sw); }); }, true);
+  // Typing: the tab bar steps aside for the keyboard.
+  document.addEventListener('focusin', e => root.classList.toggle('typing', e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea')));
+  document.addEventListener('focusout', () => root.classList.remove('typing'));
+  // Settings: one section open at a time on a phone.
+  const folds = $$('[data-page="settings"] section'); if (small.matches) folds.forEach((s, i) => { const h = $('h2', s); if (!h) return; s.classList.add('fold'); s.classList.toggle('shut', i > 0); h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', String(!i)); const go = () => { const shut = s.classList.toggle('shut'); h.setAttribute('aria-expanded', String(!shut)); }; h.addEventListener('click', go); h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+
   // ── ripple on press, brackets that lock onto what can be pressed
   if (!calm) {
     document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.pill,.btn,.cx-tab,.sample-btn'); if (!b || b.disabled) return; const r = b.getBoundingClientRect(), s = document.createElement('i'); s.className = 'cx-rip'; s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px'; b.append(s); setTimeout(() => s.remove(), 650); });

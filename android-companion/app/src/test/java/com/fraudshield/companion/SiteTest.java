@@ -24,6 +24,11 @@ public class SiteTest {
             assertFalse(m, Site.isCodeOnly(m));
     }
 
+    @Test public void aMessageHasOneKey() {
+        assertEquals(Site.key("VM-BANK", "Hello"), Site.key("VM-BANK", " Hello\n"));
+        assertFalse(Site.key("VM-BANK", "Hello").equals(Site.key("VM-BANC", "Hello")));
+    }
+
     @Test public void codesAreHiddenBeforeSending() {
         assertEquals("OTP ••••••, confirm at https://a.example/9999", Site.hideCodes("OTP 482913, confirm at https://a.example/9999"));
         assertEquals("•••••• is your OTP. Go to a.example", Site.hideCodes("482913 is your OTP. Go to a.example"));

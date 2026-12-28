@@ -36,18 +36,31 @@ final class Alerts {
         String advice = bad ? "Do not open links, reply, call back or share an OTP." : "Check who sent it before you open anything.";
         Intent open = new Intent(c, MainActivity.class).setAction("com.fraudshield.OPEN").putExtra(MainActivity.PAGE, "/detections.html")
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        Notification n = new Notification.Builder(c, bad ? LOUD : QUIET)
+        post(c, "d" + id, bad ? LOUD : QUIET, title, why, why + "\n\n" + advice, bad, open);
+    }
+
+    /** One quiet line when the look back through older messages is done. */
+    static void olderDone(Context c, int done, int bad) {
+        if (!Store.canNotify(c)) return;
+        createChannels(c);
+        Intent open = new Intent(c, MainActivity.class).setAction("com.fraudshield.OPEN").putExtra(MainActivity.PAGE, "/detections.html");
+        String text = bad == 0 ? "None of them looks dangerous." : bad + (bad == 1 ? " looks" : " look") + " dangerous. Tap to see them.";
+        post(c, "older", QUIET, done + " older SMS checked", text, text, bad > 0, open);
+    }
+
+    private static void post(Context c, String tag, String channel, String title, String line, String text, boolean bad, Intent open) {
+        Notification n = new Notification.Builder(c, channel)
             .setSmallIcon(R.drawable.ic_alert)
             .setColor(bad ? 0xFFFF4B14 : 0xFF1A1AE6)
             .setContentTitle(title)
-            .setContentText(why)
-            .setStyle(new Notification.BigTextStyle().bigText(why + "\n\n" + advice))
+            .setContentText(line)
+            .setStyle(new Notification.BigTextStyle().bigText(text))
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
             .build();
-        // One notification for one detection, even when the SMS answer and the regular check both report it.
-        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify("d" + id, 1, n);
+        // Same tag, same notification: the SMS answer and the regular check do not ring twice.
+        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(tag, 1, n);
     }
 }

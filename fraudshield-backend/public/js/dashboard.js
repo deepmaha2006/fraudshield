@@ -61,7 +61,7 @@
         drawn = key;
         $('range-text').textContent = `${dayLabel(trend[0].day)} to ${dayLabel(trend.at(-1).day)}`;
         $('trend-table').innerHTML = `<thead><tr><th>Day</th><th>Checks</th></tr></thead><tbody>${trend.map(d => `<tr><td>${esc(dayLabel(d.day))}</td><td>${d.total}</td></tr>`).join('')}</tbody>`;
-        const el = $('trend'), W = Math.max(300, el.clientWidth), H = 250, max = Math.max(4, ...trend.map(d => d.total)) * 1.18;
+        const el = $('trend'), W = Math.max(300, el.clientWidth), H = innerWidth < 768 ? 150 : 250, max = Math.max(4, ...trend.map(d => d.total)) * 1.18;
         const P = trend.map((d, i) => [22 + i / (trend.length - 1) * (W - 44), H - 34 - d.total / max * (H - 66)]);
         let path = `M${P[0]}`;
         for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], m = (a[0] + b[0]) / 2; path += `C${m},${a[1]} ${m},${b[1]} ${b}`; }

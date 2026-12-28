@@ -20,8 +20,8 @@ final class Api {
         boolean permanent() { return code >= 400 && code < 500 && code != 429 && code != 408; }
     }
 
-    static JSONObject sendSms(String server, String token, String sender, String body, long receivedAt) throws IOException, JSONException {
-        return call(server, token, "POST", "/api/ingest/sms", new JSONObject().put("sender", sender).put("body", body).put("receivedAt", receivedAt));
+    static JSONObject sendSms(String server, String token, String sender, String body, long receivedAt, boolean older) throws IOException, JSONException {
+        return call(server, token, "POST", "/api/ingest/sms", new JSONObject().put("sender", sender).put("body", body).put("receivedAt", receivedAt).put("history", older));
     }
 
     /** New warnings since `after`. A negative `after` only asks where to start. The server checks Gmail first. */

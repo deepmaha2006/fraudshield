@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
@@ -30,7 +30,8 @@
 .wizard-step.done { background: var(--legit); color: #fff; }
 .wizard-sep { margin: 0 6px; color: var(--note); font-size: var(--m2); }
 </style>
-<link rel="stylesheet" href="css/ft-console.css?v=20261230">
+<link rel="stylesheet" href="css/ft-console.css?v=20261232">
+<link rel="stylesheet" href="css/ft-mobile.css?v=20261232" media="(max-width: 767px)">
 <script src="js/ft-pref.js?v=20261230"></script>
 </head>
 <body class="fs console">
@@ -77,9 +78,9 @@
       <ol style="margin:0 0 16px;padding-left:22px;line-height:1.8">
         <li>Open the download and allow your browser to install apps, if Android asks.</li>
         <li>Open FraudShield and sign in with this account.</li>
-        <li>Go to Integrations and tap Turn on protection.</li>
+        <li>Go to Integrations and switch on SMS or e-mail warnings.</li>
       </ol>
-      <p style="margin:0;color:var(--note)">This edition alerts you to scam e-mails and checks what you share with it. A second edition also reads new SMS. In India, Android can block that one when it comes from a browser, so install it by USB. <a class="u-line" href="https://github.com/deepmaha2006/fraudshield/blob/main/android-companion/README.md" target="_blank" rel="noopener noreferrer">How to install the SMS edition</a></p>
+      <p style="margin:0;color:var(--note)">You decide in the app whether it may read SMS, and whether e-mail warnings ring. <a class="u-line" href="https://github.com/deepmaha2006/fraudshield/blob/main/android-companion/README.md" target="_blank" rel="noopener noreferrer">Help with installing</a></p>
     </div>
 
     <!-- paired devices -->
@@ -90,10 +91,10 @@
   </section>
 
   <!-- event log -->
-  <section class="int-panel" aria-labelledby="events-heading">
-    <h2 id="events-heading" class="head h6" style="margin-bottom:16px">Integration events</h2>
-    <ul id="events" class="int-events" style="font-size:var(--b2);color:var(--ink-72)"><li class="dim">No events yet. New mail and SMS appear here.</li></ul>
-  </section>
+  <details class="int-panel int-log">
+    <summary class="head h6">Activity log</summary>
+    <ul id="events" class="int-events" style="font-size:var(--b2);color:var(--ink-72)"><li class="dim">New mail and SMS appear here.</li></ul>
+  </details>
   <!-- Next step -->
   <div style="margin-top:8px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
     Next step: <a href="/detections.html" class="u-line">Review detections →</a>
@@ -101,8 +102,8 @@
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261230"></script>
-<script src="js/ft-console.js?v=20261230"></script>
-<script src="js/integrations.js?v=20261231"></script>
+<script src="js/core.js?v=20261232"></script>
+<script src="js/ft-console.js?v=20261232"></script>
+<script src="js/integrations.js?v=20261232"></script>
 </body>
 </html>

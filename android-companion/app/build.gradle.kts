@@ -12,16 +12,8 @@ android {
         minSdk = 26 // Android 8
         targetSdk = 34
         // Raise versionCode for every release: Android refuses to install an older number over a newer one.
-        versionCode = 20
-        versionName = "2.0"
-    }
-
-    // easy: no SMS permission. Installs from the website.
-    // sms:  reads each new SMS. In India, Play Protect can block this one when it comes from a browser: install it by USB.
-    flavorDimensions += "edition"
-    productFlavors {
-        create("easy") { dimension = "edition" }
-        create("sms") { dimension = "edition" }
+        versionCode = 21
+        versionName = "2.1"
     }
 
     // CI passes an absolute path. A relative one would be looked up inside app/, which is how the

@@ -1,6 +1,6 @@
 name: Build and release Android APK
 
-# Push a tag such as android-v2.0 to build, sign, check and publish both editions.
+# Push a tag such as android-v2.0 to build, sign, check and publish FraudShield.apk.
 on:
   push:
     tags:
@@ -11,7 +11,7 @@ concurrency: android-${{ github.ref }}
 
 jobs:
   build:
-    name: Build signed APKs
+    name: Build signed APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -52,16 +52,15 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testEasyReleaseUnitTest assembleEasyRelease assembleSmsRelease
+        run: ./gradlew --no-daemon testReleaseUnitTest assembleRelease
 
       - name: Check the signature before anyone can download it
         run: |
           mkdir out
-          cp android-companion/app/build/outputs/apk/easy/release/app-easy-release.apk out/FraudShield.apk
-          cp android-companion/app/build/outputs/apk/sms/release/app-sms-release.apk out/FraudShield-SMS.apk
+          # Without a signature Gradle names it app-release-unsigned.apk, and this line fails.
+          cp android-companion/app/build/outputs/apk/release/app-release.apk out/FraudShield.apk
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for f in out/*.apk; do "$TOOLS/apksigner" verify --verbose "$f"; "$TOOLS/zipalign" -c 4 "$f"; done
-          if "$TOOLS/aapt2" dump permissions out/FraudShield.apk | grep -q SMS; then echo "::error::The easy edition must not ask for SMS."; exit 1; fi
           (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@v4
@@ -76,13 +75,11 @@ jobs:
           name: FraudShield for Android ${{ github.ref_name }}
           make_latest: true
           body: |
-            **FraudShield.apk** installs from your phone's browser. Alerts for scam e-mails, and checks for what you share with it.
-            **FraudShield-SMS.apk** also reads new SMS. In India, Play Protect can block it when it comes from a browser. Install it by USB.
+            Download **FraudShield.apk**, open it and sign in. Under Integrations you decide what it may check: SMS, e-mail, or both.
 
-            Help: [android-companion/README.md](https://github.com/${{ github.repository }}/blob/main/android-companion/README.md)
+            If Android locks the SMS permission, the app shows the steps. Help: [android-companion/README.md](https://github.com/${{ github.repository }}/blob/main/android-companion/README.md)
           files: |
             out/FraudShield.apk
-            out/FraudShield-SMS.apk
             out/SHA256SUMS.txt
 
       - name: Remove the signing key

@@ -1,6 +1,6 @@
 function (word) {
   'use strict';
-  // Runs inside our own site, only in the Android app. Adds the "This phone" switch and connects
+  // Runs inside our own site, only in the Android app. Adds the "This phone" switches and connects
   // saving, printing and sharing to Android. MainActivity.java is the other side.
   if (window.__fsApp) return false;
   window.__fsApp = true;
@@ -26,11 +26,10 @@ function (word) {
     else if (m.t === 'image') image(m.image);
   }
 
-  // ---- the server side of the switch, with the session of this page
+  // ---- the server side of the switches, with the session of this page
   async function call(method, path, body) {
     const s = await fetch('/api/session', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null));
     if (!s) throw new Error('Sign in first.');
-    if (!method) return s;
     const r = await fetch('/api' + path, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': s.csrf }, body: body && JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.message || 'The server did not accept this.'), { status: r.status });
@@ -40,25 +39,43 @@ function (word) {
     if (busy) return;
     busy = true; draw();
     try {
-      const me = await call();
-      if (!S.paired || S.account !== me.user.email) {
-        const d = await call('POST', '/integrations/devices', { name: S.model.slice(0, 60) });
-        send('pair', { token: d.token, id: d.id, account: d.email });
-      }
-      toast('This phone is protected.', 'success');
+      const d = await call('POST', '/integrations/devices', { name: S.model.slice(0, 60) });
+      send('pair', { token: d.token, id: d.id, account: d.email });
     } catch (e) { toast(e.message, 'error'); }
     busy = false; draw();
   }
-  async function off() {
+  async function leave() {
     if (busy) return;
     busy = true; draw();
-    try { await call('DELETE', '/integrations/devices/' + S.device); } catch (e) { if (e.status !== 404) toast('Turned off on this phone. The server could not be told: ' + e.message, 'error'); }
+    try { await call('DELETE', '/integrations/devices/' + S.device); } catch (e) { if (e.status !== 404) toast('Disconnected on this phone. The server could not be told: ' + e.message, 'error'); }
     send('unpair');
     busy = false;
   }
 
   // ---- "This phone", on the Integrations page
-  const ago = t => (t ? Math.max(0, Math.round((Date.now() - t) / 6e4)) + ' min ago' : 'soon');
+  const CSS = `.pwa-install-btn{display:none!important}
+#fs-phone{margin-bottom:18px}#fs-phone p{margin:0}#fs-phone .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line-bold)}#fs-phone .r:first-child{border-top:0;padding-top:0}#fs-phone .r b{font-size:17px}#fs-phone .r p{grid-column:1;color:var(--note);font-size:15px}#fs-phone .w{grid-column:1/-1;margin-top:8px}
+#fs-phone .sw{grid-area:1/2/3/3;position:relative;width:58px;height:44px;border:0;background:none;cursor:pointer}#fs-phone .sw::before{content:'';position:absolute;inset:7px 0;background:#A9ADBF;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background-color .3s}#fs-phone .sw::after{content:'';position:absolute;left:5px;top:12px;width:20px;height:20px;background:#fff;clip-path:polygon(50% 0,100% 16%,100% 60%,50% 100%,0 60%,0 16%);transition:translate .35s cubic-bezier(.3,1.6,.5,1)}#fs-phone .sw[aria-checked=true]::before{background:#1A1AE6}#fs-phone .sw[aria-checked=true]::after{translate:28px 0}#fs-phone .sw:disabled{opacity:.5}
+#fs-phone .lock{background:#FFC247;color:#0F1114;margin:4px 0 14px;padding:16px}#fs-phone .lock b{font-size:18px}#fs-phone .lock ol{margin:10px 0 14px;padding-left:22px;line-height:1.5}#fs-phone .lock li{margin-bottom:5px}#fs-phone .lock p{margin-top:12px;font-size:15px}
+#fs-phone .bs{display:flex;flex-wrap:wrap;gap:8px}#fs-phone select{min-height:44px;width:100%;padding:0 10px;border:2px solid var(--ink);background:#fff;font:500 16px var(--f-body)}`;
+  document.head.append(el('style', { textContent: CSS }));
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return !t ? 'not yet' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+  const btn = (text, onclick, cls = 'btn btn-sm') => el('button', { type: 'button', className: cls, textContent: text, onclick });
+  let days = '0', opened = false;
+  function row(title, text, on, click, ...more) {
+    const sw = el('button', { type: 'button', className: 'sw', disabled: busy, onclick: click });
+    sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(on)); sw.setAttribute('aria-label', title);
+    return el('div', { className: 'r' }, el('b', { textContent: title }), el('p', { textContent: text }), sw, ...more.filter(Boolean).map(m => { m.classList.add('w'); return m; }));
+  }
+  // Android itself blocks SMS for apps from outside a store. Only the owner of the phone can lift that, in the settings.
+  function lock() {
+    const li = t => el('li', { textContent: t });
+    return el('div', { className: 'lock' }, el('b', { textContent: 'Android has locked SMS for this app' }),
+      el('ol', {}, li('Tap Open app info.'), li('Tap the three dots at the top right.'), li('Tap Allow restricted settings and confirm with your PIN.'), li('Come back here and switch on SMS again.')),
+      el('div', { className: 'bs' }, btn('Open app info', () => { opened = true; send('unlock'); draw(); }, 'btn btn-sm btn-primary'), btn('Try again', () => send('allow', { what: 'sms', days: Number(days) }))),
+      el('p', { textContent: opened ? 'No three dots there? Open the other settings page, or scroll to the end of the first one.' : 'Android asks this for every app that does not come from an app store. Only do it for apps you trust.' }),
+      ...(opened ? [el('div', { className: 'bs', style: 'margin-top:8px' }, btn('Other settings page', () => send('unlock', { other: true })))] : []));
+  }
   function draw() {
     if (!S) return;
     strip();
@@ -67,36 +84,28 @@ function (word) {
     $('#android-heading').textContent = 'This phone';
     [...box.children].forEach(c => { if (c.id !== 'fs-phone' && !c.matches('.int-panel-head') && !$('#devices', c)) c.style.display = 'none'; });
     let p = $('#fs-phone');
-    if (!p) { p = el('div', { id: 'fs-phone' }); $('.int-panel-head', box).after(p); }
-    const row = (ok, name, text, fix) => {
-      const mark = el('i', { ariaHidden: 'true' });
-      mark.style.cssText = `flex:none;width:18px;height:18px;margin-top:3px;background:${ok ? '#14975A' : '#FF4B14'};clip-path:polygon(50% 0,100% 16%,100% 60%,50% 100%,0 60%,0 16%)`;
-      const t = el('div', {}, el('b', { textContent: name }), el('div', { textContent: text }));
-      t.style.flex = '1';
-      const r = el('div', {}, mark, t);
-      r.style.cssText = 'display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line-bold)';
-      if (fix) t.append(el('button', { className: 'btn btn-sm', type: 'button', textContent: fix[0], onclick: fix[1], style: 'margin-top:10px' }));
-      return r;
-    };
-    const kids = [];
-    if (!S.paired) {
-      kids.push(el('p', { textContent: S.sms === 'none' ? 'Get an alert on this phone when a scam e-mail arrives. No code needed.' : 'Get an alert when a scam SMS or e-mail arrives. No code needed.' }));
-    } else {
-      kids.push(row(true, 'Connected', S.account + '. Last check: ' + ago(S.lastCheck) + '.'));
-      if (S.sms !== 'none') kids.push(S.sms === 'on' ? row(true, 'New SMS are checked', 'Plain OTP messages stay on this phone.') : row(false, 'SMS are not checked', 'Allow SMS. If the button does nothing, open App settings, Permissions, SMS.', ['Allow SMS', () => send('allow')]));
-      else kids.push(row(false, 'SMS are not read by this edition', 'Hold a message, tap Share and choose FraudShield to check it.'));
-      kids.push(S.notify ? row(true, 'Alerts are on', 'Dangerous messages ring, suspicious ones arrive quietly.', ['Send a test alert', () => send('test')]) : row(false, 'Alerts are off', 'Allow notifications, or you will not see a warning.', ['Allow alerts', () => send('allow')]));
-      kids.push(row(S.battery, S.battery ? 'Runs in the background' : 'The phone may stop the background check', 'On Redmi, Xiaomi and Poco: turn on Autostart for FraudShield, and set Battery saver to No restrictions.', ['Open Autostart', () => send('background')]));
+    if (!p) { p = el('div', { id: 'fs-phone' }); $('.int-panel-head', box).after(p); if (!S.paired) box.parentElement.insertBefore(box, box.parentElement.querySelector('section')); }
+    const sms = S.paired && S.sms, mail = S.paired && S.mail;
+    const back = el('select', { ariaLabel: 'Older SMS', onchange: e => { days = e.target.value; if (sms && Number(days)) send('allow', { what: 'sms', days: Number(days) }); } }, ...[['0', 'Only new SMS'], ['7', 'Also the last 7 days'], ['30', 'Also the last 30 days']].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === days })));
+    const kids = [
+      row('SMS', !sms ? 'Checks each new message. A plain OTP never leaves the phone.' : !S.smsAllowed ? 'Android has taken the permission back. Switch off and on again.' : S.old ? 'New messages are checked. Older ones are being checked now.' : 'Each new message is checked.', sms && S.smsAllowed,
+        () => (sms ? send('off', { what: 'sms' }) : send('allow', { what: 'sms', days: Number(days) })), S.smsLocked ? null : back),
+      ...(S.smsLocked ? [lock()] : []),
+      row('E-mail warnings', mail ? 'Last looked: ' + ago(S.lastCheck) + '. Choose which mail under Gmail.' : 'Rings when a dangerous mail arrives in your connected Gmail.', mail, () => send(mail ? 'off' : 'allow', { what: 'mail' })),
+    ];
+    if (sms || mail) {
+      const tools = [btn('Test alert', () => send('test')), btn('Autostart', () => send('background')), btn('Disconnect', leave)];
+      const note = !S.notify ? 'Notifications are off for this app, so you will not see warnings. Switch one of the choices off and on again.' : S.battery ? 'Connected to ' + S.account + '.' : 'Redmi, Xiaomi and Poco: switch on Autostart, and set Battery saver to No restrictions. Otherwise the phone stops the checks.';
+      kids.push(el('div', { className: 'r' }, el('p', { textContent: note, style: 'grid-column:1/-1' }), el('div', { className: 'bs w' }, ...tools)));
     }
-    const main = el('button', { className: S.paired ? 'btn' : 'pill pill-fill', type: 'button', disabled: busy, textContent: busy ? 'One moment' : S.paired ? 'Turn off on this phone' : 'Turn on protection', onclick: S.paired ? off : () => send('allow') });
-    const more = el('button', { className: 'btn', type: 'button', textContent: 'App settings', onclick: () => send('settings') });
-    const foot = el('div', { style: 'display:flex;flex-wrap:wrap;gap:10px;margin-top:18px' }, main, more);
-    p.replaceChildren(...kids, foot);
-    p.style.marginBottom = '22px';
+    // Someone else signed in here: this phone still belongs to the first account.
+    const me = typeof FS !== 'undefined' && FS.user?.email;
+    if (S.paired && me && S.account && S.account !== me) kids.splice(0, kids.length, el('div', { className: 'lock' }, el('b', { textContent: 'This phone is connected to ' + S.account }), el('p', { textContent: 'Disconnect it first to use it with ' + me + '.' }), el('div', { className: 'bs', style: 'margin-top:12px' }, btn('Disconnect', leave, 'btn btn-sm btn-primary'))));
+    p.replaceChildren(...kids);
   }
   function strip() {
     const old = $('#fs-strip');
-    if (S.paired || document.body.dataset.page !== 'overview') { old?.remove(); return; }
+    if ((S.paired && (S.sms || S.mail)) || document.body.dataset.page !== 'overview') { old?.remove(); return; }
     if (old) return;
     const a = el('a', { id: 'fs-strip', href: '/integrations.html', textContent: 'This phone is not protected yet. Turn on alerts' });
     a.style.cssText = 'display:block;padding:14px var(--pad);background:#FFC247;color:#0F1114;font-weight:600;text-decoration:underline;text-underline-offset:4px';
@@ -125,6 +134,5 @@ function (word) {
     r.readAsDataURL(b);
   };
   window.print = () => send('print');
-  document.head.append(el('style', { textContent: '.pwa-install-btn{display:none!important}' }));
   return true;
 }

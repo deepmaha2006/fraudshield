@@ -148,3 +148,12 @@
   .console #high td, .console #sessions td { padding: 0; border: 0; width: auto !important; min-width: 0; overflow-wrap: anywhere; }
   .console #high .cell-main, .console #sessions td:first-child { flex: 1 0 100%; max-width: 100%; }
 }
+/* Gmail: which mail to check */
+.console-nav a > svg { display: none; }
+#gmail-body .gm-who { display: grid; gap: 2px; margin: 0 0 14px; } .gm-who b { font-size: 19px; overflow-wrap: anywhere; } .gm-who span, .gm-note { color: var(--note); font-size: 16px; }
+#gmail-body .gm-run { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-weight: 600; } .gm-run i { width: 46px; height: 8px; background: linear-gradient(90deg, var(--hot) 50%, transparent 50%) 0 0 / 16px 100%; animation: cx-belt .6s linear infinite; } @keyframes cx-belt { to { background-position: 16px 0; } }
+#gm-scope { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 18px; margin: 0 0 14px; } #gm-scope fieldset { flex: 1 0 100%; border: 0; margin: 0; padding: 0; } #gm-scope legend { padding: 0 0 10px; font-weight: 600; }
+.gm-tabs { display: flex; flex-wrap: wrap; gap: 8px; } .gm-tabs label { position: relative; cursor: pointer; } .gm-tabs input { position: absolute; opacity: 0; inset: 0; } .gm-tabs span { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; background: var(--mist); transition: background-color .25s, color .25s; } .gm-tabs span::before { content: ''; width: 14px; height: 8px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; rotate: -45deg; translate: 0 -2px; opacity: 0; clip-path: inset(-3px 100% -3px -3px); transition: clip-path .3s var(--e-out); } .gm-tabs b { font: 700 15px var(--f-head); opacity: .7; }
+.gm-tabs input:checked + span { background: var(--blue); color: #fff; } .gm-tabs input:checked + span::before { opacity: 1; clip-path: inset(-3px); } .gm-tabs input:focus-visible + span { outline: 3px solid var(--hot); outline-offset: 2px; }
+.gm-back { display: grid; gap: 6px; font-weight: 600; } .gm-back select { min-height: 48px; padding: 0 12px; border: 2px solid var(--ink); font-size: 16px; } #gmail-body .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.int-log summary { cursor: pointer; } .rx > summary { cursor: pointer; }

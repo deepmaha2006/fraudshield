@@ -29,7 +29,9 @@ function toRow(d) {
  * @param {number} userId
  * @param {object} opts { source, sender, subject, target, report }
  */
-async function recordDetection(userId, { source, sender = null, subject = null, target, report }) {
+async function recordDetection(userId, { source, sender = null, subject = null, target, report, history = false }) {
+    // Older mail and SMS that the user asked to have checked: recorded, but never rings or sends an e-mail.
+    if (history) report.history = true;
     const { lastID } = await run(
         `INSERT INTO detections (user_id, source, kind, sender, subject, target, risk, verdict, confidence, summary, report)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -39,7 +41,7 @@ async function recordDetection(userId, { source, sender = null, subject = null, 
     const row = await get('SELECT * FROM detections WHERE id = ?', [lastID]);
     publish(userId, 'detection', toRow(row));
 
-    if (report.risk >= ALERT_THRESHOLD) {
+    if (report.risk >= ALERT_THRESHOLD && !history) {
         const alert = get('SELECT full_name, email, email_high_risk_enabled, email_verified_at FROM users WHERE id = ?', [userId])
             .then(user => {
                 // Only verified addresses: otherwise anyone could register a victim's address and

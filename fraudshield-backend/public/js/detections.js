@@ -21,13 +21,13 @@
     const statusChip = s => `<span class="badge ${s === 'open' ? 'info' : 'neutral'}">${esc(STATUS_LABEL[s] || s)}</span>`;
     const row = d => `
       <tr class="clickable" data-id="${d.id}" tabindex="0">
-        <td class="mono dim">${d.id}</td>
-        <td class="nowrap dim">${esc(fmtTime(d.created_at))}</td>
-        <td class="nowrap">${sourceLabel(d.source)}</td>
+        <td class="mono dim col-no">${d.id}</td>
+        <td class="nowrap dim col-when">${esc(fmtTime(d.created_at))}</td>
+        <td class="nowrap col-from">${sourceLabel(d.source)}</td>
         <td class="cell-main"><div class="t ${d.subject ? '' : 'mono'}">${esc(d.subject || (d.kind === 'url' || /^https?:/i.test(d.target) ? defang(d.target) : d.target))}</div>
           <div class="s">${esc([d.sender, d.summary].filter(Boolean).join(' — '))}</div></td>
-        <td>${verdictBadge(d.verdict)}</td>
-        <td>${riskBar(d.risk)}</td>
+        <td class="col-v">${verdictBadge(d.verdict)}</td>
+        <td class="col-r">${riskBar(d.risk)}</td>
         <td data-status>${statusChip(d.status)}</td>
         <td class="col-del" style="white-space:nowrap">
           <span class="qact">
