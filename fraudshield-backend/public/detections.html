@@ -9,10 +9,10 @@
 <title>Detections · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261229">
-<link rel="stylesheet" href="css/fs-base.css?v=20261229">
-<link rel="stylesheet" href="css/fs-console.css?v=20261229">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261230">
+<link rel="stylesheet" href="css/fs-base.css?v=20261230">
+<link rel="stylesheet" href="css/fs-console.css?v=20261230">
 <style>
 .det-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
 .det-search { flex: 1; min-width: 160px; border: 0; border-bottom: 1px solid var(--line-bold); padding: 7px 0; font: 500 var(--b2)/1 var(--f-body); background: none; color: var(--ink); outline: 0; }
@@ -57,13 +57,15 @@ tr.clickable:is(:hover,:focus-within) .qact-btn { opacity: 1; }
 .qact-btn.safe:hover { color: var(--legit); }
 .qact-btn.scam:hover { color: var(--malicious); }
 </style>
+<link rel="stylesheet" href="css/ft-console.css?v=20261230">
+<script src="js/ft-pref.js?v=20261230"></script>
 </head>
 <body class="fs console">
 <nav class="console-bar">
   <a class="wordmark" href="/">FraudShield</a>
   <div class="console-nav">
     <a href="/dashboard.html">Overview</a>
-    <a href="/analyzer.html">Investigate</a>
+    <a href="/analyzer.html">Check</a>
     <a href="/detections.html" aria-current="page">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
@@ -156,9 +158,10 @@ tr.clickable:is(:hover,:focus-within) .qact-btn { opacity: 1; }
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261231"></script>
-<script src="js/report.js?v=20261229"></script>
-<script src="js/drawer.js?v=20261229"></script>
+<script src="js/core.js?v=20261230"></script>
+<script src="js/ft-console.js?v=20261230"></script>
+<script src="js/report.js?v=20261230"></script>
+<script src="js/drawer.js?v=20261230"></script>
 <script src="js/detections.js?v=20261230"></script>
 </body>
 </html>

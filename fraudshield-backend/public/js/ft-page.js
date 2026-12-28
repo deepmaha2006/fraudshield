@@ -447,7 +447,7 @@
       top.classList.toggle('open', v);
       burger.setAttribute('aria-expanded', v);
     };
-  $$('a[href^="#"]').forEach(a =>
+  $$('a[href^="#"]:not([href="#"])').forEach(a =>
     a.addEventListener('click', e => {
       const t = $(a.getAttribute('href'));
       if (!t) return;

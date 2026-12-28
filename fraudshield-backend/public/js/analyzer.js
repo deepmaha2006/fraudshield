@@ -1,242 +1,209 @@
-// analyzer.js — manual investigation (URL, message text, screenshot OCR).
+// analyzer.js : check a link, a message or a screenshot.
 
 (async () => {
     if (!(await FS.init())) return;
-    const { esc, icon, verdictBadge, riskBar, timeAgo, defang } = FS;
+    const { esc, verdictBadge, riskBar, timeAgo, defang } = FS;
+    const { calm, isLink } = FTC;
     const $ = id => document.getElementById(id);
     const result = $('result');
-
-    document.querySelectorAll('[data-icon]').forEach(el => { el.outerHTML = icon(el.dataset.icon); });
+    const lab = $('lab');
 
     // ---- tabs
-    const tabs = document.querySelectorAll('.tab');
-    function selectTab(name) {
-        tabs.forEach(t => { const on = t.dataset.tab === name; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
+    const tabs = [...document.querySelectorAll('.cx-tab')];
+    const IDLE = { url: FTStack.draw[0], message: FTC.draw.message, screenshot: FTC.draw.screenshot };
+    const stage = FTC.play($('stage'), IDLE.url);
+    let current = 'url';
+    let busy = false;
+    function selectTab(name, focus) {
+        current = name;
+        tabs.forEach(t => { const on = t.dataset.tab === name; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
         document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== name));
+        if (!busy) stage.set(IDLE[name]);
     }
-    tabs.forEach(t => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+    tabs.forEach((t, i) => {
+        t.addEventListener('click', () => selectTab(t.dataset.tab));
+        t.addEventListener('keydown', e => {
+            const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+            if (d) { e.preventDefault(); selectTab(tabs[(i + d + tabs.length) % tabs.length].dataset.tab, true); }
+        });
+    });
 
-    // ---- run an analysis
-    const URL_STAGES = ['URL structure', 'DNS resolution', 'HTTP fetch & redirects', 'TLS certificate', 'Domain registration (RDAP)', 'Page content analysis'];
-    const MSG_STAGES = ['Language signals', 'Link extraction', 'Live link analysis'];
+    // ---- while the server works: show what it is doing. The page only learns the timings at the end, so
+    //      this cycles through drawings and a real clock, and never pretends a step has finished.
+    const WAIT = ['Taking the address apart', 'Looking up the name', 'Following every redirect', 'Opening the certificate', 'Asking the registry', 'Reading the page'];
+    let ticker = null;
+    function startWait(kind) {
+        const t0 = performance.now();
+        const steps = kind === 'url' ? FTStack.draw.map((d, i) => [d, WAIT[i]])
+            : [[IDLE[kind], kind === 'message' ? 'Reading the words' : 'Reading the picture'], ...[0, 2, 5].map(i => [FTStack.draw[i], WAIT[i]])];
+        let k = -1;
+        const tick = () => {
+            const s = (performance.now() - t0) / 1000;
+            $('clock').textContent = `${s.toFixed(1)} s`;
+            const i = Math.floor(s / 1.7) % steps.length;
+            if (i !== k) { k = i; stage.set(steps[i][0]); FTC.decode($('stage-t'), steps[i][1]); }
+        };
+        busy = true; lab.classList.add('busy'); tick(); ticker = setInterval(tick, 100);
+    }
+    function endWait() {
+        clearInterval(ticker); busy = false; lab.classList.remove('busy');
+        $('clock').textContent = ''; $('stage-t').textContent = 'What this check looks at'; stage.set(IDLE[current]);
+    }
 
-    const WHAT_DO = {
-        malicious:  'Do not click any links. Block the sender and report as spam. If you already clicked a link or entered your details, change your password now and contact your bank.',
-        suspicious: 'Be cautious. Do not share personal information or make payments through this link. Verify the sender independently before responding.',
-        legitimate: 'This looks safe based on our checks. Stay careful with unexpected requests for personal information.',
-    };
-
-    async function run(button, label, stages, request) {
-        const original = button.textContent;
+    async function run(button, kind, request) {
+        if (busy) return;
+        const label = button.innerHTML;
         button.disabled = true;
-        button.innerHTML = '<span class="spinner"></span> Analysing';
-        result.classList.remove('hidden');
-        Report.renderPending(result, label, stages);
-        result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        button.innerHTML = '<span class="spinner"></span>Checking';
+        result.classList.add('hidden');
+        startWait(kind);
         try {
             const { detection, report } = await request();
+            result.classList.remove('hidden');
             Report.render(result, report, detection);
-
-            // Tap signals for info: add category explanation tooltip to each signal row.
-            const SIG_CAT_INFO = {
-                domain:   'Checks domain registration age, TLD reputation, and naming patterns.',
-                tls:      'Checks HTTPS certificate validity, issuer trust, and security config.',
-                dns:      'Checks DNS records including MX, SPF, DMARC, and IP routing.',
-                url:      'Checks URL structure, length, entropy, and obfuscation patterns.',
-                content:  'Checks webpage content, forms, password fields, and loaded scripts.',
-                email:    'Checks email authentication headers and sender identity.',
-                network:  'Checks IP address reputation and network characteristics.',
-                language: 'Checks text for urgency cues, grammar patterns, and scam language.',
-                redirect: 'Checks redirect chains and final landing page behaviour.',
-            };
-            result.querySelectorAll('.signals tr').forEach(tr => {
-                const lbl = tr.querySelector('.lbl');
-                const catEl = tr.querySelector('.cat');
-                if (!lbl || !catEl) return;
-                const info = SIG_CAT_INFO[catEl.textContent.trim().toLowerCase()];
-                if (!info) return;
-                const td = lbl.closest('td');
-                td.classList.add('sig-row');
-                td.style.cursor = 'help';
-                td.setAttribute('tabindex', '0');
-                td.setAttribute('title', 'Tap for more info');
-                const tip = document.createElement('div');
-                tip.className = 'sig-tip';
-                tip.setAttribute('role', 'tooltip');
-                tip.textContent = info;
-                td.appendChild(tip);
-                const toggle = e => {
-                    e.stopPropagation();
-                    const opening = !td.classList.contains('tip-open');
-                    result.querySelectorAll('.sig-row.tip-open').forEach(el => el.classList.remove('tip-open'));
-                    if (opening) td.classList.add('tip-open');
-                };
-                td.addEventListener('click', toggle);
-                td.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
-            });
-
-            const advice = detection?.verdict && WHAT_DO[detection.verdict];
-            if (advice) {
-                const box = document.createElement('div');
-                box.className = 'what-do-box';
-                const strong = document.createElement('strong');
-                strong.textContent = 'What should I do now?';
-                box.appendChild(strong);
-                box.appendChild(document.createTextNode(advice));
-                result.appendChild(box);
-            }
-            loadHistory();
+            result.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+            loadHistory().catch(() => {});
         } catch (err) {
-            result.innerHTML = `<div class="panel-body"><div class="callout danger">${esc(err.message)}</div></div>`;
+            result.classList.remove('hidden');
+            result.innerHTML = `<p class="callout danger" role="alert">${esc(err.message)}</p>`;
         } finally {
-            button.disabled = false;
-            button.textContent = original;
+            endWait();
+            button.innerHTML = label;
+            button.disabled = kind === 'screenshot' ? !file : false;
         }
     }
 
+    // ---- link: the address is taken apart while you type (in the browser, nothing is opened)
+    const urlInput = $('url-input');
+    function showParts() {
+        const v = urlInput.value.trim();
+        let parts = [];
+        try { if (v && isLink(v)) parts = FSRules.url(v).parts; } catch { /* half-typed address */ }
+        $('cut').innerHTML = parts.map(([t, c, w], i) => `<div class="${c}" style="--i:${i}"><b>${esc(t)}</b><span>${esc(w)}</span></div>`).join('');
+        $('cut-note').classList.toggle('hidden', !parts.length);
+    }
+    urlInput.addEventListener('input', showParts);
     $('form-url').addEventListener('submit', e => {
         e.preventDefault();
-        const url = $('url-input').value.trim();
-        if (!url) return;
-        run($('url-submit'), url, URL_STAGES, () => FS.api('/analyze/url', { method: 'POST', body: { url } }));
+        const url = urlInput.value.trim();
+        if (!url) { urlInput.focus(); return; }
+        run($('url-submit'), 'url', () => FS.api('/analyze/url', { method: 'POST', body: { url } }));
     });
 
+    // ---- message: risky words light up while you type
+    const msg = $('msg-text');
+    const hl = $('hl');
+    function light() {
+        const t = msg.value;
+        let h = '', at = 0, i = 0;
+        for (const m of FSRules.check(t).marks) {
+            if (m.i < at) continue;
+            h += `${esc(t.slice(at, m.i))}<mark class="${m.k === 'link' ? 'link' : ''}" style="--i:${i++}">${esc(t.slice(m.i, m.i + m.n))}</mark>`;
+            at = m.i + m.n;
+        }
+        hl.innerHTML = `${h}${esc(t.slice(at))}\n`;
+        hl.scrollTop = msg.scrollTop;
+    }
+    let wait;
+    msg.addEventListener('input', () => { hl.textContent = ''; clearTimeout(wait); wait = setTimeout(light, 220); });
+    msg.addEventListener('scroll', () => { hl.scrollTop = msg.scrollTop; });
     $('form-message').addEventListener('submit', e => {
         e.preventDefault();
-        const text = $('msg-text').value.trim();
-        if (!text) return;
-        run($('msg-submit'), text.slice(0, 140), MSG_STAGES, () =>
-            FS.api('/analyze/message', { method: 'POST', body: { text, sender: $('msg-sender').value.trim() || undefined } }));
+        const text = msg.value.trim();
+        if (!text) { msg.focus(); return; }
+        run($('msg-submit'), 'message', () => FS.api('/analyze/message', { method: 'POST', body: { text, sender: $('msg-sender').value.trim() || undefined } }));
     });
 
-    // ---- screenshot
+    // ---- screenshot: click, drop or paste
     const shotInput = $('shot-input');
     const dz = $('dropzone');
-    let file = null;
+    const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp'];
     const MAX_SHOT = 4 * 1024 * 1024; // the hosting platform refuses request bodies over 4.5 MB
-    const setFile = f => {
-        if (f && f.size > MAX_SHOT) { FS.toast('Screenshot must be under 4 MB.', 'error'); f = null; shotInput.value = ''; }
+    let file = null;
+    function setFile(f) {
+        if (f && !TYPES.includes(f.type)) { FS.toast('Use a PNG, JPG, WebP or BMP picture.', 'error'); f = null; }
+        if (f && f.size > MAX_SHOT) { FS.toast('The picture must be under 4 MB.', 'error'); f = null; }
+        if (!f) shotInput.value = '';
         file = f;
-        $('shot-name').textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : 'PNG, JPEG, WebP · max 4 MB';
+        $('shot-name').textContent = f ? `${f.name || 'Pasted picture'}, ${Math.max(1, Math.round(f.size / 1024))} KB` : 'PNG, JPG, WebP or BMP, up to 4 MB';
         $('shot-submit').disabled = !f;
-    };
-    shotInput.addEventListener('change', () => setFile(shotInput.files[0] || null));
+        dz.classList.toggle('has', Boolean(f));
+        const img = $('shot-img');
+        if (!f) { img.removeAttribute('src'); return; }
+        const r = new FileReader(); // a data: address, because the CSP does not allow blob: pictures
+        r.onload = () => { img.src = r.result; };
+        r.readAsDataURL(f);
+    }
+    dz.addEventListener('click', () => shotInput.click());
+    dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shotInput.click(); } });
+    shotInput.addEventListener('click', e => e.stopPropagation());
+    shotInput.addEventListener('change', () => { if (shotInput.files[0]) setFile(shotInput.files[0]); });
     ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
-    dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) setFile(f); });
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || !dz.contains(e.relatedTarget)) dz.classList.remove('over'); }));
+    dz.addEventListener('drop', e => { if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]); });
+    document.addEventListener('paste', e => {
+        const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/'));
+        if (f) { e.preventDefault(); selectTab('screenshot'); setFile(f); }
+    });
     $('form-screenshot').addEventListener('submit', e => {
         e.preventDefault();
         if (!file) return;
         const form = new FormData();
-        form.append('screenshot', file);
-        run($('shot-submit'), file.name, ['OCR (eng+hin)', ...MSG_STAGES], () => FS.api('/analyze/screenshot', { method: 'POST', form }));
+        form.append('screenshot', file, file.name || 'pasted.png');
+        run($('shot-submit'), 'screenshot', () => FS.api('/analyze/screenshot', { method: 'POST', form }));
     });
 
-    // ---- history
+    // ---- recent checks: links, messages and screenshots together
     async function loadHistory() {
-        const { items } = await FS.api('/detections?source=manual&limit=8');
-        $('history').innerHTML = items.length ? items.map(d => `
-          <tr class="clickable" data-id="${d.id}" tabindex="0">
+        const [a, b] = await Promise.all(['manual', 'screenshot'].map(s => FS.api(`/detections?source=${s}&limit=8`)));
+        const items = [...a.items, ...b.items].sort((x, y) => y.id - x.id).slice(0, 8);
+        $('history').innerHTML = items.length ? items.map((d, i) => `
+          <tr class="clickable" data-id="${d.id}" tabindex="0" style="--i:${i}">
             <td class="nowrap dim">${timeAgo(d.created_at)}</td>
-            <td class="cell-main"><div class="t mono">${esc(d.kind === 'url' ? defang(d.target) : d.target)}</div><div class="s">${esc(d.summary || '')}</div></td>
-            <td>${verdictBadge(d.verdict)}</td><td>${riskBar(d.risk)}</td></tr>`).join('') :
-            `<tr><td colspan="4"><div class="empty">No investigations yet.</div></td></tr>`;
+            <td class="cell-main"><div class="t ioc">${esc(/^https?:/i.test(d.target) ? defang(d.target) : d.target)}</div><div class="s">${esc(d.summary || '')}</div></td>
+            <td>${verdictBadge(d.verdict)}</td><td>${riskBar(d.risk)}</td></tr>`).join('')
+            : '<tr><td colspan="4"><p class="cx-empty">Nothing checked yet. Try a sample above.</p></td></tr>';
     }
-    $('history').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) Drawer.open(tr.dataset.id); });
+    const openRow = e => { const tr = e.target.closest('tr[data-id]'); if (tr) Drawer.open(tr.dataset.id); };
+    $('history').addEventListener('click', openRow);
+    $('history').addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); });
 
-    // Deep link: analyzer.html?url=... or ?msg=...
+    // ---- fill in and run
+    function fill(value, kind = isLink(value) ? 'url' : 'message') {
+        selectTab(kind);
+        if (kind === 'url') { urlInput.value = value; showParts(); } else { msg.value = value; light(); }
+    }
+    const go = kind => $(kind === 'url' ? 'form-url' : 'form-message').requestSubmit();
+    const SAMPLES = {
+        safe: 'https://www.wikipedia.org/',
+        phish: 'Dear customer, your account will be blocked today. Update KYC now: hxxps://mybank.co.in.kyc-now[.]example/otp',
+        hindi: 'आपका बिजली खाता आज बंद हो जाएगा। तुरंत ओटीपी भेजें।',
+    };
+    document.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', () => { if (busy) return; const v = SAMPLES[b.dataset.sample]; fill(v); go(isLink(v) ? 'url' : 'message'); }));
+
+    // From the dashboard: kept in this tab only, so the message never shows in the address bar or server logs.
+    let handed = null;
+    try { handed = sessionStorage.getItem('fs-scan'); sessionStorage.removeItem('fs-scan'); } catch { /* storage unavailable */ }
     const params = new URLSearchParams(location.search);
-    const pre = params.get('url');
-    const preMsg = params.get('msg');
-    if (pre) { $('url-input').value = pre; }
-    if (preMsg) { $('msg-text').value = preMsg; selectTab('message'); }
+    if (['url', 'message', 'screenshot'].includes(params.get('tab'))) selectTab(params.get('tab'));
+    if (params.get('url')) fill(params.get('url'), 'url');
+    else if (params.get('msg')) fill(params.get('msg'), 'message');
+    if (handed) { fill(handed); go(isLink(handed) ? 'url' : 'message'); }
 
-    // Share target: service worker stored shared content in IndexedDB.
+    // Shared from another app: the service worker left it in IndexedDB.
     if (params.get('from') === 'share') {
         try {
-            const db = await new Promise((res, rej) => {
-                const r = indexedDB.open('fs-share', 1);
-                r.onupgradeneeded = () => r.result.createObjectStore('pending');
-                r.onsuccess = () => res(r.result);
-                r.onerror = () => rej(r.error);
-            });
-            const payload = await new Promise((res, rej) => {
-                const tx = db.transaction('pending', 'readwrite');
-                const req = tx.objectStore('pending').get('pending');
-                tx.objectStore('pending').delete('pending');
-                req.onsuccess = () => res(req.result);
-                req.onerror = () => rej(req.error);
-            });
-            if (payload) {
-                const text = [payload.title, payload.text, payload.url].filter(Boolean).join('\n').trim();
-                if (payload.hasImage && payload.imageDataUrl) {
-                    // Convert data URL back to File and pre-load screenshot tab.
-                    const res = await fetch(payload.imageDataUrl);
-                    const blob = await res.blob();
-                    const f = new File([blob], 'shared.jpg', { type: blob.type });
-                    setFile(f);
-                    selectTab('screenshot');
-                } else if (text) {
-                    $('msg-text').value = text;
-                    selectTab('message');
-                }
-                if (text || payload.hasImage) {
-                    const confirmed = confirm('FraudShield received shared content. Scan it now?');
-                    if (confirmed) {
-                        if (payload.hasImage) $('form-screenshot').dispatchEvent(new Event('submit'));
-                        else $('form-message').dispatchEvent(new Event('submit'));
-                    }
-                }
-            }
-        } catch { /* ignore IndexedDB errors (private mode, etc.) */ }
+            const db = await new Promise((res, rej) => { const r = indexedDB.open('fs-share', 1); r.onupgradeneeded = () => r.result.createObjectStore('pending'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+            const p = await new Promise((res, rej) => { const tx = db.transaction('pending', 'readwrite'); const q = tx.objectStore('pending').get('pending'); tx.objectStore('pending').delete('pending'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+            const text = p ? [p.title, p.text, p.url].filter(Boolean).join('\n').trim() : '';
+            if (p?.hasImage && p.imageDataUrl) {
+                const [head, b64] = p.imageDataUrl.split(',');
+                setFile(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'shared.jpg', { type: head.slice(5).split(';')[0] }));
+                selectTab('screenshot');
+            } else if (text) fill(text);
+            if (p?.hasImage || text) FS.toast('Shared content is ready. Press the check button.', 'success');
+        } catch { /* private mode: nothing to load */ }
     }
-
-    // iOS: share_target POST is not supported. Show a banner with quick-action buttons.
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
-    if (isIos) {
-        const iosBanner = document.createElement('div');
-        iosBanner.className = 'callout info';
-        iosBanner.style.cssText = 'margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center';
-        iosBanner.innerHTML = 'On iPhone, tap <b>Paste message</b> or <b>Upload screenshot</b> after copying suspicious content.';
-        const pasteBtn = document.createElement('button');
-        pasteBtn.className = 'btn btn-sm';
-        pasteBtn.textContent = 'Paste message';
-        pasteBtn.addEventListener('click', async () => {
-            try {
-                const txt = await navigator.clipboard.readText();
-                if (txt) { $('msg-text').value = txt; selectTab('message'); }
-            } catch { selectTab('message'); $('msg-text').focus(); }
-        });
-        const uploadBtn = document.createElement('button');
-        uploadBtn.className = 'btn btn-sm';
-        uploadBtn.textContent = 'Upload screenshot';
-        uploadBtn.addEventListener('click', () => { selectTab('screenshot'); shotInput.click(); });
-        iosBanner.appendChild(pasteBtn);
-        iosBanner.appendChild(uploadBtn);
-        result.parentElement.insertBefore(iosBanner, result.parentElement.firstChild);
-    }
-
-    // ---- Sample buttons: safe link, phishing SMS, fake invoice
-    const SAMPLES = {
-        safe:  { tab: 'url',     url: 'https://accounts.example.com/sign-in' },
-        phish: { tab: 'message', text: 'HDFC Alert: Your account is on hold. Verify now or it will be blocked: https://verify-account.example.com/update?ref=98132' },
-        scam:  { tab: 'message', text: 'Invoice #INV-2024-00941 from Example Ltd is overdue. Pay ₹14,500 now to avoid legal action: https://pay-now.example.com/invoice/941' },
-    };
-    document.querySelectorAll('.sample-btn[data-sample]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const s = SAMPLES[btn.dataset.sample];
-            if (!s) return;
-            selectTab(s.tab);
-            if (s.tab === 'url') {
-                $('url-input').value = s.url;
-                $('form-url').dispatchEvent(new Event('submit'));
-            } else {
-                $('msg-text').value = s.text;
-                $('msg-sender').value = '';
-                $('form-message').dispatchEvent(new Event('submit'));
-            }
-        });
-    });
 
     loadHistory().catch(() => {});
 })();

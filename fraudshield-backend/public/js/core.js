@@ -246,7 +246,7 @@ const FS = (() => {
     // Top navigation shared by every console page (minimal light design).
     const PRIMARY = [
         { id: 'overview', href: '/dashboard.html', label: 'Overview' },
-        { id: 'investigate', href: '/analyzer.html', label: 'Investigate' },
+        { id: 'investigate', href: '/analyzer.html', label: 'Check' },
         { id: 'detections', href: '/detections.html', label: 'Detections', badge: true },
         { id: 'integrations', href: '/integrations.html', label: 'Integrations' },
     ];

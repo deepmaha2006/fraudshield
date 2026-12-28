@@ -9,10 +9,10 @@
 <title>Settings · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="css/fs-tokens.css?v=20261229">
-<link rel="stylesheet" href="css/fs-base.css?v=20261229">
-<link rel="stylesheet" href="css/fs-console.css?v=20261229">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=20261230">
+<link rel="stylesheet" href="css/fs-base.css?v=20261230">
+<link rel="stylesheet" href="css/fs-console.css?v=20261230">
 <style>
 .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 @media (max-width:767px) { .pf-grid { grid-template-columns: 1fr; } }
@@ -52,16 +52,19 @@
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .muted { color: var(--note); font-size: var(--b2); }
 </style>
+<link rel="stylesheet" href="css/ft-console.css?v=20261230">
+<script src="js/ft-pref.js?v=20261230"></script>
 </head>
 <body class="fs console">
 <nav class="console-bar">
   <a class="wordmark" href="/">FraudShield</a>
   <div class="console-nav">
     <a href="/dashboard.html">Overview</a>
-    <a href="/analyzer.html">Investigate</a>
+    <a href="/analyzer.html">Check</a>
     <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
   </div>
   <div class="console-bar-right">
     <span class="live-dot mono" id="feed-state">Live</span>
@@ -179,7 +182,8 @@
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261231"></script>
+<script src="js/core.js?v=20261230"></script>
+<script src="js/ft-console.js?v=20261230"></script>
 <script src="js/profile.js?v=20261229"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 <title>Practice · FraudShield</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/fs-tokens.css?v=20261230">
 <link rel="stylesheet" href="css/fs-base.css?v=20261230">
 <link rel="stylesheet" href="css/fs-console.css?v=20261230">
@@ -35,13 +35,15 @@
 .prac-summary .big { font: 700 72px/1 var(--f-head); margin-bottom: 8px; }
 .prac-summary .best { font-size: var(--b2); color: var(--note); }
 </style>
+<link rel="stylesheet" href="css/ft-console.css?v=20261230">
+<script src="js/ft-pref.js?v=20261230"></script>
 </head>
 <body class="fs console">
 <nav class="console-bar">
   <a class="wordmark" href="/">FraudShield</a>
   <div class="console-nav">
     <a href="/dashboard.html">Overview</a>
-    <a href="/analyzer.html">Investigate</a>
+    <a href="/analyzer.html">Check</a>
     <a href="/detections.html">Detections <span class="nav-badge" id="nav-open-count"></span></a>
     <a href="/integrations.html">Integrations</a>
     <a href="/weekly-summary.html">Reports</a>
@@ -81,18 +83,19 @@
     <br>
     <button class="btn btn-primary" id="btn-replay" style="margin-top:16px">Play again</button>
     <div style="margin-top:16px;font-size:var(--b2);color:var(--note)">
-      Want to check a real message? <a href="/analyzer.html" class="u-line">Investigate it →</a>
+      Want to check a real message? <a href="/analyzer.html" class="u-line">Check it</a>
     </div>
   </div>
 
   <!-- Next step -->
   <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
-    Next step: <a href="/analyzer.html" class="u-line">Investigate a real link or message →</a>
+    Next step: <a href="/analyzer.html" class="u-line">Check a real link or message</a>
   </div>
 </main>
 
 <div id="drawer-root"></div>
-<script src="js/core.js?v=20261231"></script>
+<script src="js/core.js?v=20261230"></script>
+<script src="js/ft-console.js?v=20261230"></script>
 <script src="js/practice.js?v=20261230"></script>
 </body>
 </html>

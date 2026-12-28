@@ -1,6 +1,6 @@
 // ft-rules.js : the text and URL-structure rules from engine/lexical.js and engine/index.js, for the browser.
 // Same weights and thresholds. DNS, redirects, TLS, registry and page checks need the server and are not here.
-// Hindi (Devanagari) wording is new: the server engine does not have it yet.
+// Keep the Hindi (Devanagari) words the same as in engine/index.js.
 window.FSRules = (() => {
   const L = {
     urgency:
@@ -74,7 +74,7 @@ window.FSRules = (() => {
     const parts = [
       [u.protocol + '//', 'scheme', 'How it connects'],
       u.username && [decodeURIComponent(u.username) + '@', 'bait', 'Ignored by the browser'],
-      h.sub && [h.sub + '.', 'bait', 'Prefix, anyone can type this'],
+      h.sub && [h.sub + '.', h.sub === 'www' ? '' : 'bait', h.sub === 'www' ? 'Usual prefix' : 'Prefix, anyone can type this'],
       [h.dom, 'dom', 'Who really owns it'],
       u.port && [':' + u.port, 'path', 'Port'],
       (u.pathname + u.search).length > 1 && [u.pathname + u.search, 'path', 'Page and data'],

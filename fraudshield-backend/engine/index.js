@@ -284,7 +284,13 @@ const URL_RE = /\bhttps?:\/\/[^\s<>"'`)\]]+/gi;
 // eslint-disable-next-line security/detect-unsafe-regex -- reviewed: anchored/lookbehind-bounded, linear on adversarial input (tests/engine.test.js ReDoS case)
 const BARE_RE = /(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?:\/[^\s<>"'`)\]]*)?/gi;
 
+/** Undo the "defanging" people use when they forward scams: hxxps://site[.]com → https://site.com */
+const refang = text => String(text || '')
+    .replace(/\bhxxp(s?):\/\//gi, 'http$1://')
+    .replace(/(?<=[a-z0-9-])\[\.\](?=[a-z0-9-])/gi, '.');
+
 function extractUrls(text) {
+    text = refang(text);
     const found = new Set();
     for (const m of String(text || '').matchAll(URL_RE)) found.add(m[0].replace(/[.,;:!?]+$/, ''));
     const withoutFull = String(text || '').replace(URL_RE, ' ');
@@ -311,10 +317,10 @@ function extractAnchors(html) {
 }
 
 const LANGUAGE = {
-    urgency: /\b(urgent(ly)?|immediately|within \d+\s*(hours?|hrs|minutes?|mins)|today only|last (chance|warning|reminder|date)|expir(e|es|ed|ing)|suspend(ed)?|blocked|deactivat\w*|turant|jaldi|abhi\b|band ho)/i,
-    credentials: /\b(otp|one[- ]time password|password|passcode|cvv|card (number|details)|kyc|aadha+r|pan card|upi pin|net ?banking|verify (your )?(account|identity|details)|update (your )?(details|kyc|pan))\b/i,
-    money: /(\bwon\b|winner|prize|lottery|reward|cashback|refund|bonus|free gift|lucky draw|\binvest(ment)?\b|guaranteed returns?|\bcrypto|₹\s?\d|\brs\.?\s?\d|\binr\s?\d|\$\s?\d)/i,
-    threat: /\b(legal action|police|arrest(ed)?|court|penalty|\bfine\b|\bfir\b|cyber ?cell|disconnect(ed|ion)?|electricity (will be|supply)|customs)/i,
+    urgency: /\b(urgent(ly)?|immediately|within \d+\s*(hours?|hrs|minutes?|mins)|today only|last (chance|warning|reminder|date)|expir(e|es|ed|ing)|suspend(ed)?|blocked|deactivat\w*|turant|jaldi|abhi\b|band ho)|तुरंत|तत्काल|जल्दी|आज ही|आखिरी मौका|बंद हो|बंद कर|ब्लॉक|निलंबित/i,
+    credentials: /\b(otp|one[- ]time password|password|passcode|cvv|card (number|details)|kyc|aadha+r|pan card|upi pin|net ?banking|verify (your )?(account|identity|details)|update (your )?(details|kyc|pan))\b|ओटीपी|पासवर्ड|केवाईसी|आधार (नंबर|कार्ड|अपडेट)|पैन कार्ड|कार्ड नंबर|यूपीआई पिन|खाता (सत्यापित|वेरिफाई)/i,
+    money: /(\bwon\b|winner|prize|lottery|reward|cashback|refund|bonus|free gift|lucky draw|\binvest(ment)?\b|guaranteed returns?|\bcrypto|₹\s?\d|\brs\.?\s?\d|\binr\s?\d|\$\s?\d)|इनाम|लॉटरी|रिफंड|कैशबैक|रुपये|रुपए/i,
+    threat: /\b(legal action|police|arrest(ed)?|court|penalty|\bfine\b|\bfir\b|cyber ?cell|disconnect(ed|ion)?|electricity (will be|supply)|customs)|पुलिस|गिरफ्तार|कानूनी कार्रवाई|जुर्माना|बिजली (कट|काट|बंद)/i,
     remoteAccess: /\b(anydesk|teamviewer|quick ?support|rustdesk|screen ?shar\w*)\b/i,
 };
 
