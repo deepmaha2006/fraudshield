@@ -33,8 +33,11 @@ test('settings and pairing forms send exactly the fields the API accepts', () =>
     assert.deepEqual(names('profile.html', 'password-form'), ['currentPassword', 'newPassword']);
     assert.deepEqual(names('profile.html', 'delete-form'), ['password']);
     assert.deepEqual(names('profile.html', 'prefs-form'), ['emailHighRisk']);
-    assert.match(read('integrations.html'), /id="pair-name"/);
-    assert.match(read('js/integrations.js'), /\$\('pair-name'\)/);
+});
+
+test('the Android download goes straight to the file that the release workflow uploads', () => {
+    const name = /releases\/latest\/download\/([\w.-]+\.apk)"/.exec(read('integrations.html'))[1];
+    assert.ok(fs.readFileSync(path.join(dir, '..', '..', '.github', 'workflows', 'build-apk.yml'), 'utf8').includes(name));
 });
 
 test('detection filters offer only values the API knows', () => {

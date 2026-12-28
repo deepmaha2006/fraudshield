@@ -1,14 +1,17 @@
 name: Build and release Android APK
 
+# Push a tag such as android-v2.0 to build, sign, check and publish both editions.
 on:
   push:
     tags:
       - 'android-v*'
-  workflow_dispatch:
+  workflow_dispatch: # builds and checks only, publishes nothing
+
+concurrency: android-${{ github.ref }}
 
 jobs:
   build:
-    name: Build signed APK
+    name: Build signed APKs
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -17,14 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           java-version: '17'
-          distribution: 'temurin'
+          distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
@@ -32,47 +33,58 @@ jobs:
           key: gradle-${{ hashFiles('android-companion/**/*.gradle*', 'android-companion/**/gradle-wrapper.properties') }}
           restore-keys: gradle-
 
-      - name: Decode keystore
-        # The signing key is stored as a base64-encoded secret; it never appears in logs.
+      - name: Unpack the signing key
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > android-companion/keystore.jks
+          if [ -z "$KEY_B64" ] || [ -z "$STORE_PASS" ] || [ -z "$ALIAS" ]; then
+            echo "::error::Signing secrets are missing. See android-companion/README.md, 'Make your signing key'."; exit 1
+          fi
+          printf '%s' "$KEY_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass:env STORE_PASS -alias "$ALIAS" > /dev/null || { echo "::error::The key, its password or its alias do not belong together."; exit 1; }
 
-      - name: Build release APK
+      - name: Test and build
         working-directory: android-companion
         env:
-          KEYSTORE_PATH: keystore.jks
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks # absolute: a relative path is looked up inside app/
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
+        run: ./gradlew --no-daemon testEasyReleaseUnitTest assembleEasyRelease assembleSmsRelease
 
-      - name: Rename APK
+      - name: Check the signature before anyone can download it
         run: |
-          TAG="${{ github.ref_name }}"
-          VERSION="${TAG#android-}"
-          APK=$(find android-companion/app/build/outputs/apk/release/ -name "*.apk" | head -1)
-          if [ -z "$APK" ]; then echo "No APK found in release output"; ls -R android-companion/app/build/outputs/ 2>/dev/null || true; exit 1; fi
-          cp "$APK" "fraudshield-companion-${VERSION}.apk"
-          echo "APK_PATH=fraudshield-companion-${VERSION}.apk" >> "$GITHUB_ENV"
-          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          mkdir out
+          cp android-companion/app/build/outputs/apk/easy/release/app-easy-release.apk out/FraudShield.apk
+          cp android-companion/app/build/outputs/apk/sms/release/app-sms-release.apk out/FraudShield-SMS.apk
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for f in out/*.apk; do "$TOOLS/apksigner" verify --verbose "$f"; "$TOOLS/zipalign" -c 4 "$f"; done
+          if "$TOOLS/aapt2" dump permissions out/FraudShield.apk | grep -q SMS; then echo "::error::The easy edition must not ask for SMS."; exit 1; fi
+          (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
 
-      - name: Create GitHub Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: out/
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/android-v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: "FraudShield Companion ${{ env.VERSION }}"
+          name: FraudShield for Android ${{ github.ref_name }}
+          make_latest: true
           body: |
-            ## FraudShield Companion App ${{ env.VERSION }}
+            **FraudShield.apk** installs from your phone's browser. Alerts for scam e-mails, and checks for what you share with it.
+            **FraudShield-SMS.apk** also reads new SMS. In India, Play Protect can block it when it comes from a browser. Install it by USB.
 
-            Scan the QR code from the **Integrations** page to pair instantly, or enter the 8-letter code manually.
+            Help: [android-companion/README.md](https://github.com/${{ github.repository }}/blob/main/android-companion/README.md)
+          files: |
+            out/FraudShield.apk
+            out/FraudShield-SMS.apk
+            out/SHA256SUMS.txt
 
-            ### Install
-            1. Download `fraudshield-companion-${{ env.VERSION }}.apk`
-            2. Open the file on your Android phone (allow "Install unknown apps" if prompted)
-            3. Open the app, scan the QR code from FraudShield → Integrations → Get pairing code
-
-            ### Android 15+ note
-            If SMS permission is blocked by restricted settings, go to **Settings → Apps → FraudShield → ⋮ → Allow restricted settings**, then grant SMS permission again.
-          files: ${{ env.APK_PATH }}
-          draft: false
-          prerelease: false
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

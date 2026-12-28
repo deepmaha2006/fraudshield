@@ -93,6 +93,28 @@ router.get('/ingest/ping', ingestIpLimiter, authenticateDevice, async (req, res)
     res.json({ ok: true, device: req.device.name });
 });
 
+/**
+ * The Android app asks this every 15 minutes: "anything dangerous since detection N?"
+ * Without `after` it only answers where to start, so that old detections never ring.
+ * Links and messages that the user checked by hand are left out: they have seen the answer.
+ */
+const alertsLimiter = rateLimit({ name: 'device-alerts', windowMs: 60 * 1000, max: 6, keyFn: req => `d${req.device.id}`, message: 'Device rate limit reached.' });
+router.get('/ingest/alerts', ingestIpLimiter, authenticateDevice, alertsLimiter, async (req, res) => {
+    const raw = req.query.after;
+    if (raw !== undefined && !/^\d{1,15}$/.test(String(raw))) throw httpError(400, 'after must be a number.');
+    const { device } = req;
+    await run(`UPDATE devices SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`, [device.id]);
+    // Serverless hosts have no process that waits for new mail, so the phone's question starts the check.
+    if (config.serverless) await gmail.syncOnce(device.user_id, 25000).catch(err => log.warn('gmail.sync_failed', { uid: device.user_id, message: err.message }));
+
+    const newest = Number((await get('SELECT MAX(id) AS id FROM detections WHERE user_id = ?', [device.user_id]))?.id || 0);
+    if (raw === undefined) return res.json({ cursor: newest, items: [] });
+    const after = Number(raw), PAGE = 10;
+    const items = await all(`SELECT id, source, sender, risk, verdict, summary, created_at FROM detections
+        WHERE user_id = ? AND id > ? AND id <= ? AND verdict <> 'legit' AND source IN ('gmail', 'sms') ORDER BY id LIMIT ${PAGE}`, [device.user_id, after, newest]);
+    res.json({ cursor: items.length === PAGE ? Number(items[PAGE - 1].id) : newest, items });
+});
+
 // ---------------------------------------------------------------- scheduled maintenance (hosts without a long-running process)
 // Called by Vercel Cron (or any scheduler) with "Authorization: Bearer <CRON_SECRET>".
 router.get('/cron', async (req, res) => {

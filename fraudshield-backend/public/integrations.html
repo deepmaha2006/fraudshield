@@ -68,18 +68,19 @@
   <!-- Android pairing -->
   <section class="int-panel" aria-labelledby="android-heading">
     <div class="int-panel-head">
-      <h2 id="android-heading" class="head h5">Android SMS</h2>
+      <h2 id="android-heading" class="head h5">Android phone</h2>
     </div>
-    <p style="font-size:var(--b2);color:var(--ink-72);margin-bottom:12px">FraudShield analyses every SMS your Android phone receives. Install the companion app, then scan the QR code below to pair it in seconds.</p>
-    <p style="margin-bottom:20px"><a class="btn" href="https://github.com/deepmaha2006/fraudshield/releases/latest" target="_blank" rel="noopener noreferrer">Download Android app (APK)</a></p>
-    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px">
-      <label class="field-l" style="flex:1;min-width:200px">
-        <input type="text" id="pair-name" name="deviceName" maxlength="60" placeholder=" " autocomplete="off">
-        <span>Phone name, e.g. My Android</span>
-      </label>
-      <button class="pill pill-fill" id="pair-get-btn"><span data-label>Get pairing code</span></button>
+    <!-- The app hides this block and shows its own "This phone" switch here (android-companion, bridge.js). -->
+    <div id="android-get" style="font-size:var(--b2)">
+      <p style="margin-bottom:16px">Install the app and get an alert on your phone when a scam arrives.</p>
+      <p style="margin-bottom:20px"><a class="pill pill-fill" href="https://github.com/deepmaha2006/fraudshield/releases/latest/download/FraudShield.apk" rel="noopener noreferrer">Download the Android app</a></p>
+      <ol style="margin:0 0 16px;padding-left:22px;line-height:1.8">
+        <li>Open the download and allow your browser to install apps, if Android asks.</li>
+        <li>Open FraudShield and sign in with this account.</li>
+        <li>Go to Integrations and tap Turn on protection.</li>
+      </ol>
+      <p style="margin:0;color:var(--note)">This edition alerts you to scam e-mails and checks what you share with it. A second edition also reads new SMS. In India, Android can block that one when it comes from a browser, so install it by USB. <a class="u-line" href="https://github.com/deepmaha2006/fraudshield/blob/main/android-companion/README.md" target="_blank" rel="noopener noreferrer">How to install the SMS edition</a></p>
     </div>
-    <div id="pair-result"></div>
 
     <!-- paired devices -->
     <div style="margin-top:28px">
@@ -102,6 +103,6 @@
 <div id="drawer-root"></div>
 <script src="js/core.js?v=20261230"></script>
 <script src="js/ft-console.js?v=20261230"></script>
-<script src="js/integrations.js?v=20261229"></script>
+<script src="js/integrations.js?v=20261231"></script>
 </body>
 </html>
