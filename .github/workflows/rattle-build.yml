@@ -4,11 +4,11 @@ on:
   push:
     branches: [main, rust-engine]
     paths:
-      - 'fraudshield-backend/rattle/**'
+      - 'smailert-backend/rattle/**'
       - '.github/workflows/rattle-build.yml'
   pull_request:
     paths:
-      - 'fraudshield-backend/rattle/**'
+      - 'smailert-backend/rattle/**'
 
 permissions:
   contents: read
@@ -23,18 +23,18 @@ jobs:
 
       - name: Check .rt files are present
         run: |
-          FILES=$(find fraudshield-backend/rattle/src -name '*.rt' | wc -l)
+          FILES=$(find smailert-backend/rattle/src -name '*.rt' | wc -l)
           echo "Found $FILES Rattle source files"
           [ "$FILES" -ge 4 ] || (echo "Expected at least 4 .rt files"; exit 1)
 
       - name: Check AnTT proof files are present
         run: |
-          PROOFS=$(find fraudshield-backend/rattle/proofs -name '*.antt' | wc -l)
+          PROOFS=$(find smailert-backend/rattle/proofs -name '*.antt' | wc -l)
           echo "Found $PROOFS AnTT proof files"
           [ "$PROOFS" -ge 2 ] || (echo "Expected at least 2 AnTT proof files"; exit 1)
 
       # Full verified build requires Bazel + the Rattle toolchain.
-      # See fraudshield-backend/rattle/README.md for install instructions.
+      # See smailert-backend/rattle/README.md for install instructions.
       # Uncomment the steps below when the Rattle toolchain is in CI.
       #
       # - name: Install Bazel
@@ -44,4 +44,4 @@ jobs:
       #   run: curl -sSf https://get.rattle-lang.org | sh -s -- --default-toolchain stable
       #
       # - name: Build + verify Rattle engine
-      #   run: bazel build //fraudshield-backend/rattle:engine
+      #   run: bazel build //smailert-backend/rattle:engine

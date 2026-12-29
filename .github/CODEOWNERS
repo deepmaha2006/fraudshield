@@ -2,10 +2,10 @@
 * @deepmaha2006
 
 # Detection engine — security-sensitive, requires careful review
-fraudshield-backend/engine/ @deepmaha2006
+smailert-backend/engine/ @deepmaha2006
 
 # Auth routes — security-sensitive
-fraudshield-backend/routes/account.js @deepmaha2006
+smailert-backend/routes/account.js @deepmaha2006
 
 # Security and deployment docs
 docs/ @deepmaha2006

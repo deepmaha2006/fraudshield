@@ -59,7 +59,7 @@ public class AlertJob extends JobService {
 
     @Override
     public boolean onStartJob(final JobParameters p) {
-        new Thread("fraudshield-job") {
+        new Thread("smailert-job") {
             @Override public void run() {
                 boolean again = false;
                 try {

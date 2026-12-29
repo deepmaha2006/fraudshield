@@ -4,8 +4,8 @@ What Smailert knows is in four places. Each has its own way of staying current.
 
 | What | Where | How it is updated |
 |---|---|---|
-| Scam types, honest message types, official sites | `fraudshield-backend/knowledge/scam-rules.json` | By hand, once a month (below) |
-| Example messages that must stay right | `fraudshield-backend/tests/fixtures/messages.json` | Together with the scam types |
+| Scam types, honest message types, official sites | `smailert-backend/knowledge/scam-rules.json` | By hand, once a month (below) |
+| Example messages that must stay right | `smailert-backend/tests/fixtures/messages.json` | Together with the scam types |
 | Known scam sites | table `blocked_hosts` | By itself, every night: `/api/cron/feeds` |
 | What each user said ("It is a scam") | table `user_hosts` | By the users. Counts only for that user |
 

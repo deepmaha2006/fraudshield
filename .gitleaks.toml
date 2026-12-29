@@ -25,7 +25,7 @@ tags = ["password", "fraudshield"]
 [allowlist]
 description = "Placeholders and synthetic test values only"
 paths = [
-  '''fraudshield-backend/\.env\.example''',
+  '''smailert-backend/\.env\.example''',
   '''backup-v1/''',
 ]
 regexes = [

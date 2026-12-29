@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: fraudshield-backend
+        working-directory: smailert-backend
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: fraudshield-backend/package-lock.json
+          cache-dependency-path: smailert-backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci --omit=dev
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: fraudshield-backend
+        working-directory: smailert-backend
     steps:
       - uses: actions/checkout@v4
 
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: fraudshield-backend/package-lock.json
+          cache-dependency-path: smailert-backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: fraudshield-backend
+        working-directory: smailert-backend
     steps:
       - uses: actions/checkout@v4
 
@@ -65,7 +65,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: fraudshield-backend/package-lock.json
+          cache-dependency-path: smailert-backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci

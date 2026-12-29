@@ -12,7 +12,7 @@ We aim to acknowledge reports within **3 business days**, provide an initial ass
 
 ## Scope
 
-In scope: `fraudshield-backend/` (API, console, detection engine, Gmail watcher, mailer), `android-companion/`, and the deployment artefacts in `deploy/` and `fraudshield-backend/Dockerfile`.
+In scope: `smailert-backend/` (API, console, detection engine, Gmail watcher, mailer), `android-companion/`, and the deployment artefacts in `deploy/` and `smailert-backend/Dockerfile`.
 
 Out of scope: third-party services (Gmail, registries, CDNs), findings that require a compromised host or physical device access, volumetric denial of service, social engineering, and verdict disagreements on individual URLs (send those as normal bug reports — they are accuracy issues, not vulnerabilities).
 

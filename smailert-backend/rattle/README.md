@@ -45,10 +45,10 @@ BUILD.bazel
 # Install Rattle: see https://github.com/anthropics/rattle/tree/main/rattle
 # Then:
 
-bazel run //fraudshield-backend/rattle:engine.dev
+bazel run //smailert-backend/rattle:engine.dev
 
 # Full verified build:
-bazel build //fraudshield-backend/rattle:engine
+bazel build //smailert-backend/rattle:engine
 
 # Fast / unverified (no guarantees):
 rattle build --unproved

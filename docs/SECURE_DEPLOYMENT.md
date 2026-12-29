@@ -12,7 +12,7 @@ Smailert is a single Node.js process with a SQLite-compatible (libSQL) database 
 
 ## 2. Configuration
 
-All settings are environment variables; see `fraudshield-backend/.env.example` (placeholders only). Validate before every start:
+All settings are environment variables; see `smailert-backend/.env.example` (placeholders only). Validate before every start:
 
 ```bash
 NODE_ENV=production node scripts/check-config.js   # prints variable names, never values
@@ -34,7 +34,7 @@ Keep separate credentials per environment (development, staging, production). Ne
 
 ### Secret storage
 
-- **Linux / systemd:** `/etc/fraudshield/fraudshield.env`, owner `root:fraudshield`, mode `0640`, loaded with `EnvironmentFile=`.
+- **Linux / systemd:** `/etc/smailert/smailert.env`, owner `root:smailert`, mode `0640`, loaded with `EnvironmentFile=`.
 - **Containers:** inject via the orchestrator's secret mechanism (Docker/Kubernetes secrets) — never bake into the image (`.dockerignore` excludes `.env*`).
 - A managed secret store (Vault, AWS Secrets Manager, Azure Key Vault, GCP Secret Manager) is recommended when the platform offers one; Smailert only needs the values present in its environment at start.
 
@@ -42,46 +42,46 @@ Keep separate credentials per environment (development, staging, production). Ne
 
 ```bash
 # 1. service account and directories
-sudo useradd --system --home /var/lib/fraudshield --shell /usr/sbin/nologin fraudshield
-sudo install -d -o root -g root -m 0755 /opt/fraudshield
-sudo install -d -o fraudshield -g fraudshield -m 0700 /var/lib/fraudshield /var/backups/fraudshield
-sudo install -d -o root -g fraudshield -m 0750 /etc/fraudshield
+sudo useradd --system --home /var/lib/smailert --shell /usr/sbin/nologin smailert
+sudo install -d -o root -g root -m 0755 /opt/smailert
+sudo install -d -o smailert -g smailert -m 0700 /var/lib/smailert /var/backups/smailert
+sudo install -d -o root -g smailert -m 0750 /etc/smailert
 
 # 2. code (root-owned, read-only for the service)
-sudo cp -r fraudshield-backend /opt/fraudshield/
-cd /opt/fraudshield/fraudshield-backend
+sudo cp -r smailert-backend /opt/smailert/
+cd /opt/smailert/smailert-backend
 sudo npm ci --omit=dev --ignore-scripts
 
 # 3. secrets
-sudo cp .env.example /etc/fraudshield/fraudshield.env      # then edit real values
-sudo chown root:fraudshield /etc/fraudshield/fraudshield.env && sudo chmod 0640 /etc/fraudshield/fraudshield.env
+sudo cp .env.example /etc/smailert/smailert.env      # then edit real values
+sudo chown root:smailert /etc/smailert/smailert.env && sudo chmod 0640 /etc/smailert/smailert.env
 
 # 4. service, backups, proxy
 sudo cp ../deploy/systemd/*.service ../deploy/systemd/*.timer /etc/systemd/system/
-sudo cp ../deploy/nginx/fraudshield.conf /etc/nginx/sites-available/
-sudo cp ../deploy/nginx/fraudshield-proxy.conf /etc/nginx/snippets/
-sudo ln -s /etc/nginx/sites-available/fraudshield.conf /etc/nginx/sites-enabled/
+sudo cp ../deploy/nginx/smailert.conf /etc/nginx/sites-available/
+sudo cp ../deploy/nginx/smailert-proxy.conf /etc/nginx/snippets/
+sudo ln -s /etc/nginx/sites-available/smailert.conf /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 sudo systemctl daemon-reload
-sudo systemctl enable --now fraudshield fraudshield-backup.timer
+sudo systemctl enable --now smailert smailert-backup.timer
 ```
 
-The unit runs as `fraudshield` with `NoNewPrivileges`, `ProtectSystem=strict`, an empty capability set, `UMask=0077`, write access only to `/var/lib/fraudshield`, and `ExecStartPre` config validation. The app binds `127.0.0.1:3000`; only nginx is exposed.
+The unit runs as `smailert` with `NoNewPrivileges`, `ProtectSystem=strict`, an empty capability set, `UMask=0077`, write access only to `/var/lib/smailert`, and `ExecStartPre` config validation. The app binds `127.0.0.1:3000`; only nginx is exposed.
 
 Firewall: allow inbound 80/443 only; deny 3000 from outside.
 
 ## 4. Option B — container
 
 ```bash
-cd fraudshield-backend
-docker build -t fraudshield:<version> .
-docker run -d --name fraudshield --restart unless-stopped \
+cd smailert-backend
+docker build -t smailert:<version> .
+docker run -d --name smailert --restart unless-stopped --restart unless-stopped \
   --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1:3000:3000 \
-  -v fraudshield-data:/data \
-  --env-file /etc/fraudshield/fraudshield.env \
+  -v smailert-data:/data \
+  --env-file /etc/smailert/smailert.env \
   -e TRUST_PROXY=<proxy-ip-or-docker-subnet> \
-  fraudshield:<version>
+  smailert:<version>
 ```
 
 - Pin the base image by digest before release (instructions at the top of the `Dockerfile`).
@@ -111,7 +111,7 @@ None of these may be inside `public/`. Retention: detections older than `DETECTI
 ### Backup
 
 ```bash
-node scripts/backup-db.js --dir /var/backups/fraudshield --keep 14
+node scripts/backup-db.js --dir /var/backups/smailert --keep 14
 ```
 
 Online and consistent (`VACUUM INTO` while the service runs), integrity-checked, SHA-256 sidecar, rotation. The systemd timer runs it nightly. **Copy backups off the host** (encrypted, e.g. `restic`/`age`) — on-host backups do not survive host loss.
@@ -119,9 +119,9 @@ Online and consistent (`VACUUM INTO` while the service runs), integrity-checked,
 ### Restore (tested by `tests/backup-restore.test.js`)
 
 ```bash
-sudo systemctl stop fraudshield
-sudo -u fraudshield node scripts/restore-db.js /var/backups/fraudshield/fraudshield-<time>.db --yes
-sudo systemctl start fraudshield
+sudo systemctl stop smailert
+sudo -u smailert node scripts/restore-db.js /var/backups/smailert/fraudshield-<time>.db --yes
+sudo systemctl start smailert
 ```
 
 The script verifies the hash and `PRAGMA integrity_check`, refuses if the database is in use or the backup's schema is newer than the code, and moves the current files aside as `*.pre-restore-<time>` (nothing is deleted). Practise a restore on a staging host at least quarterly and record the result.
@@ -144,7 +144,7 @@ Release procedure:
 
 Development runs on Windows; production on Windows is possible but less hardened:
 - Run as a dedicated low-privilege local account (e.g. via NSSM or a Windows service wrapper).
-- Restrict the data directory: `icacls D:\fraudshield-data /inheritance:r /grant:r "fraudshield:(OI)(CI)M" "Administrators:(OI)(CI)F"`.
+- Restrict the data directory: `icacls D:\smailert-data /inheritance:r /grant:r "smailert:(OI)(CI)M" "Administrators:(OI)(CI)F"`.
 - Use IIS/ARR or nginx for Windows as the TLS proxy and set `TRUST_PROXY=loopback`.
 - POSIX file modes set by the app are no-ops on Windows; the ACL above replaces them.
 
@@ -154,7 +154,7 @@ Rotation is manual and must be authorised by the system owner. Never paste secre
 
 | Secret | Procedure | Side effects |
 |---|---|---|
-| `EMAIL_APP_PASSWORD` / `SMTP_PASS` | Create a new App Password in the Google account (Security → App passwords) or provider console → update the secret file → `systemctl restart fraudshield` → revoke the old App Password | None |
+| `EMAIL_APP_PASSWORD` / `SMTP_PASS` | Create a new App Password in the Google account (Security → App passwords) or provider console → update the secret file → `systemctl restart smailert` → revoke the old App Password | None |
 | User Gmail App Passwords | User revokes in their Google account and reconnects under Integrations | Monitoring pauses until reconnected |
 | `DATA_ENCRYPTION_KEY` | Generate a new key → update secret → restart → every user must reconnect Gmail (old ciphertexts become undecryptable; watchers report `auth`/decrypt errors). For a planned rotation, announce it first. | Gmail reconnect required |
 | All browser sessions (suspected token theft) | `sqlite3 "$DB_FILE" "UPDATE sessions SET revoked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE revoked_at IS NULL;"` | Everyone signs in again |
@@ -181,7 +181,7 @@ SQLite + in-process rate limits + in-process Gmail watchers mean **one instance*
 
 ## 10. Render (free plan)
 
-`render.yaml` at the repository root describes the service: Docker build of `fraudshield-backend/`, free plan, health check `/healthz`.
+`render.yaml` at the repository root describes the service: Docker build of `smailert-backend/`, free plan, health check `/healthz`.
 
 - **Database:** free Render services have no persistent disk, so `DATABASE_URL` points at Supabase PostgreSQL through the **session pooler** (`aws-0-<region>.pooler.supabase.com:5432`, IPv4 — the direct `db.<ref>.supabase.co` host is IPv6-only). TLS is verified against Supabase's root CA (`certs/supabase-ca.crt`). Tables are created in the `fraudshield` schema (`DATABASE_SCHEMA`), not `public`, and the schema is revoked from the `anon`/`authenticated` roles, so the project's Data API and anon key cannot read application data. Migrations run on start. Backups: Supabase daily backups / `pg_dump --schema=fraudshield` (the `db:backup` script is for local files only). A Turso `libsql://` URL + `DATABASE_AUTH_TOKEN` still works.
 - **Proxy:** `TRUST_PROXY=1` — Render's load balancer is the one hop that sets `X-Forwarded-For`.

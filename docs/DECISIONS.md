@@ -52,10 +52,10 @@ on Linux.
 Decision:
 1. `.github/workflows/build-rust-engine.yml` — triggered on push to `rust-engine`. Runs on
    `ubuntu-latest`, builds with `napi build --release --platform`. Output:
-   `engine-native/fraudshield-engine.linux-x64-gnu.node`.
+   `engine-native/smailert-engine.linux-x64-gnu.node`.
 2. The built binary is committed to `engine-native/` tracked in git (small, < 2 MB).
    Marked `binary` in `.gitattributes`.
-3. `vercel.json` `includeFiles` already covers `fraudshield-backend/**` — no Vercel change needed.
+3. `vercel.json` `includeFiles` already covers `smailert-backend/**` — no Vercel change needed.
 4. Local development on Windows: use `ENGINE=js` to bypass the native binary entirely.
    The JS wrapper tries to load native first; if `require` fails it logs a warning and continues.  
 Consequences: CI must rebuild the binary whenever `src/` changes. The workflow enforces this by
@@ -70,7 +70,7 @@ Decision: JS wrapper pattern:
 ```js
 let _native = null;
 if (process.env.ENGINE !== 'js') {
-    try { _native = require('../engine-native/fraudshield-engine.linux-x64-gnu.node'); }
+    try { _native = require('../engine-native/smailert-engine.linux-x64-gnu.node'); }
     catch (e) { log.warn('rust-engine.load_failed', { message: e.message }); }
 }
 // In each call: const result = _native ? _native.lexical(url) : jsLexical(url);

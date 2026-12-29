@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="fraudshield-backend/public/favicon.svg" width="56" alt="Smailert logo" />
+<img src="smailert-backend/public/favicon.svg" width="56" alt="Smailert logo" />
 
 # Smailert
 
@@ -79,7 +79,7 @@ Analyst submits a link, message or screenshot
 
 ```
 smailert/
-├── fraudshield-backend/        Node.js + Express backend + frontend assets
+├── smailert-backend/        Node.js + Express backend + frontend assets
 │   ├── api/index.js            Vercel serverless entry point
 │   ├── app.js                  Express application factory
 │   ├── server.js               Local development entry point
@@ -145,7 +145,7 @@ smailert/
 
 ```bash
 git clone https://github.com/deepmaha2006/smailert.git
-cd smailert/fraudshield-backend
+cd smailert/smailert-backend
 npm install
 cp .env.example .env        # fill in the values (see table below)
 npm start
@@ -190,7 +190,7 @@ npm run check:config
 | `CRON_SECRET` | Production | Bearer token Vercel sends automatically to `/api/cron` daily |
 | `TRUST_PROXY` | Production | `1` on Vercel and other reverse proxies |
 
-Full reference and defaults: [`fraudshield-backend/.env.example`](fraudshield-backend/.env.example)
+Full reference and defaults: [`smailert-backend/.env.example`](smailert-backend/.env.example)
 
 ---
 
@@ -221,11 +221,11 @@ engine/
 
 1. **Push** this repo to GitHub (fork or your own account)
 2. **Create a Supabase project** — copy the connection string (port **6543**, not 5432)
-3. **Import to Vercel** → set **Root Directory** to `fraudshield-backend`
+3. **Import to Vercel** → set **Root Directory** to `smailert-backend`
 4. **Add environment variables** in Vercel → Settings → Environment Variables (all required ones from the table above)
 5. **Redeploy** after adding variables — new env vars only reach new deployments
 
-The `fraudshield-backend/vercel.json` configures all API rewrites, the daily cron, CSP headers and security headers automatically. No manual configuration beyond the env vars is needed.
+The `smailert-backend/vercel.json` configures all API rewrites, the daily cron, CSP headers and security headers automatically. No manual configuration beyond the env vars is needed.
 
 ### Cloudflare Turnstile
 
@@ -254,7 +254,7 @@ Download **Smailert.apk** from the [latest release](https://github.com/deepmaha2
 ## Development
 
 ```bash
-cd fraudshield-backend
+cd smailert-backend
 
 npm test                    # 160 security + functional tests (temporary DB, no real mail)
 npx eslint . --max-warnings 0   # 0 errors, 0 warnings (includes security rules)

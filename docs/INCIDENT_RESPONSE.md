@@ -36,8 +36,8 @@ Each HTTP response has an `X-Request-Id`; correlate user reports with the `rid` 
 1. **Open an incident log** (timestamped notes: who, what, when). Never paste secrets, tokens or user message content into it.
 2. **Preserve evidence before changing anything:**
    ```bash
-   journalctl -u fraudshield --since "-7 days" -o json > /secure/evidence/fraudshield-logs-$(date -u +%FT%TZ).json
-   sudo -u fraudshield node scripts/backup-db.js --dir /secure/evidence --keep 1000
+   journalctl -u smailert --since "-7 days" -o json > /secure/evidence/smailert-logs-$(date -u +%FT%TZ).json
+   sudo -u smailert node scripts/backup-db.js --dir /secure/evidence --keep 1000
    sha256sum /secure/evidence/* > /secure/evidence/SHA256SUMS
    ```
    Store evidence on a restricted, write-once location.

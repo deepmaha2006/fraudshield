@@ -11,7 +11,7 @@ public class SiteTest {
 
     @Test public void onlyOurOwnPagesOpenInTheApp() {
         assertTrue(Site.isOwn(S, S + "/dashboard.html?x=1#top"));
-        assertTrue(Site.isOwn(S, "https://FRAUDSHIELD-detects.vercel.app:443/"));
+        assertTrue(Site.isOwn(S, "https://SMAILERT-detects.vercel.app:443/"));
         for (String bad : new String[] {null, "", "about:blank", "http://smailert-detects.vercel.app/", S + ".evil.example/", S + "@evil.example/",
             "https://evil.example/?" + S, "https://user@smailert-detects.vercel.app/", "javascript:alert(1)", S + ":8443/", "file:///sdcard/a.html"})
             assertFalse(String.valueOf(bad), Site.isOwn(S, bad));

@@ -1,5 +1,5 @@
 {
-  "name": "fraudshield-backend",
+  "name": "smailert-backend",
   "version": "1.0.0",
   "description": "Smailert SOC — real-time phishing and scam detection for links, Gmail and Android SMS",
   "main": "server.js",

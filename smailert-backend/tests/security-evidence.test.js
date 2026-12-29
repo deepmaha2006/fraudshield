@@ -229,7 +229,7 @@ test('production config validation fails without TURNSTILE keys', () => {
     const saved = {};
     const override = {
         NODE_ENV: 'production',
-        PUBLIC_BASE_URL: 'https://example.fraudshield.app',
+        PUBLIC_BASE_URL: 'https://example.smailert.app',
         TRUST_PROXY: '1',
         DATA_ENCRYPTION_KEY: require('crypto').randomBytes(32).toString('hex'),
         MAIL_TRANSPORT: 'gmail',

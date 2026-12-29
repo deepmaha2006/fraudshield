@@ -1,6 +1,6 @@
 # Smailert — Security Audit
 
-**Scope:** `fraudshield-backend/` (Node.js 24, Express 5, SQLite), the browser console in `fraudshield-backend/public/`, and `android-companion/` (Kotlin, source review only).
+**Scope:** `smailert-backend/` (Node.js 24, Express 5, SQLite), the browser console in `smailert-backend/public/`, and `android-companion/` (Kotlin, source review only).
 **Baseline:** checkpoint `checkpoints/pre-hardening-20261016-1430.tgz` (no git repository existed).
 **Date:** 2026-10-16. **Method:** manual code review of every route, middleware, engine module and page script; threat modelling (`THREAT_MODEL.md`); dynamic tests against a local instance; ESLint + eslint-plugin-security; Semgrep OSS 1.181.0; `npm audit`; `npm audit signatures`.
 

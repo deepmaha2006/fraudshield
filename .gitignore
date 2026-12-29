@@ -16,9 +16,9 @@
 *.sqlite*
 backups/
 data/
-fraudshield-backend/data/
-fraudshield-backend/uploads/
-fraudshield-backend/public/uploads/
+smailert-backend/data/
+smailert-backend/uploads/
+smailert-backend/public/uploads/
 backup-v1/
 checkpoints/
 
@@ -31,8 +31,8 @@ sbom.cdx.json
 # ---- dependencies & builds ----
 node_modules/
 coverage/
-fraudshield-backend/rattle/target/
-fraudshield-backend/rattle/bin/
+smailert-backend/rattle/target/
+smailert-backend/rattle/bin/
 android-companion/.gradle/
 android-companion/build/
 android-companion/app/build/
@@ -57,5 +57,5 @@ Thumbs.db
 *.patch
 
 # ---- Rust port work-in-progress ----
-fraudshield-backend/rust/
-fraudshield-backend/scripts/record-start.sh
+smailert-backend/rust/
+smailert-backend/scripts/record-start.sh

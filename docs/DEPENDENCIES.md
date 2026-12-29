@@ -1,6 +1,6 @@
 # Smailert — Dependency & SBOM Report
 
-Generated 2026-10-16 from `fraudshield-backend/package-lock.json` (npm 12.0.2, Node 24.16.0).
+Generated 2026-10-16 from `smailert-backend/package-lock.json` (npm 12.0.2, Node 24.16.0).
 
 ## Production dependencies (12 direct, 192 components in the SBOM)
 
@@ -48,6 +48,6 @@ A clean audit only means no *known* advisories at the time of the run; it says n
 
 ## SBOM
 
-`fraudshield-backend/sbom.cdx.json` — CycloneDX 1.5, production dependencies only, regenerated with `npm run sbom`. It is a build artefact (git-ignored); CI produces a fresh one per run.
+`smailert-backend/sbom.cdx.json` — CycloneDX 1.5, production dependencies only, regenerated with `npm run sbom`. It is a build artefact (git-ignored); CI produces a fresh one per run.
 
 Licences in the production tree: MIT (152), ISC (14), BSD-2/3-Clause (12), Apache-2.0 (7), BlueOak-1.0.0 (5), and dual-licensed MIT variants (4). No copyleft licences.

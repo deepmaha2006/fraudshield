@@ -9,7 +9,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { once } = require('events');
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fraudshield-test-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smailert-test-'));
 Object.assign(process.env, {
     NODE_ENV: 'test',
     DOTENV_PATH: path.join(dir, 'does-not-exist.env'),

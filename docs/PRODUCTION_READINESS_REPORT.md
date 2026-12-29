@@ -39,7 +39,7 @@ The application code has been hardened and passes every check that could be exec
 | 9 | Browser end-to-end on a copy of the real DB (mail disabled) | register → login → dashboard → live analysis (CSRF path) → live stream → sessions page → logout → 401: all OK; session cookie invisible to `document.cookie`; `localStorage` empty; no console/CSP errors; no secrets/e-mail addresses in logs |
 | 10 | Adversarial benchmarks | 590 000-space ReDoS input 3 ms (was 19.5 s at 200 000); 64 MB gzip/brotli bombs capped at 3 MB |
 
-### Test inventory (`fraudshield-backend/tests/`)
+### Test inventory (`smailert-backend/tests/`)
 
 | File | Tests | Covers |
 |---|---|---|
@@ -64,7 +64,7 @@ The application code has been hardened and passes every check that could be exec
 | Docker build, non-root check, Trivy scan | Docker not installed | runs in CI `container` job |
 | CodeQL | requires GitHub | runs in CI |
 | Semgrep `p/express` | pack does not exist in the registry (HTTP 404) | none — Express rules are in `p/javascript` |
-| nginx / systemd configuration | no Linux host available | `nginx -t`, `systemd-analyze security fraudshield` on the target |
+| nginx / systemd configuration | no Linux host available | `nginx -t`, `systemd-analyze security smailert` on the target |
 | Android companion | no Android SDK; source reviewed only, never compiled | build debug + release in Android Studio; test on a device |
 | Gmail IMAP watcher against a real mailbox (after hardening) | would use the owner's real credentials; not authorised for this run | test with a dedicated test mailbox |
 | Real e-mail delivery (alerts, reset, verification) | real sends not authorised; tests use the in-memory transport | send to a test inbox in staging |
@@ -76,9 +76,9 @@ The application code has been hardened and passes every check that could be exec
 
 | Secret | Location | Action |
 |---|---|---|
-| Gmail App Password used for sending alerts (`EMAIL_APP_PASSWORD`) | `fraudshield-backend/.env` (development) | **Rotate before production (precautionary):** a duplicate of this file existed in `backup-v1/.env` until this assessment (now deleted). No evidence of external exposure was found. Use a separate sending account for production. |
-| `JWT_SECRET`, `SESSION_SECRET` | `fraudshield-backend/.env` | No longer used — delete both lines. |
-| `DATA_ENCRYPTION_KEY` (development) | `fraudshield-backend/.env` | Do not reuse in production; generate a new key for each environment. |
+| Gmail App Password used for sending alerts (`EMAIL_APP_PASSWORD`) | `smailert-backend/.env` (development) | **Rotate before production (precautionary):** a duplicate of this file existed in `backup-v1/.env` until this assessment (now deleted). No evidence of external exposure was found. Use a separate sending account for production. |
+| `JWT_SECRET`, `SESSION_SECRET` | `smailert-backend/.env` | No longer used — delete both lines. |
+| `DATA_ENCRYPTION_KEY` (development) | `smailert-backend/.env` | Do not reuse in production; generate a new key for each environment. |
 
 No secrets were printed, copied into reports, or committed anywhere during this work.
 
@@ -128,4 +128,4 @@ Owner for all items: **system owner** (to be named). Review: before release, the
 - Passwords: 8 characters to 72 bytes. Legacy hashes upgrade automatically on sign-in.
 - New accounts must confirm their e-mail before alert e-mails are delivered.
 - New endpoints: `/api/session`, `/api/logout`, `/api/password/forgot`, `/api/password/reset`, `/api/email/verify`, `/api/user/resend-verification`, `/api/user/sessions`, `DELETE /api/user/account`, `/healthz`, `/readyz`.
-- Avatars are stored under `UPLOAD_DIR` (default `fraudshield-backend/data/uploads`) instead of `public/uploads`.
+- Avatars are stored under `UPLOAD_DIR` (default `smailert-backend/data/uploads`) instead of `public/uploads`.

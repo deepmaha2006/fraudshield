@@ -1,7 +1,7 @@
 // engine/rattle-bridge.js
 // Unified bridge: probe, RDAP, and netguard — served by the Rattle engine.
 //
-// Canonical source:  fraudshield-backend/rattle/src/{netguard,probe,rdap}.rt
+// Canonical source:  smailert-backend/rattle/src/{netguard,probe,rdap}.rt
 //
 // Runtime strategy:
 //   ENGINE=rattle  → spawns the compiled Rattle binary (rattle/bin/engine).

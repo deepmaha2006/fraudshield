@@ -10,12 +10,12 @@ const BACKEND = path.join(__dirname, '..');
 const ENG_DATA = path.join(BACKEND, 'eng.traineddata');
 const HIN_DATA = path.join(BACKEND, 'hin.traineddata');
 
-test('eng.traineddata exists in fraudshield-backend/', () => {
-    assert.ok(fs.existsSync(ENG_DATA), 'eng.traineddata is missing — restore with: git checkout 8a31f35 -- fraudshield-backend/eng.traineddata');
+test('eng.traineddata exists in smailert-backend/', () => {
+    assert.ok(fs.existsSync(ENG_DATA), 'eng.traineddata is missing — restore with: git checkout 8a31f35 -- smailert-backend/eng.traineddata');
 });
 
-test('hin.traineddata exists in fraudshield-backend/', () => {
-    assert.ok(fs.existsSync(HIN_DATA), 'hin.traineddata is missing — restore with: git checkout 8a31f35 -- fraudshield-backend/hin.traineddata');
+test('hin.traineddata exists in smailert-backend/', () => {
+    assert.ok(fs.existsSync(HIN_DATA), 'hin.traineddata is missing — restore with: git checkout 8a31f35 -- smailert-backend/hin.traineddata');
 });
 
 test('traineddata files are non-empty and plausible size (> 1 MB)', () => {
