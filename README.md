@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml)
-[![181 tests](https://img.shields.io/badge/tests-181%20passing-brightgreen)](#development)
+[![178 tests](https://img.shields.io/badge/tests-178%20passing-brightgreen)](#development)
 [![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/smailert/security/dependabot)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue)](#license)
 [![Node.js ≥22](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs)](https://nodejs.org)
@@ -123,7 +123,9 @@ smailert/
 │   │       └── report.js       Result display and evidence panels
 │   └── tests/                  Node built-in test runner (178 tests)
 ├── android-companion/          Android app (Android 8+)
-├── cloudflare/                 Worker in front of the D1 database
+├── cloudflare/                 Cloudflare Worker — HTTPS proxy in front of D1
+│   ├── src/index.js            Worker source (Bearer-token auth, SQL passthrough)
+│   └── wrangler.jsonc          Wrangler config (name, D1 binding, database ID)
 ├── docs/                       Security and architecture documents
 │   ├── SECURITY.md             Vulnerability disclosure policy
 │   ├── THREAT_MODEL.md         STRIDE threat model
