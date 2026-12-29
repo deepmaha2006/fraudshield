@@ -21,7 +21,7 @@ function rawGet(pathname) {
 
 test('database, secrets and source files are not served', async () => {
     const paths = [
-        '/fraudshield.db', '/test.db', '/.env', '/.env.example', '/db.js', '/app.js', '/server.js', '/package.json',
+        '/smailert.db', '/test.db', '/.env', '/.env.example', '/db.js', '/app.js', '/server.js', '/package.json',
         '/lib/config.js', '/engine/index.js', '/../.env', '/..%2f.env', '/%2e%2e/.env', '/uploads/../../.env',
         '/uploads/..%2f..%2f.env', '/js/../../db.js', '/.git/config', '/node_modules/express/package.json',
     ];
@@ -55,7 +55,7 @@ test('errors are generic: no stack traces, SQL or paths', async () => {
     assert.equal(malformed.status, 400);
     assert.equal(malformed.json.message, 'Malformed JSON.');
     for (const r of [malformed, await c.get('/api/does-not-exist'), await c.get('/api/detections/abc')]) {
-        assert.doesNotMatch(r.text, /at \w+ \(|node_modules|SQLITE|\\fraudshield|\/home\//i);
+        assert.doesNotMatch(r.text, /at \w+ \(|node_modules|SQLITE|\\smailert|\/home\//i);
     }
 });
 

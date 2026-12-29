@@ -1,4 +1,4 @@
-package com.fraudshield.companion;
+package com.smailert.app;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

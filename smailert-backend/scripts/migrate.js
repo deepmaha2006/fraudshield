@@ -3,11 +3,9 @@
 //
 // Usage:
 //   node scripts/migrate.js            # applies all pending steps
-//   DATABASE_URL=postgres://… node scripts/migrate.js
+//   D1_URL=https://… D1_SECRET=… node scripts/migrate.js   # Cloudflare D1
 //
-// The canonical migration logic lives in db.js (SQLite) / lib/pg.js (PostgreSQL).
-// The SQL reference files in migrations/*.sql document what each step creates;
-// for PostgreSQL they can also be applied manually with psql when needed.
+// The steps are in db.js. The site also runs them by itself at the first request.
 
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 

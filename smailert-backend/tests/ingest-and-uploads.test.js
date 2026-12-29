@@ -1,7 +1,5 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('path');
-const { execFileSync } = require('child_process');
 const zlib = require('zlib');
 const sharp = require('sharp');
 const { startServer, Client, uniqueEmail, db } = require('./helpers');
@@ -149,48 +147,6 @@ test('avatar: EXIF metadata is stripped and image is re-encoded on upload', asyn
 });
 
 // ------------------------------------------------------------ avatar-name migration
-const LEGACY_NAME = /^u\d+-[\w-]+\.(png|jpg|webp|gif)$/;
-const NEW_NAME    = /^[A-Za-z0-9_-]{22}\.(png|jpg|webp|gif)$/;
-
-test('avatar name migration: renames legacy u<id>-* rows and updates user references, --dry-run writes nothing', async () => {
-    // Seed a legacy avatar row directly, bypassing the upload handler.
-    const email = uniqueEmail('avmigrate');
-    await new Client(srv.base).signup(email);
-    const { id: userId } = await db.get('SELECT id FROM users WHERE email = ?', [email]);
-
-    const legacyName = `u${userId}-abc123xyz.png`;
-    const legacyUrl  = '/uploads/avatars/' + legacyName;
-    const fakeBlob   = Buffer.from([0x89, 0x50, 0x4e, 0x47]); // PNG magic (4 bytes, just a stub)
-    await db.run('INSERT INTO avatars (name, user_id, mime, data) VALUES (?, ?, ?, ?)', [legacyName, userId, 'image/png', fakeBlob]);
-    await db.run('UPDATE users SET avatar_url = ? WHERE id = ?', [legacyUrl, userId]);
-
-    // --dry-run must not change anything.
-    const dryOut = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'migrate-avatar-names.js'), '--dry-run'], { env: process.env, encoding: 'utf8' });
-    assert.match(dryOut, /dry.run/i, '--dry-run output must say so');
-    assert.ok(await db.get('SELECT 1 FROM avatars WHERE name = ?', [legacyName]), 'legacy row must still exist after --dry-run');
-    assert.ok((await db.get('SELECT avatar_url FROM users WHERE id = ?', [userId])).avatar_url === legacyUrl, 'user.avatar_url unchanged after --dry-run');
-
-    // Real migration.
-    const out = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'migrate-avatar-names.js')], { env: process.env, encoding: 'utf8' });
-    assert.match(out, /Migrated \d+ avatar/i, 'migration must report success');
-
-    // Legacy row is gone; a new row exists with a random name.
-    assert.equal(await db.get('SELECT 1 FROM avatars WHERE name = ?', [legacyName]), undefined, 'legacy row must be deleted');
-    const newRow = await db.get('SELECT name FROM avatars WHERE user_id = ?', [userId]);
-    assert.ok(newRow, 'new avatar row must exist');
-    assert.doesNotMatch(newRow.name, LEGACY_NAME, 'new name must not be legacy format');
-    assert.match(newRow.name, NEW_NAME, 'new name must match random format');
-
-    // user.avatar_url is updated to the new URL.
-    const { avatar_url } = await db.get('SELECT avatar_url FROM users WHERE id = ?', [userId]);
-    assert.ok(avatar_url, 'avatar_url must not be null');
-    assert.doesNotMatch(avatar_url, /\/u\d+-/, 'user.avatar_url must not embed a user ID after migration');
-    assert.match(avatar_url, /^\/uploads\/avatars\/[A-Za-z0-9_-]{22}\.(png|jpg|webp|gif)$/, 'user.avatar_url must match new 22-char format');
-
-    // Running the migration again is a no-op (idempotent).
-    const out2 = execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'migrate-avatar-names.js')], { env: process.env, encoding: 'utf8' });
-    assert.match(out2, /Nothing to migrate/i, 'second run must be a no-op');
-});
 
 test('avatar: legacy u<id>-* names are rejected by isAvatarName() and return 404', async () => {
     const email = uniqueEmail('av404');

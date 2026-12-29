@@ -1,7 +1,8 @@
 // lib/knowledge.js
 // What the database knows about a site: the public list of scam sites, and the user's own answers.
 
-const { run, get, all } = require('../db');
+const { createHash } = require('crypto');
+const { run, get, all, batch } = require('../db');
 const { scoreSignals, verdictFor, sortSignals, summarise } = require('../engine');
 const { isShared, isOfficial } = require('../engine/scams');
 const { log } = require('./logger');
@@ -17,7 +18,7 @@ async function applyKnowledge(userId, report) {
     try {
         const marks = hosts.map(() => '?').join(',');
         const [listed, mine] = await Promise.all([
-            all(`SELECT host, source FROM blocked_hosts WHERE host IN (${marks})`, hosts),
+            findListed(hosts),
             all(`SELECT host, answer FROM user_hosts WHERE user_id = ? AND host IN (${marks})`, [userId, ...hosts]),
         ]);
         const safe = new Set(mine.filter(m => m.answer === 'safe').map(m => m.host));
@@ -50,7 +51,19 @@ async function rememberAnswer(userId, report, answer) {
 const FEEDS = [
     { name: 'Phishing.Database', url: 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt' }, // MIT licence, see docs/SCAM-DATABASE.md
 ];
-const MAX_BYTES = 12 * 1024 * 1024, MAX_HOSTS = 120000, BATCH = 1000;
+const MAX_BYTES = 12 * 1024 * 1024, MAX_HOSTS = 120000;
+
+// The list is kept in 512 rows of about 230 sites. A night writes 512 rows, not 120,000 (Cloudflare's free plan
+// allows 100,000 a day), and a check reads one row per site.
+const BUCKETS = 512, ROWS_PER_CALL = 32;
+const bucketOf = host => createHash('sha256').update(host).digest().readUInt16BE(0) % BUCKETS;
+
+/** Which of these sites are on a public list. */
+async function findListed(hosts) {
+    const buckets = [...new Set(hosts.map(bucketOf))];
+    const rows = await all(`SELECT source, hosts FROM host_lists WHERE bucket IN (${buckets.map(() => '?').join(',')})`, buckets);
+    return rows.flatMap(r => { const list = new Set(r.hosts.split(' ')); return hosts.filter(h => list.has(h)).map(host => ({ host, source: r.source })); });
+}
 // eslint-disable-next-line security/detect-unsafe-regex -- literal hostname validator, label length is bounded by {0,61}
 const HOST = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/;
 
@@ -77,18 +90,19 @@ async function updateFeeds(budgetMs = 50000, feeds = FEEDS) {
     const deadline = Date.now() + budgetMs, results = [];
     for (const feed of feeds) {
         const now = new Date().toISOString();
-        let ok = false, count = 0, message = null;
+        const before = (await get('SELECT hosts FROM feed_runs WHERE source = ?', [feed.name]))?.hosts || 0;
+        let ok = false, count = before, message = null;
         try {
             const hosts = parseHosts(await download(feed.url));
-            const before = Number((await get('SELECT COUNT(*) AS n FROM blocked_hosts WHERE source = ?', [feed.name])).n);
             if (hosts.length < Math.max(100, before / 3)) throw new Error(`Only ${hosts.length} sites in the list, ${before} before`);
-            for (let i = 0; i < hosts.length; i += BATCH) {
-                if (Date.now() > deadline) throw new Error(`Time is up after ${i} of ${hosts.length}`);
-                const part = hosts.slice(i, i + BATCH);
-                await run(`INSERT INTO blocked_hosts (host, source, seen_at) VALUES ${part.map(() => '(?, ?, ?)').join(', ')} ON CONFLICT(host) DO UPDATE SET source = excluded.source, seen_at = excluded.seen_at`, part.flatMap(h => [h, feed.name, now]));
-                count = i + part.length;
+            const rows = Array.from({ length: BUCKETS }, () => []);
+            for (const h of hosts) rows[bucketOf(h)].push(h);
+            for (let i = 0; i < BUCKETS; i += ROWS_PER_CALL) {
+                if (Date.now() > deadline) throw new Error(`Time is up after ${i} of ${BUCKETS} rows`);
+                // Every row is written, also an empty one: that is how sites that were taken off disappear.
+                await batch(rows.slice(i, i + ROWS_PER_CALL).map((list, k) => ['INSERT INTO host_lists (bucket, source, hosts) VALUES (?, ?, ?) ON CONFLICT(bucket, source) DO UPDATE SET hosts = excluded.hosts', [i + k, feed.name, list.join(' ')]]));
             }
-            await run('DELETE FROM blocked_hosts WHERE source = ? AND seen_at < ?', [feed.name, now]); // sites that were taken off
+            count = hosts.length;
             ok = true;
         } catch (err) { message = err.message.slice(0, 200); }
         await run('INSERT INTO feed_runs (source, ran_at, ok, hosts, message) VALUES (?, ?, ?, ?, ?) ON CONFLICT(source) DO UPDATE SET ran_at = excluded.ran_at, ok = excluded.ok, hosts = excluded.hosts, message = excluded.message', [feed.name, now, +ok, count, message]);

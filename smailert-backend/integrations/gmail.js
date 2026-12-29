@@ -191,7 +191,7 @@ class GmailWatcher {
 
     async analyse({ uid, source, category, history }) {
         const mail = await simpleParser(source, { skipImageLinks: true, skipTextToHtml: true });
-        if ([ALERT_HEADER.toLowerCase(), 'x-fraudshield-alert'].some(h => mail.headers.get(h))) return; // our own alert e-mails, also from before the rename
+        if (mail.headers.get(ALERT_HEADER.toLowerCase())) return; // our own alert e-mails
         if (history && await this.recorded(mail.messageId)) return;
 
         const from = mail.from?.value?.[0] || {};

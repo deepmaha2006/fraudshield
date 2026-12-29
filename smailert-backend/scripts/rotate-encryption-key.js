@@ -5,14 +5,13 @@
 // ─── How to run ─────────────────────────────────────────────────────────────
 //
 //  Step 1 — Back up the database first.
-//           For SQLite:   node scripts/backup-db.js
-//           For Postgres: pg_dump <your-database-url> > backup_$(date +%Y%m%d).sql
+//           npx wrangler d1 export smailert --remote --output backup.sql
 //
 //  Step 2 — Dry run (verifies all rows decrypt without writing anything):
 //           OLD_KEY=<current-64-hex-key> NEW_KEY=<new-64-hex-key> \
 //               node scripts/rotate-encryption-key.js --dry-run
 //
-//  Step 3 — Apply (re-encrypts in a single transaction):
+//  Step 3 — Apply (re-encrypts, 50 accounts at a time):
 //           OLD_KEY=<current-64-hex-key> NEW_KEY=<new-64-hex-key> \
 //               node scripts/rotate-encryption-key.js
 //
@@ -103,9 +102,10 @@ async function main() {
         const decrypted = [];
         let failures   = 0;
         for (const row of rows) {
+            try { decryptWithKey(row.secret, newBuf); continue; } catch { /* not changed yet, the normal case */ }
             try {
                 const plain = decryptWithKey(row.secret, oldBuf);
-                decrypted.push({ user_id: row.user_id, plain });
+                decrypted.push({ user_id: row.user_id, plain, secret: row.secret });
             } catch (err) {
                 console.error(`  FAIL user_id=${row.user_id}: ${err.message}`);
                 failures++;
@@ -118,7 +118,7 @@ async function main() {
             process.exit(1);
         }
 
-        console.log(`All ${rows.length} row(s) verified (decryption successful).`);
+        console.log(`All ${rows.length} row(s) verified, ${rows.length - decrypted.length} already changed by an earlier run.`);
 
         if (dryRun) {
             console.log('\n--dry-run: no changes were written.');
@@ -126,19 +126,14 @@ async function main() {
             return;
         }
 
-        // ── Phase 2: re-encrypt in a single transaction ────────────────────
+        // ── Phase 2: re-encrypt; 50 accounts at a time, each only if it is still the value checked above ──
         let updated = 0;
-        await db.tx(async () => {
-            for (const { user_id, plain } of decrypted) {
-                const newSecret = encryptWithKey(plain, newBuf);
-                const { changes } = await db.run(
-                    'UPDATE gmail_accounts SET secret = ? WHERE user_id = ?',
-                    [newSecret, user_id]
-                );
-                if (!changes) throw new Error(`Row user_id=${user_id} disappeared during transaction — rolled back.`);
-                updated++;
-            }
-        });
+        for (let i = 0; i < decrypted.length; i += 50) {
+            const done = await db.batch(decrypted.slice(i, i + 50).map(({ user_id, plain, secret }) =>
+                ['UPDATE gmail_accounts SET secret = ? WHERE user_id = ? AND secret = ?', [encryptWithKey(plain, newBuf), user_id, secret]]));
+            updated += done.reduce((n, r) => n + r.changes, 0);
+        }
+        if (updated !== decrypted.length) console.error(`${decrypted.length - updated} account(s) changed meanwhile. Run this again.`);
 
         console.log(`\nSuccess: ${updated} row(s) re-encrypted.`);
         console.log('\nNext steps:');

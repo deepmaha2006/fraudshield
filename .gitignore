@@ -31,6 +31,8 @@ sbom.cdx.json
 # ---- dependencies & builds ----
 node_modules/
 coverage/
+.wrangler/
+.dev.vars*
 smailert-backend/rattle/target/
 smailert-backend/rattle/bin/
 android-companion/.gradle/

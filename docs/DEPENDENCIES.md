@@ -11,8 +11,7 @@ Generated 2026-10-16 from `smailert-backend/package-lock.json` (npm 12.0.2, Node
 | cors | 2.8.5 | CORS for the device-ingest endpoint only | — |
 | dotenv | 17.2.2 | `.env` loading (development) | — |
 | bcryptjs | 3.0.2 | Password / document-number hashing (pure JS) | — |
-| @libsql/client | 0.17.4 | Database driver (local file or hosted Turso; prebuilt native binaries, no install script) | not needed |
-| pg | 8.23.1 | PostgreSQL driver for hosted Supabase (pure JS) | — |
+| @libsql/client | 0.17.4 | Local SQLite file for development and tests (prebuilt native binaries, no install script) | not needed |
 | multer | 2.4.0 | Multipart uploads | — |
 | nodemailer | 10.1.1 | Outbound e-mail | — |
 | imapflow | 2.5.0 | Gmail IMAP IDLE client | — |
@@ -40,10 +39,10 @@ A clean audit only means no *known* advisories at the time of the run; it says n
 
 ## Supply-chain controls
 
-- Lifecycle scripts are blocked by default (npm 12) and allow-listed per package in `package.json` → `allowScripts`. CI and the Dockerfile use `npm ci --ignore-scripts`; no dependency needs a lifecycle script (`sqlite3` was replaced by `@libsql/client`).
+- Lifecycle scripts are blocked by default (npm 12) and allow-listed per package in `package.json` → `allowScripts`. CI uses `npm ci --ignore-scripts`; no dependency needs a lifecycle script (`sqlite3` was replaced by `@libsql/client`).
 - Lockfile committed; installs use `npm ci`.
 - Browser CDN script (Chart.js 4.4.1) loaded with Subresource Integrity (`sha384-…`); fonts from Google Fonts (CSS only; scripts are not loaded from there).
-- Dependabot (`.github/dependabot.yml`): weekly npm, Docker and GitHub Actions updates; semver-major updates are excluded from automation and need human review.
+- Dependabot (`.github/dependabot.yml`): weekly npm updates; semver-major updates are excluded from automation and need human review.
 - CI: `npm audit --omit=dev --audit-level=high` blocks; `npm audit signatures`; CycloneDX SBOM uploaded as a build artefact.
 
 ## SBOM

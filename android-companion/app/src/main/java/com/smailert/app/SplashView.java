@@ -1,4 +1,4 @@
-package com.fraudshield.companion;
+package com.smailert.app;
 
 import android.animation.ValueAnimator;
 import android.content.Context;

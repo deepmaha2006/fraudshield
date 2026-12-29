@@ -56,7 +56,7 @@ Analyst submits a link, message or screenshot
 | **Sources** | Manual URL / message / screenshot, Gmail IMAP IDLE push, Android SMS forwarder companion app |
 | **Console** | Live detection feed with radar, evidence panel, triage queue, 12-day chart, IOC export (defanged CSV/JSON) |
 | **Security** | Strict CSP, Cloudflare Turnstile, bcrypt passwords (cost 12), server-side sessions, CSRF tokens, AES-256-GCM encryption for stored credentials, rate limiting |
-| **Deployment** | Vercel serverless + Supabase PostgreSQL, auto-migrations, daily cleanup cron, Android SMS companion |
+| **Deployment** | Vercel serverless + Cloudflare D1, auto-migrations, daily cleanup cron, Android SMS companion |
 
 ---
 
@@ -65,8 +65,8 @@ Analyst submits a link, message or screenshot
 | Layer | Technology |
 |---|---|
 | Runtime | Node.js 22+, Express 5 |
-| Database | PostgreSQL via Supabase (transaction-mode pooler, port 6543) |
-| Auth | Server-side sessions (express-session), bcryptjs, Cloudflare Turnstile |
+| Database | Cloudflare D1 (SQLite), reached through a small Worker |
+| Auth | Server-side sessions, bcryptjs, Cloudflare Turnstile |
 | Email | Nodemailer (Gmail / SMTP), ImapFlow (IMAP IDLE push) |
 | OCR | Tesseract.js (WASM — no native install required) |
 | Frontend | Vanilla JS, Three.js, GSAP, Lenis, Oxanium + Instrument Sans — no framework, no build step |
@@ -93,13 +93,12 @@ smailert/
 │   │   ├── netguard.js         SSRF / DNS-rebinding prevention
 │   │   └── index.js            Message scoring + pipeline orchestration
 │   ├── integrations/gmail.js   IMAP IDLE watcher
-│   ├── lib/                    Shared utilities (config, sessions, pg, etc.)
+│   ├── lib/                    Shared utilities (config, sessions, D1, etc.)
 │   ├── routes/                 Express route handlers
 │   │   ├── account.js          Auth: register, login, reset, profile
 │   │   ├── integrations.js     Gmail + Android pairing, ingest
 │   │   └── soc.js              Detections, live feed, reports, cron
-│   ├── migrations/             SQL migration files (run automatically)
-│   ├── scripts/                Operator CLI tools (backup, restore, rotate keys)
+│   ├── scripts/                Operator CLI tools (migrate, check, rotate keys)
 │   ├── rattle/                 Formally verified Rattle port of the engine
 │   ├── public/                 Frontend (plain HTML + CSS + JS, no build step)
 │   │   ├── index.html          Landing page (globe, 3D phone, scanner, quiz)
@@ -122,12 +121,11 @@ smailert/
 │   │       ├── dashboard.js    Dashboard + radar + live feed
 │   │       ├── analyzer.js     Manual analysis tool
 │   │       └── report.js       Result display and evidence panels
-│   └── tests/                  Node built-in test runner (160 tests)
+│   └── tests/                  Node built-in test runner (178 tests)
 ├── android-companion/          Android app (Android 8+)
-├── deploy/                     Self-hosting configs (nginx, systemd)
+├── cloudflare/                 Worker in front of the D1 database
 ├── docs/                       Security and architecture documents
 │   ├── SECURITY.md             Vulnerability disclosure policy
-│   ├── SECURITY_AUDIT.md       Full code security audit
 │   ├── THREAT_MODEL.md         STRIDE threat model
 │   ├── SECURE_DEPLOYMENT.md    Production deployment checklist
 │   └── INCIDENT_RESPONSE.md    Incident response runbook
@@ -141,7 +139,6 @@ smailert/
 ### Prerequisites
 
 - Node.js 22 or later
-- A PostgreSQL database — [Supabase free tier](https://supabase.com) works out of the box
 
 ```bash
 git clone https://github.com/deepmaha2006/smailert.git
@@ -152,15 +149,12 @@ npm start
 ```
 
 Open **http://localhost:3000**, create an account, sign in.
-The database schema is created and migrated automatically on first start.
+The database is a local file, `smailert.db`. It is created on first start.
 
 ### Generate required secrets
 
 ```bash
 # DATA_ENCRYPTION_KEY — 64 hex chars (32 random bytes)
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-
-# SESSION_SECRET — 64 hex chars
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -178,10 +172,9 @@ npm run check:config
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | Recommended | `postgres://…` Supabase connection string — use port **6543** for serverless |
-| `DATABASE_SCHEMA` | No | PostgreSQL schema name (default: `fraudshield`) |
+| `D1_URL` | Production | Address of the Worker in `cloudflare/` |
+| `D1_SECRET` | Production | At least 32 random characters, the same value as in the Worker |
 | `DATA_ENCRYPTION_KEY` | **Yes** | 64 hex chars — encrypts stored Gmail App Passwords |
-| `SESSION_SECRET` | **Yes** | 64+ char random string — signs session cookies |
 | `PUBLIC_BASE_URL` | Production | `https://your-domain.com` — no trailing slash; used in email links and origin guard |
 | `TURNSTILE_SITE_KEY` | Production | Cloudflare Turnstile site key |
 | `TURNSTILE_SECRET_KEY` | Production | Cloudflare Turnstile secret key |
@@ -215,12 +208,12 @@ engine/
 
 ---
 
-## Deploying to Vercel + Supabase
+## Deploying to Vercel + Cloudflare
 
 ### One-time Vercel setup
 
 1. **Push** this repo to GitHub (fork or your own account)
-2. **Create a Supabase project** — copy the connection string (port **6543**, not 5432)
+2. **Create the database and its Worker**: see [docs/SECURE_DEPLOYMENT.md](docs/SECURE_DEPLOYMENT.md)
 3. **Import to Vercel** → set **Root Directory** to `smailert-backend`
 4. **Add environment variables** in Vercel → Settings → Environment Variables (all required ones from the table above)
 5. **Redeploy** after adding variables — new env vars only reach new deployments
@@ -230,10 +223,6 @@ The `smailert-backend/vercel.json` configures all API rewrites, the daily cron, 
 ### Cloudflare Turnstile
 
 Add your production domain to the widget's hostname list at [dash.cloudflare.com](https://dash.cloudflare.com) → Turnstile → your widget → Hostnames.
-
-### Why port 6543?
-
-Vercel Fluid Compute can run many concurrent function instances. Supabase's **session-mode pooler (port 5432)** allows ~15 total connections — exhausted immediately on a typical page load. The **transaction-mode pooler (port 6543)** supports hundreds of concurrent connections and is required for serverless deployments.
 
 ---
 
@@ -256,7 +245,7 @@ Download **Smailert.apk** from the [latest release](https://github.com/deepmaha2
 ```bash
 cd smailert-backend
 
-npm test                    # 160 security + functional tests (temporary DB, no real mail)
+npm test                    # 178 security + functional tests (temporary DB, no real mail)
 npx eslint . --max-warnings 0   # 0 errors, 0 warnings (includes security rules)
 npm run check:config        # validate config without printing secret values
 npm audit --audit-level=high    # dependency vulnerability check
@@ -338,18 +327,16 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 |---|---|
 | [`.github/SECURITY.md`](.github/SECURITY.md) | Vulnerability disclosure policy and response SLA |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Extended security policy |
-| [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) | Full code security audit findings |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | STRIDE threat model |
 | [`docs/SECURE_DEPLOYMENT.md`](docs/SECURE_DEPLOYMENT.md) | Production deployment checklist |
 | [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md) | Incident response runbook |
 | [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | Dependency SBOM and audit history |
-| [`docs/PRODUCTION_READINESS_REPORT.md`](docs/PRODUCTION_READINESS_REPORT.md) | Pre-launch readiness checklist |
 
 ---
 
 ## Known limitations
 
-- **Login lockout counters are in-process memory.** Each Vercel function instance counts separately; a distributed attacker can exceed the limit. Fix: move counters to PostgreSQL or Upstash Redis.
+- **Login lockout counters are in-process memory.** Each Vercel function instance counts separately; a distributed attacker can exceed the limit. Fix: move counters to D1 or Upstash Redis.
 - **Gmail monitoring runs once daily on Vercel Hobby cron** while the console is closed. Vercel Pro enables minute-level cron schedules.
 - **Support tickets are saved but not forwarded.** Add an email notification to `routes/account.js` → `POST /api/support`.
 
@@ -358,7 +345,7 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 ## Contributing
 
 1. Fork → feature branch → pull request against `main`
-2. All PRs require CI to pass: `npm audit`, ESLint (0 warnings), 160 tests
+2. All PRs require CI to pass: `npm audit`, ESLint (0 warnings), 178 tests
 3. Keep plain HTML/CSS/JS — no React, no build step, no new libraries without discussion
 4. All user-controlled output must go through `FS.esc()` / `FS.defang()`; no inline scripts; no raw SQL string concatenation
 5. See [`.github/SECURITY.md`](.github/SECURITY.md) for vulnerability reports

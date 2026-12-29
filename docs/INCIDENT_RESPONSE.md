@@ -14,7 +14,7 @@ Severity: **SEV-1** active compromise or data exposure · **SEV-2** credible thr
 
 ## 2. Detection — what to watch
 
-The application writes JSON lines to stdout/stderr (journald or the container log driver). Security-relevant lines carry `"security":true`. **No alerting is configured by this repository** — wire these queries into your log platform:
+The application writes JSON lines to stdout/stderr (see Vercel, Logs). Security-relevant lines carry `"security":true`. **No alerting is configured by this repository** — wire these queries into your log platform:
 
 | Signal | Query (field = value) | Suggested alert |
 |---|---|---|
@@ -36,8 +36,8 @@ Each HTTP response has an `X-Request-Id`; correlate user reports with the `rid` 
 1. **Open an incident log** (timestamped notes: who, what, when). Never paste secrets, tokens or user message content into it.
 2. **Preserve evidence before changing anything:**
    ```bash
-   journalctl -u smailert --since "-7 days" -o json > /secure/evidence/smailert-logs-$(date -u +%FT%TZ).json
-   sudo -u smailert node scripts/backup-db.js --dir /secure/evidence --keep 1000
+   npx wrangler d1 export smailert --remote --output /secure/evidence/smailert.sql
+   # Vercel, Logs: export the last days as well
    sha256sum /secure/evidence/* > /secure/evidence/SHA256SUMS
    ```
    Store evidence on a restricted, write-once location.
@@ -53,7 +53,7 @@ Each HTTP response has an `X-Request-Id`; correlate user reports with the `rid` 
 
 ### 4.2 Suspected theft of session cookies at scale (e.g. XSS discovered)
 1. Deploy the fix (or take the console offline behind the proxy).
-2. Revoke **all** sessions (`SECURE_DEPLOYMENT.md` §8).
+2. Revoke **all** sessions (`SECURE_DEPLOYMENT.md`, Changing secrets).
 3. Inspect `http` logs for unusual sequences of `PATCH /api/detections`, `DELETE /api/integrations/*`, `POST /api/user/change-password`.
 
 ### 4.3 Database or host compromise / data breach
@@ -67,7 +67,7 @@ Each HTTP response has an `X-Request-Id`; correlate user reports with the `rid` 
 
 ### 4.4 Leaked `DATA_ENCRYPTION_KEY` or Gmail credentials in a file, repository or ticket
 1. Do not just delete the file — removal does not invalidate the secret.
-2. Rotate per `SECURE_DEPLOYMENT.md` §8. For a leaked user App Password, the user must revoke it in Google.
+2. Rotate per `SECURE_DEPLOYMENT.md`, Changing secrets. For a leaked user App Password, the user must revoke it in Google.
 3. If committed to git: rotate first, then purge history (e.g. `git filter-repo`) and force-push with the team's agreement; check forks and CI caches.
 
 ### 4.5 Malicious upload or analyzer abuse
@@ -79,15 +79,15 @@ Integrations → **Revoke** the device. Its token stops working immediately. Che
 
 ### 4.7 Service outage / suspected DoS
 1. Check `/healthz`, `/readyz`, CPU and memory; look for `process.*` errors and long `ms` in `http` logs.
-2. Tighten nginx `limit_req` zones; block offending IPs at the edge.
+2. Block offending IPs in Vercel, Firewall.
 3. If a specific URL or e-mail reliably hangs the engine, capture it (as evidence, defanged) and file a security report — it indicates a new ReDoS/resource bug.
 
 ## 5. Recovery
 
-1. Restore from backup if data integrity is in doubt (`SECURE_DEPLOYMENT.md` §6).
+1. Restore from backup if data integrity is in doubt (`SECURE_DEPLOYMENT.md`, Backup and restore).
 2. Confirm: tests green on the deployed commit, `check-config.js` passes, sign-in works, `/readyz` ready, Gmail watchers reconnect (`gmail.*` logs), devices report.
 3. Monitor closely for 72 hours.
 
 ## 6. Post-incident review (within 5 business days)
 
-Timeline, root cause, what detected it and how fast, what slowed the response, and concrete actions (each with an owner and due date). Add a regression test for any vulnerability involved and update `SECURITY_AUDIT.md` and `THREAT_MODEL.md`.
+Timeline, root cause, what detected it and how fast, what slowed the response, and concrete actions (each with an owner and due date). Add a regression test for any vulnerability involved and update `THREAT_MODEL.md`.

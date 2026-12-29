@@ -21,11 +21,9 @@ Object.assign(process.env, {
     // Every test client is 127.0.0.1; scale per-IP limits (ratelimit.test.js runs at the real scale of 1).
     RATE_LIMIT_SCALE: process.env.RATE_LIMIT_SCALE || '100',
 });
-// TEST_DATABASE_URL=postgres://… runs the suite against PostgreSQL in a throwaway schema.
-if (process.env.TEST_DATABASE_URL) {
-    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-    process.env.DATABASE_SCHEMA = `fs_test_${crypto.randomBytes(6).toString('hex')}`;
-} else delete process.env.DATABASE_URL;
+// TEST_D1_URL + TEST_D1_SECRET run the suite against a Worker with an empty local D1 (wrangler dev).
+if (process.env.TEST_D1_URL) Object.assign(process.env, { D1_URL: process.env.TEST_D1_URL, D1_SECRET: process.env.TEST_D1_SECRET });
+else for (const k of ['D1_URL', 'D1_SECRET']) delete process.env[k];
 for (const k of ['EMAIL_USER', 'EMAIL_APP_PASSWORD', 'SMTP_HOST', 'PUBLIC_BASE_URL', 'TRUST_PROXY']) delete process.env[k];
 
 const db = require('../db');
@@ -50,10 +48,6 @@ async function startServer() {
         async stop() {
             server.closeAllConnections?.();
             await new Promise(r => server.close(r));
-            // Drop the throwaway schema on Postgres so the test project stays clean across runs.
-            if (process.env.TEST_DATABASE_URL) {
-                await db.run(`DROP SCHEMA IF EXISTS "${process.env.DATABASE_SCHEMA}" CASCADE`);
-            }
             await db.close();
             await releaseDbFiles();
             fs.rmSync(dir, { recursive: true, force: true });
