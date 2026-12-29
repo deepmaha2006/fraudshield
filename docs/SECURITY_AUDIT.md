@@ -1,4 +1,4 @@
-# FraudShield — Security Audit
+# Smailert — Security Audit
 
 **Scope:** `fraudshield-backend/` (Node.js 24, Express 5, SQLite), the browser console in `fraudshield-backend/public/`, and `android-companion/` (Kotlin, source review only).
 **Baseline:** checkpoint `checkpoints/pre-hardening-20261016-1430.tgz` (no git repository existed).
@@ -20,7 +20,7 @@ Final automated results: **71/71 tests pass**, ESLint 0 problems, Semgrep 0 find
 
 ## Findings
 
-Severity reflects impact on FraudShield as deployed (a single-tenant-per-user SOC console that fetches untrusted URLs and stores e-mail credentials).
+Severity reflects impact on Smailert as deployed (a single-tenant-per-user SOC console that fetches untrusted URLs and stores e-mail credentials).
 
 ### Critical
 

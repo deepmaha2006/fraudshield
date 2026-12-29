@@ -1,25 +1,25 @@
-# FraudShield for Android
+# Smailert for Android
 
-One app: the live FraudShield site with the same design and animations, plus what a browser cannot do. It reads new SMS, warns about dangerous Gmail in the background, and checks whatever you share with it.
+One app: the live Smailert site with the same design and animations, plus what a browser cannot do. It reads new SMS, warns about dangerous Gmail in the background, and checks whatever you share with it.
 
-Published only on [GitHub Releases](https://github.com/deepmaha2006/fraudshield/releases/latest).
+Published only on [GitHub Releases](https://github.com/deepmaha2006/smailert/releases/latest).
 
 ## Install
 
 1. If an app with an older signature is installed, remove it first.
-2. Open **FraudShield.apk** and allow your browser to install apps, if Android asks.
+2. Open **Smailert.apk** and allow your browser to install apps, if Android asks.
 3. Open the app, sign in, and tap **Connect**. Under **This phone** you have two separate switches:
    - **SMS**: only new ones, or also the last 7 or 30 days
    - **E-mail warnings**: for the Gmail that is connected on the same page
-4. On Redmi, Xiaomi and Poco: tap **Autostart** and turn it on. Then Settings, Apps, FraudShield, Battery saver: **No restrictions**, and turn **Pause app activity if unused** off. If it stays on, Android takes the SMS permission away after some weeks without opening the app.
+4. On Redmi, Xiaomi and Poco: tap **Autostart** and turn it on. Then Settings, Apps, Smailert, Battery saver: **No restrictions**, and turn **Pause app activity if unused** off. If it stays on, Android takes the SMS permission away after some weeks without opening the app.
 5. Tap **Test alert**.
 
 ## "App was denied access" when you allow SMS
 
-This comes from Android, not from FraudShield. Android locks SMS access for every app that was not installed from an app store. Only the owner of the phone can lift it. Google describes it under [restricted settings](https://support.google.com/android/answer/12623953).
+This comes from Android, not from Smailert. Android locks SMS access for every app that was not installed from an app store. Only the owner of the phone can lift it. Google describes it under [restricted settings](https://support.google.com/android/answer/12623953).
 
 1. Switch on **SMS** in the app once, so that Android refuses it. The option can be missing before that.
-2. Open the app info: Settings, Apps, Manage apps, FraudShield.
+2. Open the app info: Settings, Apps, Manage apps, Smailert.
 3. Tap the three dots at the top right, then **Allow restricted settings**, and confirm with your PIN.
 4. Go back to the app and switch on **SMS** again. Now choose **Allow**.
 
@@ -30,7 +30,7 @@ If neither shows the option, install by USB. Android does not lock apps that com
 1. Settings, About phone: tap **OS version** seven times.
 2. Settings, Additional settings, Developer options: turn on **USB debugging** and **Install via USB**.
 3. On the computer (Windows): `winget install Google.PlatformTools`, then open a new terminal.
-4. Remove the app from the phone, connect the cable, and run `adb install FraudShield.apk`.
+4. Remove the app from the phone, connect the cable, and run `adb install Smailert.apk`.
 5. Turn USB debugging off again.
 
 Only unlock apps whose maker you trust, and never because a caller asks you to.
@@ -55,10 +55,10 @@ keytool -genkeypair -keystore fraudshield.jks -alias fraudshield -keyalg RSA -ke
 PowerShell:
 
 ```
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\fraudshield.jks")) | gh secret set ANDROID_KEYSTORE_B64 -R deepmaha2006/fraudshield
-gh secret set ANDROID_KEYSTORE_PASSWORD -R deepmaha2006/fraudshield
-gh secret set ANDROID_KEY_PASSWORD -R deepmaha2006/fraudshield
-gh secret set ANDROID_KEY_ALIAS -b fraudshield -R deepmaha2006/fraudshield
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\fraudshield.jks")) | gh secret set ANDROID_KEYSTORE_B64 -R deepmaha2006/smailert
+gh secret set ANDROID_KEYSTORE_PASSWORD -R deepmaha2006/smailert
+gh secret set ANDROID_KEY_PASSWORD -R deepmaha2006/smailert
+gh secret set ANDROID_KEY_ALIAS -b fraudshield -R deepmaha2006/smailert
 ```
 
 ## Release

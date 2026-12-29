@@ -1,6 +1,6 @@
-# FraudShield — Secure Deployment Guide
+# Smailert — Secure Deployment Guide
 
-FraudShield is a single Node.js process with a SQLite-compatible (libSQL) database — a local file — or, on platforms without a persistent disk, a hosted PostgreSQL (Supabase) or Turso database (see §10, Render). It is designed for **one instance per database** behind a **TLS-terminating reverse proxy**. Nothing here has been deployed to a production host yet — follow this guide and complete the release checklist (§9) before going live.
+Smailert is a single Node.js process with a SQLite-compatible (libSQL) database — a local file — or, on platforms without a persistent disk, a hosted PostgreSQL (Supabase) or Turso database (see §10, Render). It is designed for **one instance per database** behind a **TLS-terminating reverse proxy**. Nothing here has been deployed to a production host yet — follow this guide and complete the release checklist (§9) before going live.
 
 ## 1. Requirements
 
@@ -36,7 +36,7 @@ Keep separate credentials per environment (development, staging, production). Ne
 
 - **Linux / systemd:** `/etc/fraudshield/fraudshield.env`, owner `root:fraudshield`, mode `0640`, loaded with `EnvironmentFile=`.
 - **Containers:** inject via the orchestrator's secret mechanism (Docker/Kubernetes secrets) — never bake into the image (`.dockerignore` excludes `.env*`).
-- A managed secret store (Vault, AWS Secrets Manager, Azure Key Vault, GCP Secret Manager) is recommended when the platform offers one; FraudShield only needs the values present in its environment at start.
+- A managed secret store (Vault, AWS Secrets Manager, Azure Key Vault, GCP Secret Manager) is recommended when the platform offers one; Smailert only needs the values present in its environment at start.
 
 ## 3. Option A — Linux + systemd + nginx (reference)
 

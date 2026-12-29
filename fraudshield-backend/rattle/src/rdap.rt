@@ -167,7 +167,7 @@ pub async fn lookup_rdap(domain: &str) -> Result<RdapDomain, String> {
     let url = format!("{}domain/{}", base, urlencoding::encode(domain));
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(7))
-        .user_agent("FraudShield-SOC/2.0 (+rdap lookup)")
+        .user_agent("Smailert-SOC/2.0 (+rdap lookup)")
         .build()
         .map_err(|e| e.to_string())?;
 

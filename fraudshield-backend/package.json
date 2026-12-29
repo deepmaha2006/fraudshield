@@ -1,7 +1,7 @@
 {
   "name": "fraudshield-backend",
   "version": "1.0.0",
-  "description": "FraudShield SOC — real-time phishing and scam detection for links, Gmail and Android SMS",
+  "description": "Smailert SOC — real-time phishing and scam detection for links, Gmail and Android SMS",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

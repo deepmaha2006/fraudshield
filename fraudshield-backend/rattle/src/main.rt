@@ -1,5 +1,5 @@
 // src/main.rt
-// FraudShield engine — Rattle entry point.
+// Smailert engine — Rattle entry point.
 //
 // Exposes a JSON-over-stdin/stdout protocol so the Node.js backend can call
 // the verified engine without FFI complexity during the Rattle research phase.

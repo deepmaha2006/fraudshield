@@ -229,7 +229,7 @@
         const res = await fetch(`/api${path}`, { credentials: 'same-origin', method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const data = await res.json().catch(() => null);
         // No JSON at all means the request never reached our server (for example a missing /api route on the host).
-        if (!data) throw new Error('The FraudShield server cannot be reached right now. Please try again in a few minutes.');
+        if (!data) throw new Error('The Smailert server cannot be reached right now. Please try again in a few minutes.');
         if (!res.ok) throw new Error(data.message || 'Request failed');
         return data;
     }

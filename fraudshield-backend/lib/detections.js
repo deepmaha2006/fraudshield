@@ -56,7 +56,7 @@ async function recordDetection(userId, { source, sender = null, subject = null, 
         const alert = get('SELECT full_name, email, email_high_risk_enabled, email_verified_at FROM users WHERE id = ?', [userId])
             .then(user => {
                 // Only verified addresses: otherwise anyone could register a victim's address and
-                // use FraudShield to mail them.
+                // use Smailert to mail them.
                 if (user && user.email_high_risk_enabled && user.email_verified_at) return sendHighRiskAlert(user, row, report);
             })
             .catch(err => log.error('alert.failed', { uid: userId, message: err.message }));

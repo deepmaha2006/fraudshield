@@ -1,4 +1,4 @@
-# FraudShield — Threat Model
+# Smailert — Threat Model
 
 Method: data-flow decomposition + STRIDE per element, mapped to OWASP Top 10 (2021), OWASP API Security Top 10 (2023) and selected OWASP ASVS 4.0 requirements. Every threat below maps to actual code; theoretical threats with no corresponding behaviour were excluded.
 

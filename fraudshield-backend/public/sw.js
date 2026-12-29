@@ -1,11 +1,11 @@
-// sw.js — FraudShield service worker.
+// sw.js — Smailert service worker.
 // Handles:
 //   • PWA share_target POST — stores shared content in IndexedDB, opens analyzer.
 //   • Basic offline shell: serves /offline.html when the network is unavailable.
 // Never logs or persists share payloads beyond the in-memory handoff to analyzer.html.
 
-const CACHE_VERSION = 'fs-v2';
-const SHELL = ['/offline.html', '/favicon.svg?v=2'];
+const CACHE_VERSION = 'fs-v3';
+const SHELL = ['/offline.html', '/favicon.svg?v=3'];
 
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE_VERSION).then(c => c.addAll(SHELL)));

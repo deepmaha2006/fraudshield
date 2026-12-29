@@ -329,7 +329,7 @@
       calm,
     ),
   );
-  safe('wordmark', () => FSScenes.wordmark($('#mark'), 'FRAUDSHIELD', { calm }));
+  safe('wordmark', () => FSScenes.wordmark($('#mark'), 'SMAILERT', { calm }));
   let globe = safe('globe', () => FSGlobe.create($('#globe'), { calm }));
   if (!globe) {
     const c = document.createElement('canvas');

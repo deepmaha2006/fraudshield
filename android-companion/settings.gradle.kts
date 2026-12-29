@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "FraudShieldCompanion"
+rootProject.name = "SmailertCompanion"
 include(":app")

@@ -45,7 +45,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The live FraudShield site, full screen, so the app always has the same design as the site.
+ * The live Smailert site, full screen, so the app always has the same design as the site.
  * Around it: sharing into the app, file picking and saving, printing, and the "This phone" switch,
  * which assets/bridge.js adds to the Integrations page.
  */
@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " FraudShieldApp/2");
+        s.setUserAgentString(s.getUserAgentString() + " SmailertApp/2");
         web.setBackgroundColor(0xFFFFFFFF);
         web.setWebViewClient(new Links());
         web.setWebChromeClient(new Picker());
@@ -266,9 +266,9 @@ public class MainActivity extends Activity {
             Store.pair(this, m.getString("token"), m.getLong("id"), m.getString("account"));
             finishChoice();
         } else if (t.equals("unpair")) { AlertJob.stop(this); Store.unpair(this); tellState(); }
-        else if (t.equals("test")) Alerts.show(this, 0, "sms", "FraudShield test", new JSONObject().put("verdict", "malicious").put("risk", 92).put("scam", "only a test"));
+        else if (t.equals("test")) Alerts.show(this, 0, "sms", "Smailert test", new JSONObject().put("verdict", "malicious").put("risk", 92).put("scam", "only a test"));
         else if (t.equals("background")) openBackgroundSettings();
-        else if (t.equals("print")) ((PrintManager) getSystemService(PRINT_SERVICE)).print("FraudShield report", web.createPrintDocumentAdapter("FraudShield report"), new PrintAttributes.Builder().build());
+        else if (t.equals("print")) ((PrintManager) getSystemService(PRINT_SERVICE)).print("Smailert report", web.createPrintDocumentAdapter("Smailert report"), new PrintAttributes.Builder().build());
         else if (t.equals("save")) {
             toSave = Base64.decode(m.getString("data"), Base64.DEFAULT);
             pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(m.getString("type")).putExtra(Intent.EXTRA_TITLE, m.getString("name")), SAVE);
@@ -283,9 +283,9 @@ public class MainActivity extends Activity {
         askedSms = sms;
         days = back == 7 || back == 30 ? back : 0;
         new AlertDialog.Builder(this)
-            .setTitle(sms ? "Let FraudShield read your SMS?" : "Get e-mail warnings here?")
+            .setTitle(sms ? "Let Smailert read your SMS?" : "Get e-mail warnings here?")
             .setMessage(sms
-                ? "FraudShield reads each new SMS" + (days > 0 ? ", and the SMS of the last " + days + " days" : "") + ". The text goes to your FraudShield account over a secure connection, is checked for scams, and is saved there in your detections.\n\n"
+                ? "Smailert reads each new SMS" + (days > 0 ? ", and the SMS of the last " + days + " days" : "") + ". The text goes to your Smailert account over a secure connection, is checked for scams, and is saved there in your detections.\n\n"
                     + "Messages that are only an OTP stay on this phone. In other messages the OTP digits are hidden first.\n\nYou can switch this off at any time on this page."
                 : "This phone asks your account about every 15 minutes for new warnings from your connected Gmail. Dangerous ones ring, suspicious ones arrive quietly.\n\nYou can switch this off at any time on this page.")
             .setPositiveButton("Continue", new DialogInterface.OnClickListener() {

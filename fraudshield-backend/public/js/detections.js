@@ -101,7 +101,7 @@
         const cols = ['id', 'created_at', 'source', 'label', 'verdict', 'risk', 'status', 'answer', 'sender', 'subject', 'snippet', 'target'];
         const cell = v => `"${String(v ?? '').replace(/"/g, '""').replace(/^[=+\-@]/, "'$&")}"`;
         const csv = [cols.join(','), ...items.map(d => cols.map(c => cell(c === 'target' ? defang(d[c]) : d[c])).join(','))].join('\r\n');
-        FS.download(`fraudshield-${new Date().toISOString().slice(0, 10)}.csv`, `\ufeff${csv}`, 'text/csv');
+        FS.download(`smailert-${new Date().toISOString().slice(0, 10)}.csv`, `\ufeff${csv}`, 'text/csv');
     });
 
     // A warning on the phone opens its own message.

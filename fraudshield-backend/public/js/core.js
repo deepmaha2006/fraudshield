@@ -291,7 +291,7 @@ const FS = (() => {
           <div id="banner-slot"></div>
           <header class="ld-nav">
             <button class="ld-workspace" id="ws-btn" type="button" aria-haspopup="true" aria-expanded="false">
-              <span class="ld-ws-avatar">${icon('shield')}</span>FraudShield SOC${icon('chevronsUpDown')}
+              <span class="ld-ws-avatar">${icon('shield')}</span>Smailert SOC${icon('chevronsUpDown')}
             </button>
             <nav class="ld-links" aria-label="Primary">
               ${PRIMARY.map(n => `<a href="${n.href}"${n.id === page ? ' class="active" aria-current="page"' : ''}>${n.label}${n.badge ? ' <span class="count hidden" id="nav-open-count"></span>' : ''}</a>`).join('')}

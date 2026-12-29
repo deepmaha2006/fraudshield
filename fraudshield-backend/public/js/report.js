@@ -240,7 +240,7 @@ const Report = (() => {
         }
         container.querySelector('[data-act="copy"]')?.addEventListener('click', () => FS.copy(defang(target)));
         container.querySelector('[data-act="export"]').addEventListener('click', () =>
-            FS.download(`fraudshield-${detection?.id || 'report'}-${rep.verdict}.json`, JSON.stringify({ detection, report: rep }, null, 2)));
+            FS.download(`smailert-${detection?.id || 'report'}-${rep.verdict}.json`, JSON.stringify({ detection, report: rep }, null, 2)));
         const aq = container.querySelector('[data-aq]');
         aq?.addEventListener('click', async e => {
             const b = e.target.closest('[data-answer]');

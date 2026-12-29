@@ -8,7 +8,7 @@ const { errors, warnings } = config.validation;
 for (const w of warnings) log.warn('config.warning', { message: w });
 if (errors.length) {
     for (const e of errors) log.error('config.invalid', { message: e });
-    process.stderr.write(`\nFraudShield refused to start — fix the configuration above (see .env.example).\n`);
+    process.stderr.write(`\nSmailert refused to start — fix the configuration above (see .env.example).\n`);
     process.exit(1);
 }
 
@@ -30,7 +30,7 @@ async function main() {
         log.info('server.listening', { host: config.host, port: config.port, env: config.env });
         if (!config.isProd) {
             const lan = Object.values(os.networkInterfaces()).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => `http://${n.address}:${config.port}`);
-            process.stdout.write(`\nFraudShield SOC console  http://localhost:${config.port}\n${lan.map(u => `  LAN / Android pairing   ${u}`).join('\n')}\n\n`);
+            process.stdout.write(`\nSmailert SOC console  http://localhost:${config.port}\n${lan.map(u => `  LAN / Android pairing   ${u}`).join('\n')}\n\n`);
         }
         const n = await gmail.startAll();
         if (n) log.info('gmail.watchers_starting', { accounts: n });

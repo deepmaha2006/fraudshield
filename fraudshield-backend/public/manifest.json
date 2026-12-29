@@ -1,6 +1,6 @@
 {
-  "name": "FraudShield",
-  "short_name": "FraudShield",
+  "name": "Smailert",
+  "short_name": "Smailert",
   "description": "Real-time fraud detection for Gmail and SMS",
   "start_url": "/dashboard.html",
   "scope": "/",
@@ -10,18 +10,18 @@
   "theme_color": "#0a0a0a",
   "icons": [
     {
-      "src": "/favicon.svg?v=2",
+      "src": "/favicon.svg?v=3",
       "type": "image/svg+xml",
       "sizes": "any",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-192.png?v=2",
+      "src": "/icons/icon-192.png?v=3",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "/icons/icon-512.png?v=2",
+      "src": "/icons/icon-512.png?v=3",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any maskable"

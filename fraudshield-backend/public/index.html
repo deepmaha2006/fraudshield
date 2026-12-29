@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FraudShield — Phishing and scam detection</title>
-  <meta name="description" content="FraudShield opens links from Gmail, Android SMS or pasted messages on its own server and streams a verdict — DNS, TLS, redirects, page behaviour, domain age — in seconds." />
-  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <title>Smailert — Phishing and scam detection</title>
+  <meta name="description" content="Smailert opens links from Gmail, Android SMS or pasted messages on its own server and streams a verdict — DNS, TLS, redirects, page behaviour, domain age — in seconds." />
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap" />
-  <link rel="stylesheet" href="css/ft-tech.css?v=20261241" />
+  <link rel="stylesheet" href="css/ft-tech.css?v=20261242" />
   <link rel="stylesheet" href="css/ft-fx.css?v=20261241" />
   <link rel="stylesheet" href="css/ft-auth.css?v=20261230" />
   <script src="js/ft-pref.js?v=20261229"></script>
@@ -18,9 +18,8 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top" data-dark>
-    <a class="logo head" href="#top" aria-label="FraudShield, top of page"
-      ><svg viewBox="28 26 57 57" aria-hidden="true"><path fill="currentColor" d="M29 33A6 6 0 0 1 41 33V76A6 6 0 0 1 29 76Z"/><path fill="currentColor" d="M50.8 27L79.2 27L79.9 27.1L80.5 27.2L81 27.4L81.7 27.8L82.2 28.2L82.6 28.6L83.2 29.3L83.5 29.9L83.7 30.4L83.9 31L83.9 31.6L84 46.2L83.9 46.7L83.7 47.5L83.5 48L83.1 48.7L82.8 49.2L82.3 49.6L81.9 50L81.4 50.3L80.9 50.6L80.3 50.8L79.7 50.9L79.2 51L50.8 51L50 50.9L49.4 50.7L48.9 50.5L48.2 50.1L47.7 49.8L47.3 49.3L46.7 48.6L46.4 48L46.2 47.5L46 46.5L46 46L46 32L46 31.4L46.2 30.4L46.5 29.7L47 28.9L47.6 28.3L48.2 27.8L49 27.3L49.8 27.1ZM49.7 34.7L63.7 44.7L64.3 44.9L64.7 45L65.1 45.1L65.6 44.9L66.2 44.7L80.2 34.7L80.5 34.4L80.8 33.9L81 33.5L81.1 32.9L81 32.5L80.8 31.9L80.4 31.4L80.1 31.2L79.7 31L79.1 30.9L78.7 30.9L78.1 31L77.7 31.2L65 40.4L52.2 31.2L51.6 31L51 30.9L50.6 30.9L50.2 31L49.8 31.2L49.5 31.4L49.2 31.7L49 32.1L48.9 32.5L48.9 32.9L48.9 33.5L49.1 33.9L49.3 34.2Z"/><path class="nb" fill="#F5B544" d="M51 56H70A5.5 5.5 0 0 1 75.5 61.5V68.5A5.5 5.5 0 0 1 70 74H60L52.6 80.6A1.400 1.400 0 0 1 50.300 79.5V74A5 5 0 0 1 46 69V61A5 5 0 0 1 51 56Z"/></svg
-      >FraudShield</a
+    <a class="logo head" href="#top" aria-label="Smailert, top of page"
+      ><svg viewBox="21 25 66 66" aria-hidden="true"><path fill="currentColor" d="M78 25.25A4.75 4.75 0 0 1 78 34.75H37A2.25 2.25 0 0 0 34.75 37V47A2.25 2.25 0 0 0 37 49.25H54V58.75H37A11.75 11.75 0 0 1 25.25 47V37A11.75 11.75 0 0 1 37 25.25Z"/><path fill="currentColor" d="M32.4 34.5L52.4 47.5A3 3 0 0 0 55.6 47.5L75.6 34.5V30H32.4ZM43.7 34.75H64.3L54 41.4Z"/><path class="nb" fill="#F5B544" d="M54 49.25H71A11.75 11.75 0 0 1 82.75 61V70A11.75 11.75 0 0 1 71 81.75H42L29 90.1A2.4 2.4 0 0 1 25.25 88.1V77A4.75 4.75 0 0 1 30 72.25H71A2.25 2.25 0 0 0 73.25 70V61A2.25 2.25 0 0 0 71 58.75H54Z"/></svg>Smailert</a
     >
     <nav id="nav" aria-label="Main">
       <a href="#try">Try it</a><a href="#checks">Checks</a><a href="#sources">Sources</a><a href="#verdicts">Verdicts</a
@@ -53,7 +52,7 @@
             <span class="mask"><span>you tap it</span></span>
           </h1>
           <p class="hx-lead">
-            FraudShield opens links from your Gmail, Android SMS or a pasted message on its own server and tells you what it
+            Smailert opens links from your Gmail, Android SMS or a pasted message on its own server and tells you what it
             found.
           </p>
           <div class="row">
@@ -95,7 +94,7 @@
       <div class="try-head">
         <h2 class="head h2" data-type>Paste something suspicious</h2>
         <p>
-          This runs FraudShield's own text and link-structure rules, right here in your browser. Nothing is sent anywhere. The
+          This runs Smailert's own text and link-structure rules, right here in your browser. Nothing is sent anywhere. The
           signed-in version adds the live checks.
         </p>
       </div>
@@ -176,14 +175,14 @@
       <article class="sc sc1">
         <div>
           <h3 class="head h3">Gmail, checked as it lands</h3>
-          <p>Each new email is scanned the moment it arrives. A bad one is labelled FraudShield/Threat before you open it.</p>
+          <p>Each new email is scanned the moment it arrives. A bad one is labelled Smailert/Threat before you open it.</p>
         </div>
         <div class="art mail" aria-hidden="true">
           <div class="win">
             <header><i></i><i></i><i></i><span>Inbox</span></header>
             <div class="mrow a"><b>Asha</b><span>Photos from Sunday</span><em class="g">Legit</em></div>
             <div class="mrow b">
-              <b>My Bank Alerts</b><span>Account blocked, verify now</span><em class="r">FraudShield/Threat</em>
+              <b>My Bank Alerts</b><span>Account blocked, verify now</span><em class="r">Smailert/Threat</em>
             </div>
             <div class="mrow c"><b>Metro Card</b><span>Your monthly receipt</span><em class="g">Legit</em></div>
             <div class="mrow d"><b>HR Desk</b><span>Offer letter, pay deposit</span><em class="y">Review</em></div>
@@ -419,8 +418,8 @@
       </div>
       <div>
         <details open>
-          <summary>Does FraudShield open the link on my device?</summary>
-          <p>No. The link is opened on FraudShield's own server. Your device never connects to the suspect site.</p>
+          <summary>Does Smailert open the link on my device?</summary>
+          <p>No. The link is opened on Smailert's own server. Your device never connects to the suspect site.</p>
         </details>
         <details>
           <summary>What do you store?</summary>
@@ -499,12 +498,12 @@
         <a href="#checks">Checks</a><a href="#coverage">Coverage</a><a href="#console">Console</a
         ><a href="/privacy.html">Privacy</a
         ><a href="/terms.html">Terms</a
-        ><a href="https://github.com/deepmaha2006/fraudshield">GitHub</a>
+        ><a href="https://github.com/deepmaha2006/smailert">GitHub</a>
       </nav>
     </div>
-    <canvas id="mark" role="img" aria-label="FraudShield"></canvas>
-    <p class="small">© <span id="year">2026</span> FraudShield — phishing and scam detection. Every message and link on this page is a made-up sample.</p>
-    <p class="small" style="margin-top:4px">Operated by FraudShield · India · <a href="mailto:stutiagrawal255@gmail.com" style="text-decoration:underline">stutiagrawal255@gmail.com</a> · <a href="/privacy.html" style="text-decoration:underline">Privacy Policy</a> · <a href="/terms.html" style="text-decoration:underline">Terms of Service</a></p>
+    <canvas id="mark" role="img" aria-label="Smailert"></canvas>
+    <p class="small">© <span id="year">2026</span> Smailert — phishing and scam detection. Every message and link on this page is a made-up sample.</p>
+    <p class="small" style="margin-top:4px">Operated by Smailert · India · <a href="mailto:stutiagrawal255@gmail.com" style="text-decoration:underline">stutiagrawal255@gmail.com</a> · <a href="/privacy.html" style="text-decoration:underline">Privacy Policy</a> · <a href="/terms.html" style="text-decoration:underline">Terms of Service</a></p>
   </footer>
   <i class="aim" id="aim" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
   <!-- auth dialogs ──────────────────────────────────────────────── -->
@@ -596,11 +595,11 @@
   <script src="js/fs-scenes.js?v=20261229"></script>
   <script src="js/ft-stack.js?v=20261230"></script>
   <script src="js/ft-sorter.js?v=20261229"></script>
-  <script src="js/ft-page.js?v=20261230"></script>
+  <script src="js/ft-page.js?v=20261242"></script>
   <script src="js/ft-shader.js?v=20261229"></script>
-  <script src="js/ft-fx.js?v=20261241"></script>
-  <script src="js/core.js?v=20261231"></script>
-  <script src="js/landing.js?v=20261230"></script>
+  <script src="js/ft-fx.js?v=20261242"></script>
+  <script src="js/core.js?v=20261242"></script>
+  <script src="js/landing.js?v=20261242"></script>
   <!-- Last: it calls _onTurnstileLoad, which landing.js defines. -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
 </body>

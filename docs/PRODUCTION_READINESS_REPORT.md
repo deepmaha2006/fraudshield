@@ -1,4 +1,4 @@
-# FraudShield — Production Readiness Report
+# Smailert — Production Readiness Report
 
 **Date:** 2026-10-16 · **Assessed revision:** working tree of `E:\FraudShied Project` (no git repository) · **Baseline checkpoint:** `checkpoints/pre-hardening-20261016-1430.tgz`
 

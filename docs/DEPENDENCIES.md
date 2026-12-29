@@ -1,4 +1,4 @@
-# FraudShield — Dependency & SBOM Report
+# Smailert — Dependency & SBOM Report
 
 Generated 2026-10-16 from `fraudshield-backend/package-lock.json` (npm 12.0.2, Node 24.16.0).
 

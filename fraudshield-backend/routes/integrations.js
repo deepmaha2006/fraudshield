@@ -178,7 +178,7 @@ router.post('/integrations/gmail', rateLimit({ name: 'gmail-connect', windowMs: 
     // Serverless: the console page triggers the first sync right after this response.
     if (!config.serverless) gmail.startWatcher(req.user.id).catch(err => log.error('gmail.start_failed', { uid: req.user.id, message: err.message }));
     log.security('integration.gmail_connected', { rid: req.id, uid: req.user.id, level: 'info' });
-    res.json({ message: `${config.serverless ? `Connected to ${email}. New mail is checked every minute while FraudShield is open.` : `Monitoring ${email} in real time.`} The last 7 days are being checked now.` });
+    res.json({ message: `${config.serverless ? `Connected to ${email}. New mail is checked every minute while Smailert is open.` : `Monitoring ${email} in real time.`} The last 7 days are being checked now.` });
 });
 
 router.patch('/integrations/gmail', validate({ enabled: { type: 'boolean', required: true } }), async (req, res) => {
@@ -256,7 +256,7 @@ router.post('/integrations/devices/pair-code', pairCodeLimiter, async (req, res)
     await run('INSERT INTO device_pair_codes (user_id, code_hash, expires_at) VALUES (?, ?, ?)', [req.user.id, sha256(code), expiresAt]);
 
     // Deep link handled by the Android app; fallback URL works in a browser.
-    const deepLink = `fraudshield://pair/${code}`;
+    const deepLink = `smailert://pair/${code}`;
     const qrSvg = await QRCode.toString(deepLink, { type: 'svg', errorCorrectionLevel: 'M', width: 200, margin: 2 });
     res.json({ code, qrSvg, expiresAt });
 });

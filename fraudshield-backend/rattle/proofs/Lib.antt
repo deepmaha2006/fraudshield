@@ -1,5 +1,5 @@
 -- proofs/Lib.antt
--- Default tactic registration for FraudShield engine proofs.
+-- Default tactic registration for Smailert engine proofs.
 
 import Prim
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

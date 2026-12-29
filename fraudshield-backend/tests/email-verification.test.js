@@ -62,7 +62,7 @@ test('high-risk alerts are NOT sent to unverified addresses (anti mail-relay)', 
     await recordDetection(uid, { source: 'manual', target: 'https://x.example/', report: maliciousReport });
     await settle(n + 1);
     assert.equal(outbox.length, n + 1, 'alert delivered once verified');
-    assert.equal(outbox.at(-1).headers['X-FraudShield-Alert'], '1');
+    assert.equal(outbox.at(-1).headers['X-Smailert-Alert'], '1');
     void c;
 });
 

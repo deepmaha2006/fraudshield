@@ -1,6 +1,6 @@
-# FraudShield — Incident Response
+# Smailert — Incident Response
 
-Practical procedures for the people operating a FraudShield deployment. Replace the placeholders in §1 before release.
+Practical procedures for the people operating a Smailert deployment. Replace the placeholders in §1 before release.
 
 ## 1. Roles and contacts
 

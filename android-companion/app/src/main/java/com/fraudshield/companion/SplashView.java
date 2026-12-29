@@ -5,31 +5,47 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PathMeasure;
 import android.graphics.RectF;
 import android.graphics.SweepGradient;
 import android.os.SystemClock;
 import android.view.View;
 
-/** The first screen while the site loads: blueprint grid, radar sweep, and the F comes together from a mail and a message. */
+/** The first screen while the site loads: blueprint grid, radar sweep, and the S comes together from a mail and a message. */
 final class SplashView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path flap = new Path(), bubble = new Path();
-    private final RectF tile = new RectF(16, 14, 97, 95), mail = new RectF(46, 27, 84, 51);
+    private final Path flap = new Path(), part = new Path(), tail = new Path();
+    private final PathMeasure mail, message;
+    private final RectF tile = new RectF(13, 17, 95, 99);
     private final boolean still = !ValueAnimator.areAnimatorsEnabled(); // "Remove animations" in the phone's settings
     private final long start = SystemClock.uptimeMillis();
 
     SplashView(Context c) {
         super(c);
-        setContentDescription("FraudShield is opening");
-        flap.moveTo(51, 33); flap.lineTo(65, 43); flap.lineTo(79, 33);
-        bubble.addRoundRect(new RectF(46, 56, 75.5f, 74), 5.5f, 5.5f, Path.Direction.CW);
-        bubble.moveTo(50.3f, 70); bubble.lineTo(50.3f, 81); bubble.lineTo(60, 73); bubble.close();
+        setContentDescription("Smailert is opening");
+        Path up = new Path(), down = new Path(); // the S, upper and lower half, as pen strokes
+        up.moveTo(78, 30); up.lineTo(37, 30); up.arcTo(new RectF(30, 30, 44, 44), 270, -90);
+        up.lineTo(30, 47); up.arcTo(new RectF(30, 40, 44, 54), 180, -90); up.lineTo(54, 54);
+        down.moveTo(54, 54); down.lineTo(71, 54); down.arcTo(new RectF(64, 54, 78, 68), 270, 90);
+        down.lineTo(78, 70); down.arcTo(new RectF(64, 63, 78, 77), 0, 90); down.lineTo(42, 77);
+        mail = new PathMeasure(up, false); message = new PathMeasure(down, false);
+        flap.moveTo(34, 32); flap.lineTo(54, 45); flap.lineTo(74, 32);
+        tail.moveTo(43, 72.25f); tail.lineTo(30, 72.25f); tail.quadTo(25.25f, 72.25f, 25.25f, 77);
+        tail.lineTo(25.25f, 92.5f); tail.lineTo(42, 81.75f); tail.lineTo(43, 81.75f); tail.close();
     }
 
     /** 0 before the part starts, 1 when it is in place. */
     private static float step(float t, float from) {
         float k = Math.max(0, Math.min(1, (t - from) / .35f));
         return 1 - (1 - k) * (1 - k);
+    }
+
+    /** The first k of the line, as if a pen were drawing it. */
+    private void draw(Canvas c, PathMeasure line, float k, int color, Paint.Cap cap) {
+        part.rewind();
+        line.getSegment(0, line.getLength() * k, part, true);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(9.5f); p.setStrokeCap(cap); p.setColor(color);
+        c.drawPath(part, p);
     }
 
     @Override
@@ -56,19 +72,20 @@ final class SplashView extends View {
         }
         float s = r * 1.05f / 81, a = step(t, .1f), b = step(t, .4f), e = step(t, .7f);
         c.scale(s, s);
-        c.translate(-56.5f, -54.5f);
+        c.translate(-54, -58);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF17181C); c.drawRoundRect(tile, 19, 19, p);
-        p.setColor(0xFFFFFFFF);
-        if (a > 0) c.drawRoundRect(29, 82 - 55 * a, 41, 82, 6, 6, p);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        if (a > 0) draw(c, mail, a, 0xFFFFFFFF, Paint.Cap.ROUND);
         if (b > 0) {
-            c.save(); c.scale(b, 1, 46, 39);
-            c.drawRoundRect(mail, 5, 5, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4.2f); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(0xFF17181C);
-            c.drawPath(flap, p);
+            c.save(); c.scale(1, b, 54, 30);
+            p.setStrokeWidth(6); c.drawPath(flap, p);
             c.restore();
         }
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFFF5B544);
-        if (e > 0) { c.save(); c.scale(e, e, 50, 81); c.drawPath(bubble, p); c.restore(); }
+        if (e > 0) {
+            draw(c, message, e, 0xFFF5B544, Paint.Cap.BUTT);
+            p.setStyle(Paint.Style.FILL);
+            c.save(); c.scale(e, e, 43, 77); c.drawPath(tail, p); c.restore();
+        }
         c.restore();
         if (!still) postInvalidateOnAnimation();
     }

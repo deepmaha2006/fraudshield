@@ -8,7 +8,7 @@
 //
 //   --dry-run   Print what would change; write nothing.
 //
-// Prerequisites: stop the FraudShield service first so no concurrent writes occur.
+// Prerequisites: stop the Smailert service first so no concurrent writes occur.
 // Run once. After it succeeds, the old u<id>- format is no longer accepted by
 // isAvatarName() and will return 404 for any stale links.
 

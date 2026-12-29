@@ -19,7 +19,7 @@ const CHUNK = 20;
 // Everything received, also mail that a filter archived. Without drafts and sent mail, but with mail to oneself.
 const RECEIVED = '{in:inbox -in:sent} -in:drafts';
 const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString();
-const THREAT_LABEL = 'FraudShield/Threat';
+const THREAT_LABEL = 'Smailert/Threat';
 
 const deps = { ImapFlow, analyzeMessage }; // tests put stand-ins here
 const watchers = new Map(); // userId -> GmailWatcher
@@ -191,7 +191,7 @@ class GmailWatcher {
 
     async analyse({ uid, source, category, history }) {
         const mail = await simpleParser(source, { skipImageLinks: true, skipTextToHtml: true });
-        if (mail.headers.get(ALERT_HEADER.toLowerCase())) return; // our own alert e-mails
+        if ([ALERT_HEADER.toLowerCase(), 'x-fraudshield-alert'].some(h => mail.headers.get(h))) return; // our own alert e-mails, also from before the rename
         if (history && await this.recorded(mail.messageId)) return;
 
         const from = mail.from?.value?.[0] || {};

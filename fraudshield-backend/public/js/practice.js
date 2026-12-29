@@ -14,7 +14,7 @@
         },
         {
             label: 'Email', kind: 'safe',
-            text: 'Hi, your FraudShield password was changed on 26 Dec 2026. If you did this, no action is needed. If not, reset your password at https://fraudshield.example.com/reset',
+            text: 'Hi, your Smailert password was changed on 26 Dec 2026. If you did this, no action is needed. If not, reset your password at https://smailert.example.com/reset',
             clues: [],
             explanation: 'This is a standard security notification. The link goes to the same domain as the service, and there is no pressure to act urgently.',
         },

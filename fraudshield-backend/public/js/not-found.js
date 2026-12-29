@@ -23,8 +23,8 @@
             title: 'Connection Lost',
             code: 'Offline',
             text: navigator.onLine === false
-                ? 'Your device is not connected to the internet. FraudShield will reconnect automatically when the network is back.'
-                : 'The FraudShield server cannot be reached right now. It may be restarting or the network between you and it is down.',
+                ? 'Your device is not connected to the internet. Smailert will reconnect automatically when the network is back.'
+                : 'The Smailert server cannot be reached right now. It may be restarting or the network between you and it is down.',
         },
         error: {
             title: 'Something Went Wrong',
@@ -33,7 +33,7 @@
         },
     };
     const copy = COPY[variant] || COPY.notfound;
-    document.title = `${copy.code} · ${copy.title} — FraudShield`;
+    document.title = `${copy.code} · ${copy.title} — Smailert`;
     document.getElementById('nf-title').textContent = copy.title;
     document.getElementById('nf-code').textContent = copy.code;
     document.getElementById('nf-text').textContent = copy.text;

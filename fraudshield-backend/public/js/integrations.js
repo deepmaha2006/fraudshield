@@ -33,7 +33,7 @@
               <a class="btn btn-primary" href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">Open Google Security →</a>
               <p style="margin:16px 0 0;font-size:var(--m2);color:var(--note)">Already enabled? Click Next.</p>` },
             { n: 2, title: 'Create an App Password', body: `
-              <p style="margin:0 0 16px">An App Password lets FraudShield check your Gmail without storing your real Google password.</p>
+              <p style="margin:0 0 16px">An App Password lets Smailert check your Gmail without storing your real Google password.</p>
               <a class="btn btn-primary" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Open App Passwords →</a>
               <p style="margin:16px 0 0;font-size:var(--m2);color:var(--note)">Select "Mail" and "Other device", then copy the 16-letter password Google shows you.</p>` },
             { n: 3, title: 'Paste your App Password', body: `

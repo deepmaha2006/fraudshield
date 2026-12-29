@@ -6,7 +6,7 @@ const nodemailer = require('nodemailer');
 const config = require('./lib/config');
 const { log } = require('./lib/logger');
 
-const ALERT_HEADER = 'X-FraudShield-Alert';
+const ALERT_HEADER = 'X-Smailert-Alert';
 
 // In-memory outbox for MAIL_TRANSPORT=memory (tests); never used in production.
 const outbox = [];
@@ -36,7 +36,7 @@ if (!config.isTest) {
     else if (m.transport === 'smtp') log.info('mail.configured', { transport: 'smtp', host: m.smtpHost, port: m.smtpPort, secure: [465, 2465].includes(m.smtpPort) });
     else log.warn('mail.not_configured', { transport: m.transport });
 }
-const fromAddress = () => `"FraudShield SOC" <${config.mail.from || 'no-reply@fraudshield.invalid'}>`;
+const fromAddress = () => `"Smailert SOC" <${config.mail.from || 'no-reply@smailert.invalid'}>`;
 // eslint-disable-next-line no-control-regex -- deliberately strips control characters (log/header injection defence)
 const oneLine = s => String(s ?? '').replace(/[\r\n\u0000-\u001f]+/g, ' ').trim();
 
@@ -71,7 +71,7 @@ async function sendHighRiskAlert(user, detection, report) {
     const html = `
     <div style="max-width:640px;margin:auto;font-family:Arial,sans-serif;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden">
       <div style="background:#0b1220;color:#e2e8f0;padding:18px 22px">
-        <div style="font:600 11px monospace;letter-spacing:.12em;color:#22d3ee">FRAUDSHIELD SOC · DETECTION #${esc(detection.id)}</div>
+        <div style="font:600 11px monospace;letter-spacing:.12em;color:#22d3ee">SMAILERT SOC · DETECTION #${esc(detection.id)}</div>
         <div style="font-size:20px;font-weight:700;margin-top:6px">${esc(detection.verdict.toUpperCase())} — risk ${esc(detection.risk)}/100</div>
       </div>
       <div style="padding:20px 22px;color:#0f172a">
@@ -89,12 +89,12 @@ async function sendHighRiskAlert(user, detection, report) {
           Do not open the link, reply, call back, or share OTPs / PINs. Delete the message and block the sender.
         </div>
       </div>
-      <div style="background:#f1f5f9;color:#64748b;font-size:11px;padding:12px 22px">Links in this alert are defanged (hxxp, [.]) on purpose. You receive this because high-risk alerts are enabled in your FraudShield settings. <a href="${esc(config.publicBaseUrl)}/profile.html" style="color:#0e7490">Manage alert preferences</a>.</div>
+      <div style="background:#f1f5f9;color:#64748b;font-size:11px;padding:12px 22px">Links in this alert are defanged (hxxp, [.]) on purpose. You receive this because high-risk alerts are enabled in your Smailert settings. <a href="${esc(config.publicBaseUrl)}/profile.html" style="color:#0e7490">Manage alert preferences</a>.</div>
     </div>`;
 
     return send({
         to: user.email,
-        subject: `[FraudShield] ${detection.verdict.toUpperCase()} ${detection.risk}/100 — ${defang(detection.subject || detection.target || '').slice(0, 60)}`,
+        subject: `[Smailert] ${detection.verdict.toUpperCase()} ${detection.risk}/100 — ${defang(detection.subject || detection.target || '').slice(0, 60)}`,
         html,
         headers: { [ALERT_HEADER]: '1' },
     }, 'alert');
@@ -104,16 +104,16 @@ async function sendHighRiskAlert(user, detection, report) {
 async function sendPasswordReset(user, resetUrl) {
     const html = `
     <div style="max-width:560px;margin:auto;font-family:Arial,sans-serif;color:#0f172a">
-      <h2 style="margin:0 0 12px">Reset your FraudShield password</h2>
+      <h2 style="margin:0 0 12px">Reset your Smailert password</h2>
       <p>Hello ${esc(user.full_name || '')}, someone (hopefully you) asked to reset the password for this account.</p>
       <p><a href="${esc(resetUrl)}" style="display:inline-block;background:#0e7490;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Choose a new password</a></p>
       <p style="font-size:13px;color:#475569">The link works once and expires in 30 minutes. If you did not request it, ignore this e-mail — your password stays unchanged. Completing a reset signs out every active session.</p>
     </div>`;
     return send({
         to: user.email,
-        subject: 'Reset your FraudShield password',
+        subject: 'Reset your Smailert password',
         html,
-        text: `Reset your FraudShield password (valid 30 minutes, single use): ${resetUrl}\nIf you did not request this, ignore this e-mail.`,
+        text: `Reset your Smailert password (valid 30 minutes, single use): ${resetUrl}\nIf you did not request this, ignore this e-mail.`,
         headers: { [ALERT_HEADER]: '1' },
     }, 'password_reset');
 }
@@ -122,16 +122,16 @@ async function sendPasswordReset(user, resetUrl) {
 async function sendEmailVerification(user, verifyUrl) {
     const html = `
     <div style="max-width:560px;margin:auto;font-family:Arial,sans-serif;color:#0f172a">
-      <h2 style="margin:0 0 12px">Confirm your e-mail for FraudShield</h2>
+      <h2 style="margin:0 0 12px">Confirm your e-mail for Smailert</h2>
       <p>Hello ${esc(user.full_name || '')}, confirm this address to receive high-risk alerts.</p>
       <p><a href="${esc(verifyUrl)}" style="display:inline-block;background:#0e7490;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Confirm e-mail address</a></p>
-      <p style="font-size:13px;color:#475569">The link works once and expires in 24 hours. If you did not create a FraudShield account, ignore this e-mail.</p>
+      <p style="font-size:13px;color:#475569">The link works once and expires in 24 hours. If you did not create a Smailert account, ignore this e-mail.</p>
     </div>`;
     return send({
         to: user.email,
-        subject: 'Confirm your FraudShield e-mail address',
+        subject: 'Confirm your Smailert e-mail address',
         html,
-        text: `Confirm your FraudShield e-mail address (valid 24 hours, single use): ${verifyUrl}`,
+        text: `Confirm your Smailert e-mail address (valid 24 hours, single use): ${verifyUrl}`,
         headers: { [ALERT_HEADER]: '1' },
     }, 'email_verification');
 }

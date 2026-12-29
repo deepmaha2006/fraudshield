@@ -1,6 +1,6 @@
-# FraudShield Engine — Rattle Port
+# Smailert Engine — Rattle Port
 
-This directory contains the FraudShield detection engine rewritten in
+This directory contains the Smailert detection engine rewritten in
 [Rattle](https://github.com/anthropics/rattle), Anthropic's research-preview
 Rust-like language with end-to-end formal verification.
 

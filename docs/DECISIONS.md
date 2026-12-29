@@ -1,4 +1,4 @@
-# FraudShield — Rust Engine ADRs
+# Smailert — Rust Engine ADRs
 
 Branch: `rust-engine`  
 Status: pre-port — waiting for user go-ahead  

@@ -78,7 +78,7 @@ async function main() {
 
     // The live DB must be quiescent: an exclusive lock fails if the server holds it.
     if (fs.existsSync(target)) {
-        if (!quiescent(target)) throw new Error('database is in use — stop the FraudShield service before restoring');
+        if (!quiescent(target)) throw new Error('database is in use — stop the Smailert service before restoring');
         const stamp = new Date().toISOString().replace(/[:.]/g, '-');
         for (const suffix of ['', '-wal', '-shm']) {
             if (fs.existsSync(target + suffix)) fs.renameSync(target + suffix, `${target}${suffix}.pre-restore-${stamp}`);

@@ -1,28 +1,28 @@
 <div align="center">
 
-<img src="fraudshield-backend/public/favicon.svg" width="56" alt="FraudShield logo" />
+<img src="fraudshield-backend/public/favicon.svg" width="56" alt="Smailert logo" />
 
-# FraudShield
+# Smailert
 
 **Real-time phishing & scam detection — no blocklists, no keyword databases**
 
-[![CI](https://github.com/deepmaha2006/fraudshield/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/fraudshield/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/deepmaha2006/fraudshield/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/fraudshield/actions/workflows/codeql.yml)
+[![CI](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml)
 [![181 tests](https://img.shields.io/badge/tests-181%20passing-brightgreen)](#development)
-[![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/fraudshield/security/dependabot)
+[![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/smailert/security/dependabot)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue)](#license)
 [![Node.js ≥22](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs)](https://nodejs.org)
-[![Deployed on Vercel](https://img.shields.io/badge/deployed%20on-Vercel-black?logo=vercel)](https://fraudshield-detects.vercel.app)
+[![Deployed on Vercel](https://img.shields.io/badge/deployed%20on-Vercel-black?logo=vercel)](https://smailert-detects.vercel.app)
 
-[**Live demo →**](https://fraudshield-detects.vercel.app) · [Report a vulnerability](.github/SECURITY.md) · [Open an issue](../../issues/new/choose)
+[**Live demo →**](https://smailert-detects.vercel.app) · [Report a vulnerability](.github/SECURITY.md) · [Open an issue](../../issues/new/choose)
 
 </div>
 
 ---
 
-## What is FraudShield?
+## What is Smailert?
 
-FraudShield is a **Security Operations Centre (SOC) console** that decides whether a link, e-mail, SMS or screenshot is legitimate or fraudulent by *measuring it live* — not by checking it against a static blocklist. Every submitted URL is resolved, connected to, fetched and inspected in real time. Each observation becomes a weighted signal and a final verdict is computed from those signals.
+Smailert is a **Security Operations Centre (SOC) console** that decides whether a link, e-mail, SMS or screenshot is legitimate or fraudulent by *measuring it live* — not by checking it against a static blocklist. Every submitted URL is resolved, connected to, fetched and inspected in real time. Each observation becomes a weighted signal and a final verdict is computed from those signals.
 
 ```
 Analyst submits a link, message or screenshot
@@ -78,7 +78,7 @@ Analyst submits a link, message or screenshot
 ## Repository layout
 
 ```
-fraudshield/
+smailert/
 ├── fraudshield-backend/        Node.js + Express backend + frontend assets
 │   ├── api/index.js            Vercel serverless entry point
 │   ├── app.js                  Express application factory
@@ -144,8 +144,8 @@ fraudshield/
 - A PostgreSQL database — [Supabase free tier](https://supabase.com) works out of the box
 
 ```bash
-git clone https://github.com/deepmaha2006/fraudshield.git
-cd fraudshield/fraudshield-backend
+git clone https://github.com/deepmaha2006/smailert.git
+cd smailert/fraudshield-backend
 npm install
 cp .env.example .env        # fill in the values (see table below)
 npm start
@@ -243,13 +243,13 @@ Vercel Fluid Compute can run many concurrent function instances. Supabase's **se
 2. Create an App Password: <https://myaccount.google.com/apppasswords>
 3. Console → **Integrations** → Gmail inbox → enter address + App Password
 
-The server holds an IMAP IDLE connection; Gmail pushes each new message instantly. The latest 5 messages are analysed on first connect. Malicious mail gets the Gmail label **FraudShield/Threat**. The connection reconnects automatically with exponential back-off.
+The server holds an IMAP IDLE connection; Gmail pushes each new message instantly. The latest 5 messages are analysed on first connect. Malicious mail gets the Gmail label **Smailert/Threat**. The connection reconnects automatically with exponential back-off.
 
 ---
 
 ## Android app
 
-Download **FraudShield.apk** from the [latest release](https://github.com/deepmaha2006/fraudshield/releases/latest), sign in, and switch on what it may check under Integrations. You choose whether it reads SMS, e-mail warnings, or both. Installing, signing and releasing: [android-companion/README.md](android-companion/README.md).
+Download **Smailert.apk** from the [latest release](https://github.com/deepmaha2006/smailert/releases/latest), sign in, and switch on what it may check under Integrations. You choose whether it reads SMS, e-mail warnings, or both. Installing, signing and releasing: [android-companion/README.md](android-companion/README.md).
 
 ## Development
 

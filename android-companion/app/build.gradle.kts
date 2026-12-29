@@ -12,8 +12,8 @@ android {
         minSdk = 26 // Android 8
         targetSdk = 34
         // Raise versionCode for every release: Android refuses to install an older number over a newer one.
-        versionCode = 23
-        versionName = "2.3"
+        versionCode = 24
+        versionName = "2.4"
     }
 
     // CI passes an absolute path. A relative one would be looked up inside app/, which is how the

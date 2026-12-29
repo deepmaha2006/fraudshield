@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# FraudShield SOC — production image.
+# Smailert SOC — production image.
 # Pin the base image by digest before release:
 #   docker pull node:24.16.0-bookworm-slim && docker inspect --format '{{index .RepoDigests 0}}' node:24.16.0-bookworm-slim
 # then replace both FROM lines with node:24.16.0-bookworm-slim@sha256:<digest>.

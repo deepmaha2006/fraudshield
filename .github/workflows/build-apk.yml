@@ -1,6 +1,6 @@
 name: Build and release Android APK
 
-# Push a tag such as android-v2.0 to build, sign, check and publish FraudShield.apk.
+# Push a tag such as android-v2.0 to build, sign, check and publish Smailert.apk.
 on:
   push:
     tags:
@@ -58,7 +58,7 @@ jobs:
         run: |
           mkdir out
           # Without a signature Gradle names it app-release-unsigned.apk, and this line fails.
-          cp android-companion/app/build/outputs/apk/release/app-release.apk out/FraudShield.apk
+          cp android-companion/app/build/outputs/apk/release/app-release.apk out/Smailert.apk
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for f in out/*.apk; do "$TOOLS/apksigner" verify --verbose "$f"; "$TOOLS/zipalign" -c 4 "$f"; done
           (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
@@ -72,14 +72,14 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/android-v')
         uses: softprops/action-gh-release@v2
         with:
-          name: FraudShield for Android ${{ github.ref_name }}
+          name: Smailert for Android ${{ github.ref_name }}
           make_latest: true
           body: |
-            Download **FraudShield.apk**, open it and sign in. Under Integrations you decide what it may check: SMS, e-mail, or both.
+            Download **Smailert.apk**, open it and sign in. Under Integrations you decide what it may check: SMS, e-mail, or both.
 
             If Android locks the SMS permission, the app shows the steps. Help: [android-companion/README.md](https://github.com/${{ github.repository }}/blob/main/android-companion/README.md)
           files: |
-            out/FraudShield.apk
+            out/Smailert.apk
             out/SHA256SUMS.txt
 
       - name: Remove the signing key

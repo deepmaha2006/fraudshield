@@ -72,7 +72,7 @@ function rattleCall(cmd) {
 function rattleCallWithFallback(cmd, jsFallback) { // eslint-disable-line no-unused-vars
     if (!useRattle()) return jsFallback();
     return rattleCall(cmd).catch(err => {
-        process.stderr.write(`[FraudShield] Rattle engine failed (${err.message}), falling back to JS\n`);
+        process.stderr.write(`[Smailert] Rattle engine failed (${err.message}), falling back to JS\n`);
         _rattleAvail = false; // suppress further attempts this process lifetime
         return jsFallback();
     });
@@ -346,7 +346,7 @@ async function probeHttp(startUrl) {
 
 const rdapCache = new Map();
 const RDAP_TTL  = 60 * 60 * 1000;
-const RDAP_HEADERS = { Accept: 'application/rdap+json, application/json', 'User-Agent': 'FraudShield-SOC/2.0 (+rdap lookup)' };
+const RDAP_HEADERS = { Accept: 'application/rdap+json, application/json', 'User-Agent': 'Smailert-SOC/2.0 (+rdap lookup)' };
 
 let bootstrap = null;
 async function registryFor(domain) {

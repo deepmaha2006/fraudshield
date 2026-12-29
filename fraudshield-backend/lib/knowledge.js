@@ -65,7 +65,7 @@ function parseHosts(text) {
 }
 
 async function download(url) {
-    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'FraudShield' } });
+    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Smailert' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     let size = 0; const parts = [];
     for await (const chunk of res.body) { size += chunk.length; if (size > MAX_BYTES) throw new Error('File too large'); parts.push(chunk); }

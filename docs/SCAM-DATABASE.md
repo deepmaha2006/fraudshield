@@ -1,6 +1,6 @@
 # The scam database
 
-What FraudShield knows is in four places. Each has its own way of staying current.
+What Smailert knows is in four places. Each has its own way of staying current.
 
 | What | Where | How it is updated |
 |---|---|---|
