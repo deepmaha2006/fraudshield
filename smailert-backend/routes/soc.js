@@ -162,14 +162,15 @@ router.get('/detections', async (req, res) => {
     if (['open', 'acknowledged', 'resolved', 'false_positive'].includes(status)) { where.push('status = ?'); params.push(status); }
     if (created_day && /^\d{4}-\d{2}-\d{2}$/.test(created_day)) { where.push("DATE(created_at) = ?"); params.push(created_day); }
     if (q) {
-        where.push('(target LIKE ? OR sender LIKE ? OR subject LIKE ? OR snippet LIKE ?)');
-        const like = `%${String(q).slice(0, 100).replace(/[%_\\]/g, m => '\\' + m)}%`;
-        params.push(like, like, like, like);
+        // instr(), not LIKE: D1 allows only 50 bytes in a LIKE pattern, about 16 Hindi letters.
+        where.push(`(${['target', 'sender', 'subject', 'snippet'].map(c => `instr(lower(${c}), lower(?)) > 0`).join(' OR ')})`);
+        const text = String(q).slice(0, 100);
+        params.push(text, text, text, text);
     }
     // SQLite treats a negative LIMIT as "no limit": clamp both ends.
     const limit = Math.min(Math.max(Math.trunc(Number(req.query.limit)) || 50, 1), 200);
     const offset = Math.min(Math.max(Math.trunc(Number(req.query.offset)) || 0, 0), 1e6);
-    const clause = where.join(' AND ').replace(/LIKE \?/g, "LIKE ? ESCAPE '\\'");
+    const clause = where.join(' AND ');
     const [rows, count] = await Promise.all([
         all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at, snippet, category, scam_type, answer
              FROM detections WHERE ${clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, [...params, limit, offset]),
@@ -207,9 +208,8 @@ router.post('/detections/:id/answer', validate({ answer: { type: 'string', requi
 
 // The scam types in plain words, for the Check page.
 router.get('/scams', async (req, res) => {
-    const feed = await get('SELECT ran_at, ok, hosts FROM feed_runs ORDER BY ran_at DESC LIMIT 1');
-    const sites = Number((await get('SELECT COUNT(*) AS n FROM blocked_hosts')).n);
-    res.json({ updated: UPDATED, sites, checkedAt: feed?.ran_at ?? null, scams: RULES.map(({ id, name, what, how }) => ({ id, name, what, how })) });
+    const feed = await get('SELECT MAX(ran_at) AS at, SUM(hosts) AS sites FROM feed_runs');
+    res.json({ updated: UPDATED, sites: feed.sites || 0, checkedAt: feed.at, scams: RULES.map(({ id, name, what, how }) => ({ id, name, what, how })) });
 });
 
 router.patch('/detections/:id', validate({
@@ -264,7 +264,7 @@ router.get('/overview', async (req, res) => {
     const uid = req.user.id;
     const since24 = daysAgoIso(1);
     const since7 = daysAgoIso(7);
-    // All 8 queries run in a single parallel batch → one network round-trip to Supabase.
+    // All 8 queries run at the same time.
     const [k24, k7, open, rows7, recent, gmailRow, devices, trendRows] = await Promise.all([
         get(`SELECT COUNT(*) total, SUM(CASE WHEN verdict = 'malicious' THEN 1 ELSE 0 END) malicious, SUM(CASE WHEN verdict = 'suspicious' THEN 1 ELSE 0 END) suspicious, SUM(CASE WHEN verdict = 'legit' THEN 1 ELSE 0 END) legit
              FROM detections WHERE user_id = ? AND created_at >= ?`, [uid, since24]),

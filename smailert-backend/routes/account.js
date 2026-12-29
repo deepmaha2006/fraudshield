@@ -7,7 +7,7 @@ const multer = require('multer');
 const os = require('os');
 const fs = require('fs');
 const config = require('../lib/config');
-const { run, get, all, tx } = require('../db');
+const { run, get, all, batch } = require('../db');
 const { log } = require('../lib/logger');
 const { sha256, randomToken } = require('../lib/secrets');
 const { createSession, clearCookie, loadSession, revokeSession, revokeAllForUser } = require('../lib/sessions');
@@ -41,15 +41,15 @@ const avatarUpload = multer({
 
 const baseUrl = req => config.publicBaseUrl || `${req.protocol}://${req.get('host')}`;
 
+const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 /** Issue a single-use e-mail verification link; older links are invalidated. */
 async function issueVerification(user, req) {
     const token = randomToken(32);
-    await tx(async () => {
-        await run(`UPDATE email_verifications SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id = ? AND used_at IS NULL`, [user.id]);
-        await run('INSERT INTO email_verifications (user_id, token_hash, expires_at) VALUES (?, ?, ?)',
-            [user.id, sha256(token), new Date(Date.now() + VERIFY_TTL_MS).toISOString()]);
-    });
+    await batch([
+        [`UPDATE email_verifications SET used_at = ${NOW} WHERE user_id = ? AND used_at IS NULL`, [user.id]],
+        ['INSERT INTO email_verifications (user_id, token_hash, expires_at) VALUES (?, ?, ?)', [user.id, sha256(token), new Date(Date.now() + VERIFY_TTL_MS).toISOString()]],
+    ]);
     await sendEmailVerification(user, `${baseUrl(req)}/verify-email.html#token=${token}`);
 }
 
@@ -77,11 +77,10 @@ router.post('/register', authLimiter, requireTurnstile, validate({
 
     const hash = await bcrypt.hash(password, BCRYPT_COST);
     try {
-        const userId = await tx(async () => {
-            const { lastID } = await run('INSERT INTO users (full_name, email) VALUES (?, ?)', [fullName, email]);
-            await run('INSERT INTO user_credentials (user_id, password_hash) VALUES (?, ?)', [lastID, hash]);
-            return lastID;
-        });
+        const [{ lastID: userId }] = await batch([
+            ['INSERT INTO users (full_name, email) VALUES (?, ?)', [fullName, email]],
+            ['INSERT INTO user_credentials (user_id, password_hash) SELECT id, ? FROM users WHERE email = ?', [hash, email]],
+        ]);
         log.security('account.registered', { rid: req.id, ip: req.ip, uid: userId, level: 'info' });
         // Send verification email but do not block registration if the mailer fails —
         // the account exists and the user can request a new link from Settings after sign-in.
@@ -91,7 +90,7 @@ router.post('/register', authLimiter, requireTurnstile, validate({
             log.error('account.verify_email_send_failed', { rid: req.id, uid: userId, err: mailErr.message });
         }
     } catch (err) {
-        if (!/UNIQUE/.test(err.message) && err.code !== '23505') throw err; // SQLite / PostgreSQL unique violation
+        if (!/UNIQUE/.test(err.message)) throw err;
         // Same response as success: registration must not reveal which e-mails exist.
         log.security('account.register_duplicate', { rid: req.id, ip: req.ip, level: 'info' });
     }
@@ -156,12 +155,11 @@ router.post('/password/forgot', recoveryLimiter, recoveryEmailLimiter, requireTu
         return res.json(generic);
     }
     const token = randomToken(32);
-    await tx(async () => {
+    await batch([
         // Only the newest link is valid.
-        await run(`UPDATE password_resets SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id = ? AND used_at IS NULL`, [user.id]);
-        await run('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?)',
-            [user.id, sha256(token), new Date(Date.now() + RESET_TTL_MS).toISOString()]);
-    });
+        [`UPDATE password_resets SET used_at = ${NOW} WHERE user_id = ? AND used_at IS NULL`, [user.id]],
+        ['INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?)', [user.id, sha256(token), new Date(Date.now() + RESET_TTL_MS).toISOString()]],
+    ]);
     // Token travels in the URL fragment so it never reaches server logs or Referer headers.
     await sendPasswordReset(user, `${baseUrl(req)}/reset-password.html#token=${token}`);
     log.security('auth.reset_requested', { rid: req.id, ip: req.ip, uid: user.id, level: 'info' });
@@ -174,14 +172,14 @@ router.post('/password/reset', recoveryLimiter, validate({
 }), async (req, res) => {
     const { token, newPassword } = req.valid;
     const hash = await bcrypt.hash(newPassword, BCRYPT_COST);
-    const userId = await tx(async () => {
-        const row = await get('SELECT id, user_id, expires_at, used_at FROM password_resets WHERE token_hash = ?', [sha256(token)]);
-        if (!row || row.used_at || new Date(row.expires_at).getTime() < Date.now()) return null;
-        await run(`UPDATE password_resets SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id = ? AND used_at IS NULL`, [row.user_id]);
-        await run('UPDATE user_credentials SET password_hash = ? WHERE user_id = ?', [hash, row.user_id]);
-        await revokeAllForUser(row.user_id);
-        return row.user_id;
-    });
+    // One batch: a link works once, even if it is opened twice at the same moment. The link is used up last.
+    const owner = `(SELECT user_id FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ${NOW})`, link = sha256(token);
+    const [changed] = await batch([
+        [`UPDATE user_credentials SET password_hash = ? WHERE user_id = ${owner} RETURNING user_id`, [hash, link]],
+        [`UPDATE sessions SET revoked_at = ${NOW} WHERE revoked_at IS NULL AND user_id = ${owner}`, [link]],
+        [`UPDATE password_resets SET used_at = ${NOW} WHERE used_at IS NULL AND user_id = ${owner}`, [link]],
+    ]);
+    const userId = changed.rows[0]?.user_id;
     if (!userId) {
         log.security('auth.reset_token_invalid', { rid: req.id, ip: req.ip });
         throw httpError(400, 'This reset link is invalid or has expired. Request a new one.');
@@ -194,13 +192,13 @@ router.post('/password/reset', recoveryLimiter, validate({
 router.post('/email/verify', recoveryLimiter, validate({
     token: { type: 'string', required: true, min: 20, max: 100, pattern: /^[\w-]+$/ },
 }), async (req, res) => {
-    const userId = await tx(async () => {
-        const row = await get('SELECT id, user_id, expires_at, used_at FROM email_verifications WHERE token_hash = ?', [sha256(req.valid.token)]);
-        if (!row || row.used_at || new Date(row.expires_at).getTime() < Date.now()) return null;
-        await run(`UPDATE email_verifications SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`, [row.id]);
-        await run(`UPDATE users SET email_verified_at = COALESCE(email_verified_at, strftime('%Y-%m-%dT%H:%M:%fZ','now')) WHERE id = ?`, [row.user_id]);
-        return row.user_id;
-    });
+    const link = sha256(req.valid.token);
+    const [confirmed] = await batch([
+        [`UPDATE users SET email_verified_at = COALESCE(email_verified_at, ${NOW})
+            WHERE id = (SELECT user_id FROM email_verifications WHERE token_hash = ? AND used_at IS NULL AND expires_at > ${NOW}) RETURNING id`, [link]],
+        [`UPDATE email_verifications SET used_at = ${NOW} WHERE token_hash = ? AND used_at IS NULL AND expires_at > ${NOW}`, [link]],
+    ]);
+    const userId = confirmed.rows[0]?.id;
     if (!userId) {
         log.security('account.verify_token_invalid', { rid: req.id, ip: req.ip, level: 'info' });
         throw httpError(400, 'This confirmation link is invalid or has expired. Request a new one from Settings.');
@@ -311,19 +309,19 @@ router.post('/user/upload-picture', (req, res, next) => avatarUpload.single('ava
     // Extension from magic-byte sniffing; name is fully random (no user-ID prefix).
     const finalName = req.file.filename.replace(/\.upload$/, info.ext);
     const avatarUrl = URL_PREFIX + finalName;
-    await tx(async () => {
-        await run('INSERT INTO avatars (name, user_id, mime, data) VALUES (?, ?, ?, ?)', [finalName, req.user.id, mimeFor(finalName), processed]);
-        await run('UPDATE users SET avatar_url = ? WHERE id = ?', [avatarUrl, req.user.id]);
-        await run('DELETE FROM avatars WHERE user_id = ? AND name <> ?', [req.user.id, finalName]);
-    });
+    await batch([
+        ['INSERT INTO avatars (name, user_id, mime, data) VALUES (?, ?, ?, ?)', [finalName, req.user.id, mimeFor(finalName), processed]],
+        ['UPDATE users SET avatar_url = ? WHERE id = ?', [avatarUrl, req.user.id]],
+        ['DELETE FROM avatars WHERE user_id = ? AND name <> ?', [req.user.id, finalName]],
+    ]);
     res.json({ message: 'Profile picture updated.', avatarUrl });
 });
 
 router.delete('/user/remove-picture', async (req, res) => {
-    await tx(async () => {
-        await run('UPDATE users SET avatar_url = NULL WHERE id = ?', [req.user.id]);
-        await run('DELETE FROM avatars WHERE user_id = ?', [req.user.id]);
-    });
+    await batch([
+        ['UPDATE users SET avatar_url = NULL WHERE id = ?', [req.user.id]],
+        ['DELETE FROM avatars WHERE user_id = ?', [req.user.id]],
+    ]);
     res.json({ message: 'Profile picture removed.' });
 });
 

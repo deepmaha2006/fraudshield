@@ -12,7 +12,7 @@ We aim to acknowledge reports within **3 business days**, provide an initial ass
 
 ## Scope
 
-In scope: `smailert-backend/` (API, console, detection engine, Gmail watcher, mailer), `android-companion/`, and the deployment artefacts in `deploy/` and `smailert-backend/Dockerfile`.
+In scope: `smailert-backend/` (API, console, detection engine, Gmail watcher, mailer), `android-companion/`, and the database Worker in `cloudflare/`.
 
 Out of scope: third-party services (Gmail, registries, CDNs), findings that require a compromised host or physical device access, volumetric denial of service, social engineering, and verdict disagreements on individual URLs (send those as normal bug reports — they are accuracy issues, not vulnerabilities).
 
@@ -28,8 +28,7 @@ Only the latest release on the default branch receives security fixes.
 
 ## Security documentation
 
-- `SECURITY_AUDIT.md` — findings, fixes, verification
 - `THREAT_MODEL.md` — assets, trust boundaries, threat register
 - `SECURE_DEPLOYMENT.md` — hardening, configuration, backups, rotation
 - `INCIDENT_RESPONSE.md` — what to do when something goes wrong
-- `PRODUCTION_READINESS_REPORT.md` — release decision and evidence
+

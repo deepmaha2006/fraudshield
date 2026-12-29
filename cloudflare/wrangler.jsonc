@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "smailert-db",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false,
+  // Filled in by: npx wrangler d1 create smailert --location apac
+  "d1_databases": [{ "binding": "DB", "database_name": "smailert", "database_id": "e70632b0-9b4b-42a7-9c5e-2a7f0b4c6cfe" }]
+}

@@ -1,26 +1,26 @@
-# Gitleaks configuration — default rules plus FraudShield-specific secrets.
-title = "fraudshield"
+# Gitleaks configuration — default rules plus Smailert-specific secrets.
+title = "smailert"
 
 [extend]
 useDefault = true
 
 [[rules]]
-id = "fraudshield-device-token"
-description = "FraudShield Android device token"
+id = "smailert-device-token"
+description = "Smailert Android device token"
 regex = '''fsd_[A-Za-z0-9_-]{30,}'''
-tags = ["token", "fraudshield"]
+tags = ["token", "smailert"]
 
 [[rules]]
-id = "fraudshield-data-encryption-key"
+id = "smailert-data-encryption-key"
 description = "DATA_ENCRYPTION_KEY value"
 regex = '''DATA_ENCRYPTION_KEY\s*=\s*[0-9a-fA-F]{64}'''
-tags = ["key", "fraudshield"]
+tags = ["key", "smailert"]
 
 [[rules]]
 id = "google-app-password-assignment"
 description = "Google App Password assigned in config"
 regex = '''(?i)(EMAIL_APP_PASSWORD|SMTP_PASS)\s*=\s*[a-z]{4}\s?[a-z]{4}\s?[a-z]{4}\s?[a-z]{4}'''
-tags = ["password", "fraudshield"]
+tags = ["password", "smailert"]
 
 [allowlist]
 description = "Placeholders and synthetic test values only"

@@ -9,7 +9,7 @@ Method: data-flow decomposition + STRIDE per element, mapped to OWASP Top 10 (20
  public/*.html + js                       android-companion                  imap.gmail.com:993
    │ HTTPS, session cookie + CSRF           │ HTTPS, Device <token>             ▲ IMAP IDLE, App Password
    ▼                                        ▼                                   │
- ┌──────────────────────────── reverse proxy (TLS, nginx) ─────────────────────┐ │
+ ┌──────────────────────────── Vercel edge (TLS) ──────────────────────────────┐ │
  │ Express app (app.js)                                                        │ │
  │  routes/account.js   routes/soc.js   routes/integrations.js                 │ │
  │  lib/sessions, http (auth, CSRF, limits, validation), logger                │ │
@@ -88,7 +88,7 @@ Status: **M** = mitigated and tested, **P** = partially mitigated / residual, **
 | T-21 | R | All | Repudiation / missing audit trail | Undetected abuse | Structured security events with request ids, uid, ip | logging | P — no central log store/alerting configured (R-05) |
 | T-22 | I | Logs | Secrets/PII in logs, log forging | Leak | Key-based redaction, control-char stripping, no e-mails in logs | logging, platform | M |
 | T-23 | T | SQLite concurrency | Lost or corrupt writes under concurrency | Integrity | Transaction lock, WAL, busy timeout, FKs, integrity check | platform | M |
-| T-24 | D/T | Backups | No recovery from corruption or loss | Data loss | Online `VACUUM INTO` backups, SHA-256, integrity check, guarded restore | backup-restore | P — schedule not yet deployed (R-06) |
+| T-24 | D/T | Backups | No recovery from corruption or loss | Data loss | D1 Time Travel (7 days on the free plan), `wrangler d1 export` for an own copy | manual | P: nobody runs the weekly export yet (R-06) |
 | T-25 | I | Static serving | DB / `.env` / source exposure | Full compromise | DB & secrets outside `public/`; dotfiles denied; traversal tested | exposure | M |
 | T-26 | E | Supply chain | Malicious/vulnerable dependency | RCE, secret theft | 12 prod deps; lifecycle scripts blocked except reviewed `sqlite3`; audit + signatures + SBOM; Dependabot; CI gates | CI | P — CI not yet executed (R-08) |
 | T-27 | T | Detection integrity | Cloaking (benign page for non-browser clients), evasion of language heuristics, unvalidated scoring | Missed phishing → victim clicks | Browser-like UA; multi-signal model; partial-evidence labelling | engine | **A/P** — accuracy not validated (R-01) |
@@ -104,7 +104,7 @@ Status: **M** = mitigated and tested, **P** = partially mitigated / residual, **
 - **A05 Security Misconfiguration:** fail-closed config, headers, CSP, trust proxy (M-10).
 - **A06 Vulnerable Components:** C-01, T-26.
 - **A07 Identification & Authentication Failures:** T-01–T-04, T-17.
-- **A08 Software & Data Integrity:** SRI on CDN script, lifecycle-script policy, backup hashes.
+- **A08 Software & Data Integrity:** SRI on CDN script, lifecycle-script policy.
 - **A09 Logging & Monitoring Failures:** T-21, T-22.
 - **A10 SSRF / API7:** T-10–T-12.
 - **API4 Unrestricted Resource Consumption:** T-12–T-14, T-20, pagination clamp.

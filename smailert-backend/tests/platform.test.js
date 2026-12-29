@@ -17,35 +17,27 @@ test('migrations are versioned and idempotent', async () => {
     assert.equal(again.from, db.MIGRATIONS.length);
     assert.equal(again.to, db.MIGRATIONS.length);
     assert.equal((await db.get('SELECT version FROM schema_meta WHERE id = 1')).version, db.MIGRATIONS.length);
-    if (!db.PG) assert.equal((await db.get('PRAGMA foreign_keys')).foreign_keys, 1);
+    assert.equal((await db.get('PRAGMA foreign_keys')).foreign_keys, 1);
     assert.equal(await db.integrityCheck(), true);
 });
 
-test('a failing transaction rolls back without swallowing concurrent writes', async () => {
-    const { lastID: uid } = await db.run("INSERT INTO users (full_name, email) VALUES ('Tx', 'tx@example.test')");
-    const failing = db.tx(async () => {
-        await db.run("INSERT INTO support_tickets (name, email, issue_description) VALUES ('in-tx', 'a@b.c', 'rolled back')");
-        await new Promise(r => setTimeout(r, 50));
-        throw new Error('boom');
-    });
-    // Issued while the transaction is open: must not become part of it.
-    const outside = db.run("INSERT INTO support_tickets (name, email, issue_description) VALUES ('outside', 'a@b.c', 'kept')");
-    await assert.rejects(failing, /boom/);
-    await outside;
-    const names = (await db.all('SELECT name FROM support_tickets')).map(r => r.name);
-    assert.ok(names.includes('outside'));
-    assert.ok(!names.includes('in-tx'));
-    void uid;
+test('a batch happens whole or not at all', async () => {
+    const add = name => ["INSERT INTO support_tickets (name, email, issue_description) VALUES (?, 'a@b.c', 'batch')", [name]];
+    await assert.rejects(db.batch([add('first'), ["INSERT INTO users (full_name, email) VALUES ('x', NULL)"]]), /NOT NULL/);
+    await db.batch([add('second'), add('third')]);
+    assert.deepEqual((await db.all("SELECT name FROM support_tickets WHERE issue_description = 'batch' ORDER BY id")).map(r => r.name), ['second', 'third']);
 });
 
-test('concurrent transactions are serialised instead of failing', async () => {
-    const results = await Promise.allSettled(Array.from({ length: 20 }, (_, i) =>
-        db.tx(async () => {
-            await db.run("INSERT INTO support_tickets (name, email, issue_description) VALUES (?, 'c@d.e', 'concurrent')", [`c${i}`]);
-            await new Promise(r => setTimeout(r, 2));
-        })));
-    assert.ok(results.every(r => r.status === 'fulfilled'), JSON.stringify(results.filter(r => r.status === 'rejected').map(r => r.reason.message)));
+test('twenty batches at the same moment all succeed', async () => {
+    await Promise.all(Array.from({ length: 20 }, (_, i) => db.batch([["INSERT INTO support_tickets (name, email, issue_description) VALUES (?, 'c@d.e', 'concurrent')", [`c${i}`]]])));
     assert.equal((await db.get("SELECT COUNT(*) n FROM support_tickets WHERE issue_description = 'concurrent'")).n, 20);
+});
+
+test('two instances that start together update the tables once', async () => {
+    await db.run('UPDATE schema_meta SET version = ? WHERE id = 1', [db.MIGRATIONS.length - 1]);
+    await db.run('DROP TABLE host_lists');
+    await Promise.all([db.migrate(), db.migrate(), db.migrate()]);
+    assert.equal((await db.get('SELECT version FROM schema_meta WHERE id = 1')).version, db.MIGRATIONS.length);
 });
 
 test('deleting a user cascades to every owned record', async () => {
@@ -129,7 +121,7 @@ test('production configuration fails closed', () => {
     }
 });
 
-test('preview deployment without PREVIEW_DATABASE_URL fails closed', () => {
+test('preview deployment without PREVIEW_D1_URL fails closed', () => {
     const cfg = require('../lib/config');
     const saved = { ...process.env };
     try {
@@ -137,15 +129,16 @@ test('preview deployment without PREVIEW_DATABASE_URL fails closed', () => {
             NODE_ENV: 'test',
             VERCEL_ENV: 'preview',
             DATA_ENCRYPTION_KEY: 'a'.repeat(64),
-            DATABASE_URL: 'postgres://user:pass@host:5432/prod',
+            D1_URL: 'https://prod.example.workers.dev',
+            D1_SECRET: 'p'.repeat(32),
         });
-        delete process.env.PREVIEW_DATABASE_URL;
+        delete process.env.PREVIEW_D1_URL;
         delete process.env.ALLOW_PREVIEW_PRODUCTION_DB;
         const fresh = path.resolve(__dirname, '../lib/config.js');
         delete require.cache[fresh];
         const preview = require(fresh);
         const errs = preview.validation.errors.join('\n');
-        assert.match(errs, /PREVIEW_DATABASE_URL/);
+        assert.match(errs, /PREVIEW_D1_URL/);
     } finally {
         process.env = saved;
         delete require.cache[path.resolve(__dirname, '../lib/config.js')];
@@ -153,7 +146,7 @@ test('preview deployment without PREVIEW_DATABASE_URL fails closed', () => {
     }
 });
 
-test('preview deployment with PREVIEW_DATABASE_URL overrides DATABASE_URL', () => {
+test('preview deployment with PREVIEW_D1_URL overrides D1_URL', () => {
     const cfg = require('../lib/config');
     const saved = { ...process.env };
     try {
@@ -161,14 +154,17 @@ test('preview deployment with PREVIEW_DATABASE_URL overrides DATABASE_URL', () =
             NODE_ENV: 'test',
             VERCEL_ENV: 'preview',
             DATA_ENCRYPTION_KEY: 'a'.repeat(64),
-            DATABASE_URL: 'postgres://user:pass@host:5432/prod',
-            PREVIEW_DATABASE_URL: 'postgres://user:pass@host:5432/preview',
+            D1_URL: 'https://prod.example.workers.dev',
+            D1_SECRET: 'p'.repeat(32),
+            PREVIEW_D1_URL: 'https://preview.example.workers.dev/',
+            PREVIEW_D1_SECRET: 'v'.repeat(32),
         });
         const fresh = path.resolve(__dirname, '../lib/config.js');
         delete require.cache[fresh];
         const preview = require(fresh);
-        assert.equal(preview.dbUrl, 'postgres://user:pass@host:5432/preview');
-        assert.ok(!preview.validation.errors.some(e => /PREVIEW_DATABASE_URL/.test(e)));
+        assert.equal(preview.d1Url, 'https://preview.example.workers.dev');
+        assert.equal(preview.d1Secret, 'v'.repeat(32));
+        assert.ok(!preview.validation.errors.some(e => /PREVIEW_D1_URL/.test(e)));
     } finally {
         process.env = saved;
         delete require.cache[path.resolve(__dirname, '../lib/config.js')];

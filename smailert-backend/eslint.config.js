@@ -22,7 +22,7 @@ module.exports = [
         rules: {
             ...hardening,
             // Dynamic property access on internal lookup tables is pervasive and safe here;
-            // user-controlled keys are validated before use. Reviewed: see SECURITY_AUDIT.md.
+            // user-controlled keys are validated before use.
             'security/detect-object-injection': 'off',
         },
     },

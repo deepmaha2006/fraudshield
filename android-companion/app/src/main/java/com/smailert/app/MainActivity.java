@@ -1,4 +1,4 @@
-package com.fraudshield.companion;
+package com.smailert.app;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
         if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return false;
         String a = String.valueOf(i.getAction());
         String page = String.valueOf(i.getStringExtra(PAGE));
-        if (a.equals("com.fraudshield.OPEN") && page.matches("/detections\\.html(\\?open=\\d{1,10})?")) { load(page); return true; }
+        if (a.equals("com.smailert.OPEN") && page.matches("/detections\\.html(\\?open=\\d{1,10})?")) { load(page); return true; }
         if (a.equals(Intent.ACTION_PROCESS_TEXT)) sharedText = text(i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT));
         else if (a.equals(Intent.ACTION_SEND)) {
             Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);

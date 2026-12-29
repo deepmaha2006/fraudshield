@@ -74,6 +74,3 @@ jobs:
         run: npm test --if-present
         env:
           NODE_ENV: test
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SESSION_SECRET: test-session-secret-32chars-min!!
-          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}

@@ -142,7 +142,7 @@ function validate(spec, source = 'body') {
             } else {
                 if (typeof v !== 'string') return next(httpError(400, `${rule.label || key} must be text.`));
                 if (rule.trim !== false) v = v.trim();
-                v = v.replace(/\0/g, ''); // Postgres TEXT rejects NUL bytes; strip before any DB write
+                v = v.replace(/\0/g, ''); // a NUL byte would cut the text short in SQLite
                 if (rule.lower) v = v.toLowerCase();
                 if (rule.min != null && v.length < rule.min) return next(httpError(400, `${rule.label || key} must be at least ${rule.min} characters.`));
                 if (rule.max != null && v.length > rule.max) return next(httpError(400, `${rule.label || key} must be at most ${rule.max} characters.`));

@@ -272,10 +272,10 @@ test('GET /user/profile does not expose email_weekly_summary_enabled', async () 
 });
 
 // ---------------------------------------------------------------------------
-// 8. NUL bytes in user input must never reach the database (Postgres rejects \u0000)
+// 8. NUL bytes in user input must never reach the database (SQLite cuts the text there)
 // ---------------------------------------------------------------------------
 
-test('NUL bytes in user input are stripped before DB write (no 500 on Postgres)', async () => {
+test('NUL bytes in user input are stripped before DB write', async () => {
     const c = await new Client(srv.base).signup(uniqueEmail('nulbytes'));
 
     // Analyze message — covered by test 3 but also checked here for completeness

@@ -1,4 +1,4 @@
-package com.fraudshield.companion;
+package com.smailert.app;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

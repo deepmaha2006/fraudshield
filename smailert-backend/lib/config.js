@@ -31,14 +31,10 @@ function load() {
         port: check('PORT', () => int(env.PORT, 3000, 0, 65535)),
         // Production sits behind a TLS reverse proxy, so bind to loopback unless told otherwise.
         host: env.HOST || (isProd ? '127.0.0.1' : '0.0.0.0'),
-        dbFile: env.DB_FILE || 'fraudshield.db',
-        // Remote database for hosts without a persistent disk; when set, DB_FILE is ignored.
-        // postgres://… (e.g. Supabase) or libsql://… (e.g. Turso, with DATABASE_AUTH_TOKEN).
-        dbUrl: env.DATABASE_URL || '',
-        dbAuthToken: env.DATABASE_AUTH_TOKEN || '',
-        dbCaFile: env.DATABASE_CA_FILE || '',
-        dbSchema: env.DATABASE_SCHEMA || 'fraudshield', // PostgreSQL only
-        dbPoolSize: check('DATABASE_POOL_SIZE', () => int(env.DATABASE_POOL_SIZE, env.VERCEL ? 3 : 5, 1, 100)),
+        dbFile: env.DB_FILE || 'smailert.db',
+        // Cloudflare D1 through the Worker in ../cloudflare. When set, DB_FILE is ignored.
+        d1Url: (env.D1_URL || '').trim().replace(/\/$/, ''),
+        d1Secret: (env.D1_SECRET || '').trim(),
         // Serverless hosts (Vercel sets VERCEL=1): many short-lived instances, no work after the response,
         // no long-running background tasks.
         serverless: bool(env.SERVERLESS, Boolean(env.VERCEL)),
@@ -75,32 +71,32 @@ function load() {
 
     // ---- preview deployment isolation (Vercel sets VERCEL_ENV=preview for PR/branch previews)
     // Preview builds must never connect to the production database: a preview user can overwrite
-    // or leak production data. Set PREVIEW_DATABASE_URL in Vercel dashboard scoped to Preview
+    // or leak production data. Set PREVIEW_D1_URL in Vercel dashboard scoped to Preview
     // environments, or set ALLOW_PREVIEW_PRODUCTION_DB=true to acknowledge the risk explicitly.
     const vercelEnvValue = env.VERCEL_ENV || '';
     if (vercelEnvValue === 'preview') {
-        if (env.PREVIEW_DATABASE_URL) {
-            cfg.dbUrl = env.PREVIEW_DATABASE_URL;
+        if (env.PREVIEW_D1_URL) {
+            cfg.d1Url = env.PREVIEW_D1_URL.trim().replace(/\/$/, '');
+            cfg.d1Secret = (env.PREVIEW_D1_SECRET || '').trim();
         } else if (!bool(env.ALLOW_PREVIEW_PRODUCTION_DB, false)) {
             errors.push(
-                'VERCEL_ENV=preview detected but PREVIEW_DATABASE_URL is not set. ' +
+                'VERCEL_ENV=preview detected but PREVIEW_D1_URL is not set. ' +
                 'Preview deployments must use a separate database to avoid modifying production data. ' +
-                'Set PREVIEW_DATABASE_URL in the Vercel dashboard (scoped to Preview environments only), ' +
+                'Set PREVIEW_D1_URL in the Vercel dashboard (scoped to Preview environments only), ' +
                 'or set ALLOW_PREVIEW_PRODUCTION_DB=true to acknowledge the risk.'
             );
         } else {
-            warnings.push('ALLOW_PREVIEW_PRODUCTION_DB=true: preview deployments are using the same DATABASE_URL as production.');
+            warnings.push('ALLOW_PREVIEW_PRODUCTION_DB=true: preview deployments are using the same database as production.');
         }
     }
 
     // ---- always required
     if (!/^[0-9a-f]{64}$/i.test(cfg.dataKey)) errors.push('DATA_ENCRYPTION_KEY must be 64 hex characters (32 random bytes).');
     else if (/^(.)\1+$/.test(cfg.dataKey) || /^(0123456789abcdef)+$/i.test(cfg.dataKey)) errors.push('DATA_ENCRYPTION_KEY is a placeholder value; generate a random key.');
-    const pgUrl = /^postgres(ql)?:\/\//i.test(cfg.dbUrl);
-    if (cfg.dbUrl && !pgUrl && !/^(libsql|https|wss):\/\/[^\s/]+/i.test(cfg.dbUrl)) errors.push('DATABASE_URL must be a postgres://, libsql://, https:// or wss:// URL.');
-    if (cfg.dbUrl && !pgUrl && !cfg.dbAuthToken) errors.push('DATABASE_URL is set but DATABASE_AUTH_TOKEN is missing.');
-    if (!/^[a-z_][a-z0-9_]{0,62}$/.test(cfg.dbSchema)) errors.push('DATABASE_SCHEMA must be a lower-case SQL identifier.');
-    if (pgUrl) check('DATABASE_URL', () => { if (!new URL(cfg.dbUrl).password) throw new Error('must include the database password.'); });
+    if (cfg.d1Url && !/^https:\/\/[^\s/]+$/i.test(cfg.d1Url) && !(!isProd && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(cfg.d1Url))) errors.push('D1_URL must be the https:// address of the database Worker.');
+    if (cfg.d1Url && cfg.d1Secret.length < 32) errors.push('D1_SECRET must have at least 32 characters.');
+    if (cfg.serverless && isProd && !cfg.d1Url) errors.push('D1_URL and D1_SECRET are missing. This host keeps no files, so the database must be Cloudflare D1.');
+    if (env.DATABASE_URL && !isTest) warnings.push('DATABASE_URL is no longer used and can be removed.');
     if (!['gmail', 'smtp', 'memory', 'disabled'].includes(cfg.mail.transport)) errors.push('MAIL_TRANSPORT must be gmail, smtp, memory or disabled.');
     if (cfg.mail.transport === 'gmail' && !(cfg.mail.gmailUser && cfg.mail.gmailPass)) errors.push('MAIL_TRANSPORT=gmail needs EMAIL_USER and EMAIL_APP_PASSWORD.');
     if (cfg.mail.transport === 'smtp' && !(cfg.mail.smtpHost && cfg.mail.from)) errors.push('MAIL_TRANSPORT=smtp needs SMTP_HOST and MAIL_FROM.');

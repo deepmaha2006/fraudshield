@@ -4,16 +4,16 @@ plugins {
 
 // The app uses only what Android itself offers: no libraries, so the APK is small and quick to install.
 android {
-    namespace = "com.fraudshield.companion"
+    namespace = "com.smailert.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.fraudshield.companion"
+        applicationId = "com.smailert.app"
         minSdk = 26 // Android 8
         targetSdk = 34
         // Raise versionCode for every release: Android refuses to install an older number over a newer one.
-        versionCode = 24
-        versionName = "2.4"
+        versionCode = 25
+        versionName = "2.5"
     }
 
     // CI passes an absolute path. A relative one would be looked up inside app/, which is how the

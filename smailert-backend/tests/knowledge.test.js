@@ -105,7 +105,7 @@ test('the public list is loaded, used, refreshed and protected against a broken 
     const srv = http.createServer((q, s) => { s.statusCode = status; s.end(body); }).listen(0, '127.0.0.1');
     await new Promise(r => srv.once('listening', r));
     const feeds = [{ name: 'Test list', url: `http://127.0.0.1:${srv.address().port}/` }];
-    const n = async () => Number((await h.db.get('SELECT COUNT(*) AS n FROM blocked_hosts')).n);
+    const n = async () => (await h.db.all('SELECT hosts FROM host_lists')).flatMap(r => r.hosts.split(' ').filter(Boolean)).length;
     try {
         assert.deepEqual((await knowledge.updateFeeds(20000, feeds))[0], { source: 'Test list', ok: true, hosts: 900, message: null });
         const hit = await check(u, 'see https://bad-7.example/x');

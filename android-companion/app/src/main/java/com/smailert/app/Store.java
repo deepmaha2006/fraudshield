@@ -1,4 +1,4 @@
-package com.fraudshield.companion;
+package com.smailert.app;
 
 import android.Manifest;
 import android.content.Context;
@@ -12,7 +12,7 @@ final class Store {
 
     static final String NOTIFY = "android.permission.POST_NOTIFICATIONS";
 
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("fraudshield", Context.MODE_PRIVATE); }
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("smailert", Context.MODE_PRIVATE); }
     static String server(Context c) { return c.getString(R.string.server_url); }
     static String token(Context c) { return prefs(c).getString("token", ""); }
     static boolean paired(Context c) { return !token(c).isEmpty(); }

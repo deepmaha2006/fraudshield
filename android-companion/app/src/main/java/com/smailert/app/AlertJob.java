@@ -1,4 +1,4 @@
-package com.fraudshield.companion;
+package com.smailert.app;
 
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;

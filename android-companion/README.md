@@ -41,6 +41,7 @@ Only unlock apps whose maker you trust, and never because a caller asks you to.
 |---|---|---|
 | App not installed, package appears to be invalid | No signature (releases up to android-v1.0.4), or the download is incomplete | Use the latest release |
 | App not installed, conflicts with an existing package | An app with another signing key is installed | Remove the old one first |
+| Two apps, FraudShield and Smailert | Version 2.5 has a new app ID, so it does not replace the old app | Uninstall FraudShield |
 | Blocked by Play Protect | In India, Play Protect can block apps from a browser that ask for SMS | Install by USB, as above |
 | INSTALL_FAILED_USER_RESTRICTED | "Install via USB" is off | Turn it on |
 
@@ -49,25 +50,27 @@ Only unlock apps whose maker you trust, and never because a caller asks you to.
 Once only. **Keep the file and its password safe, and never commit them.** Without them you cannot publish an update that installs over the old app. Run this outside the repository folder.
 
 ```
-keytool -genkeypair -keystore fraudshield.jks -alias fraudshield -keyalg RSA -keysize 4096 -validity 10950
+keytool -genkeypair -keystore smailert.jks -alias smailert -keyalg RSA -keysize 4096 -validity 10950
 ```
 
 PowerShell:
 
 ```
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\fraudshield.jks")) | gh secret set ANDROID_KEYSTORE_B64 -R deepmaha2006/smailert
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\smailert.jks")) | gh secret set ANDROID_KEYSTORE_B64 -R deepmaha2006/smailert
 gh secret set ANDROID_KEYSTORE_PASSWORD -R deepmaha2006/smailert
 gh secret set ANDROID_KEY_PASSWORD -R deepmaha2006/smailert
-gh secret set ANDROID_KEY_ALIAS -b fraudshield -R deepmaha2006/smailert
+gh secret set ANDROID_KEY_ALIAS -b smailert -R deepmaha2006/smailert
 ```
+
+If the four secrets already exist, change nothing: a key keeps the alias it was made with.
 
 ## Release
 
 Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then:
 
 ```
-git tag android-v2.3
-git push origin android-v2.3
+git tag android-v2.5
+git push origin android-v2.5
 ```
 
 The workflow builds the APK, checks the signature and publishes it. It stops with a clear error if a secret is missing.

@@ -1,4 +1,4 @@
-package com.fraudshield.companion;
+package com.smailert.app;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

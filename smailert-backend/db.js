@@ -1,146 +1,57 @@
-// db.js — database access: promise helpers, safe transactions, versioned
-// migrations, retention housekeeping.
+// db.js: database access: promise helpers, atomic batches, versioned migrations, retention housekeeping.
 //
-// Three modes, one set of (SQLite-flavoured) SQL:
-//   * local file  (DB_FILE)                         — development, tests, single-host installs
-//   * remote      (DATABASE_URL + DATABASE_AUTH_TOKEN, e.g. Turso) — hosts without a persistent disk
-//   * PostgreSQL  (DATABASE_URL=postgres://…, e.g. Supabase) — statements are translated by lib/pg.js
+// Two places, one set of SQLite statements:
+//   * local file     (DB_FILE)            development and tests
+//   * Cloudflare D1  (D1_URL + D1_SECRET) the live site, through the Worker in ../cloudflare
+//
+// D1 has no BEGIN … COMMIT across requests. What must happen together goes into one batch().
 
-const { createClient } = require('@libsql/client');
-const fs = require('fs');
 const path = require('path');
+const fs = require('fs');
 const { AsyncLocalStorage } = require('async_hooks');
 const config = require('./lib/config');
 
-const PG = /^postgres(ql)?:\/\//i.test(config.dbUrl);
-const REMOTE = Boolean(config.dbUrl);
-const DB_PATH = REMOTE ? null : config.dbFile === ':memory:' ? ':memory:' : path.resolve(__dirname, config.dbFile);
-const pg = PG ? require('./lib/pg') : null;
-const client = PG ? null : REMOTE
-    ? createClient({ url: config.dbUrl, authToken: config.dbAuthToken })
-    : createClient({ url: DB_PATH === ':memory:' ? ':memory:' : `file:${DB_PATH}` });
-const pool = PG ? pg.createPool(config) : null;
+const D1 = Boolean(config.d1Url);
+const DB_PATH = D1 ? null : config.dbFile === ':memory:' ? ':memory:' : path.resolve(__dirname, config.dbFile);
+const send = D1 ? require('./lib/d1').connect(config) : null;
+const client = D1 ? null : require('@libsql/client').createClient({ url: DB_PATH === ':memory:' ? ':memory:' : `file:${DB_PATH}` });
 
-// One client is shared by every request. While a transaction is open, any
-// statement issued outside it must wait, so writes from different requests
-// can never interleave with (or be rolled back by) another request's transaction.
-const txContext = new AsyncLocalStorage(); // store: the open libSQL transaction
-let lock = Promise.resolve();
-async function waitTurn() {
-    for (;;) {
-        const current = lock;
-        await current;
-        if (current === lock) return; // no new transaction started meanwhile
-    }
-}
+// undefined becomes NULL. NUL bytes in mail or OCR text would cut a SQLite string short.
+const clean = v => v === undefined ? null : typeof v === 'string' ? v.replace(/\0/g, '') : v;
+const recorder = new AsyncLocalStorage(); // store: the statements a migration step wants to run
 
-// sqlite3 bound `undefined` as NULL; libSQL rejects it — keep the old contract.
-// Postgres TEXT rejects NUL bytes (\u0000); strip them from every string param so
-// Gmail-ingested content, OCR output and engine summaries never reach the DB with NUL.
-const sanitizeParam = v => v === undefined ? null : typeof v === 'string' ? v.replace(/\0/g, '') : v;
-const bind = params => Array.isArray(params) ? params.map(sanitizeParam) : params;
-
-// Log DB time so slow queries surface in Vercel Function logs.
-// Threshold is intentionally low (100 ms) because bom1 → Supabase ap-south-1 round-trips
-// should be < 20 ms; anything higher suggests a missing index or region mismatch.
-const DB_SLOW_MS = 100;
-
-async function execute(sql, params = []) {
-    const t0 = Date.now();
+const SLOW_MS = 300;
+async function execute(stmts) {
+    const t0 = Date.now(), list = stmts.map(([sql, params = []]) => ({ sql, params: params.map(clean) }));
     try {
-        const t = txContext.getStore();
-        if (PG) {
-            const q = pg.translate(sql);
-            const conn = t || await pg.connect(pool);
-            let r;
-            try { r = await conn.query({ text: q.text, values: bind(params), rowMode: 'array' }); } finally { if (!t) conn.release(); }
-            return { columns: r.fields.map(f => f.name), rows: r.rows, rowsAffected: r.rowCount, lastInsertRowid: q.returnsId ? r.rows[0]?.[r.fields.findIndex(f => f.name === 'id')] : undefined };
-        }
-        if (!t) await waitTurn();
-        return (t || client).execute({ sql, args: bind(params) });
+        if (D1) return list.length === 1 && send.isRead(list[0].sql) ? [await send.read(list[0])] : await send(list);
+        const done = await client.batch(list.map(s => ({ sql: s.sql, args: s.params })), 'write');
+        return done.map(rs => ({
+            rows: rs.rows.map(r => Object.fromEntries(rs.columns.map((c, i) => [c, r[i]]))),
+            changes: rs.rowsAffected,
+            lastId: rs.lastInsertRowid === undefined ? undefined : Number(rs.lastInsertRowid),
+        }));
     } finally {
         const ms = Date.now() - t0;
-        if (ms > DB_SLOW_MS) process.stderr.write(`[db] slow ${ms}ms: ${sql.replace(/\s+/g, ' ').trimStart().slice(0, 120)}\n`);
+        if (ms > SLOW_MS) process.stderr.write(`[db] slow ${ms}ms: ${list[0].sql.replace(/\s+/g, ' ').trimStart().slice(0, 120)}\n`);
     }
 }
-const toObject = (rs, row) => Object.fromEntries(rs.columns.map((c, i) => [c, row[i]]));
 
-const run = async (sql, params = []) => {
-    const rs = await execute(sql, params);
-    return { lastID: rs.lastInsertRowid === undefined ? undefined : Number(rs.lastInsertRowid), changes: rs.rowsAffected };
+const run = async (sql, params) => {
+    const queue = recorder.getStore();
+    if (queue) { queue.push([sql, params]); return { lastID: undefined, changes: undefined }; }
+    const [r] = await execute([[sql, params]]);
+    return { lastID: r.lastId, changes: r.changes };
 };
-const get = async (sql, params = []) => {
-    const rs = await execute(sql, params);
-    return rs.rows.length ? toObject(rs, rs.rows[0]) : undefined;
-};
-const all = async (sql, params = []) => {
-    const rs = await execute(sql, params);
-    return rs.rows.map(r => toObject(rs, r));
-};
-
-/** Run fn() atomically. Nested calls join the outer transaction. */
-async function tx(fn) {
-    if (txContext.getStore()) return fn();
-    if (PG) {
-        // The pool hands each transaction its own connection, so no global lock is needed.
-        const conn = await pg.connect(pool);
-        try {
-            await conn.query('BEGIN');
-            const result = await txContext.run(conn, fn);
-            await conn.query('COMMIT');
-            return result;
-        } catch (err) {
-            await conn.query('ROLLBACK').catch(() => {});
-            throw err;
-        } finally {
-            conn.release();
-        }
-    }
-    // Inline (not `await waitTurn()`): the lock must be taken in the same tick the wait ends.
-    for (;;) {
-        const current = lock;
-        await current;
-        if (current === lock) break;
-    }
-    let release;
-    lock = new Promise(r => { release = r; }); // taken synchronously after the wait
-    try {
-        if (!REMOTE) {
-            // Local file: one connection, plain BEGIN/COMMIT (libSQL's transaction() would open a
-            // second connection to the same file and contend with this one for the write lock).
-            return await txContext.run(client, async () => {
-                await run('BEGIN IMMEDIATE');
-                try {
-                    const result = await fn();
-                    await run('COMMIT');
-                    return result;
-                } catch (err) {
-                    await run('ROLLBACK').catch(() => {});
-                    throw err;
-                }
-            });
-        }
-        // Remote: every request is stateless, so the transaction must be an interactive libSQL one.
-        const t = await client.transaction('write');
-        try {
-            const result = await txContext.run(t, fn);
-            await t.commit();
-            return result;
-        } catch (err) {
-            await t.rollback().catch(() => {});
-            throw err;
-        } finally {
-            t.close();
-        }
-    } finally {
-        release();
-    }
-}
+const all = async (sql, params) => (await execute([[sql, params]]))[0].rows;
+const get = async (sql, params) => (await all(sql, params))[0];
+/** Runs [[sql, params], …] together: all of them happen, or none. */
+const batch = async stmts => (await execute(stmts)).map(r => ({ rows: r.rows, changes: r.changes, lastID: r.lastId }));
 
 const NOW = "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))";
 
-// Ordered, append-only migrations tracked in PRAGMA user_version; each runs in
-// a transaction. Never edit a released step — append a new one.
+// Ordered, append-only migrations. The statements of a step run as one batch, so a step happens whole or not at all.
+// Inside a step, all() and get() see the database as it was before the step. Never edit a released step, append a new one.
 const MIGRATIONS = [
     // 1: baseline schema (idempotent, so pre-existing databases adopt it unchanged)
     async () => {
@@ -255,7 +166,7 @@ const MIGRATIONS = [
 
     // 3: e-mail ownership verification. Alert e-mails are only sent to verified addresses,
     // so the service cannot be used to mail arbitrary third parties. Accounts that existed
-    // before this migration are grandfathered as verified (documented in SECURITY_AUDIT.md).
+    // before this migration are grandfathered as verified.
     async () => {
         await run('ALTER TABLE users ADD COLUMN email_verified_at TEXT');
         await run(`UPDATE users SET email_verified_at = ${NOW} WHERE email_verified_at IS NULL`);
@@ -351,75 +262,54 @@ const MIGRATIONS = [
             PRIMARY KEY (user_id, host)
         )`);
     },
+
+    // 8: the public list of scam sites, about 230 sites per row in place of one row per site. The list changes
+    //    every night, and Cloudflare counts every row written.
+    async () => {
+        await run('DROP TABLE IF EXISTS blocked_hosts');
+        await run(`CREATE TABLE host_lists (
+            bucket INTEGER NOT NULL,
+            source TEXT NOT NULL,
+            hosts TEXT NOT NULL,
+            PRIMARY KEY (bucket, source)
+        ) WITHOUT ROWID`);
+    },
 ];
 
-if (MIGRATIONS.length !== require('./lib/schema').SCHEMA_VERSION || (PG && pg.MIGRATIONS.length !== MIGRATIONS.length)) {
-    throw new Error('lib/schema.js SCHEMA_VERSION must equal the number of migrations in db.js and lib/pg.js');
-}
 
-// The schema version lives in a table rather than PRAGMA user_version, which
-// hosted libSQL does not persist. Databases created before the switch adopt
-// their user_version once.
-async function schemaVersion() {
-    await run('CREATE TABLE IF NOT EXISTS schema_meta (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL)');
-    const row = await get('SELECT version FROM schema_meta WHERE id = 1');
-    if (row) return row.version;
-    if (PG) { await run('INSERT INTO schema_meta (id, version) VALUES (1, 0)'); return 0; }
-    const legacy = await get('PRAGMA user_version').then(r => r?.user_version || 0).catch(() => 0);
-    await run('INSERT INTO schema_meta (id, version) VALUES (1, ?)', [legacy]);
-    return legacy;
-}
+if (MIGRATIONS.length !== require('./lib/schema').SCHEMA_VERSION) throw new Error('lib/schema.js SCHEMA_VERSION must equal the number of migrations in db.js');
 
-// Several serverless instances can start at once; only one may change the schema.
-const MIGRATION_LOCK = 7210354;
+const VERSION = 'SELECT version FROM schema_meta WHERE id = 1';
+const version = () => get(VERSION).then(r => r?.version ?? 0, err => { if (/no such table/.test(err.message)) return null; throw err; });
 
 async function migrate() {
-    if (PG) {
-        const latest = MIGRATIONS.length;
-        const at = await pg.locate({ query: async (text, values) => {
-            const conn = await pg.connect(pool);
-            try { return await conn.query(text, values); } finally { conn.release(); }
-        } });
-        if (at.version >= latest) return { from: at.version, to: latest }; // the normal case: one round trip, no DDL
-        return tx(async () => {
-            const conn = txContext.getStore();
-            await conn.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]); // released at COMMIT
-            await pg.prepareSchema(conn);
-            const from = await schemaVersion();
-            for (let v = from; v < latest; v++) {
-                await pg.MIGRATIONS[v](run);
-                await run('UPDATE schema_meta SET version = ? WHERE id = 1', [v + 1]);
-            }
-            return { from, to: latest };
-        });
+    if (!D1) for (const p of ['busy_timeout = 5000', 'foreign_keys = ON', 'journal_mode = WAL', 'synchronous = NORMAL']) await client.execute(`PRAGMA ${p}`);
+    let from = await version(); // the normal case ends here: one small read
+    if (from === null) {
+        await batch([['CREATE TABLE IF NOT EXISTS schema_meta (id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL)'], ['INSERT OR IGNORE INTO schema_meta (id, version) VALUES (1, 0)']]);
+        from = await version();
     }
-    if (!REMOTE) {
-        await run('PRAGMA busy_timeout = 5000');
-        await run('PRAGMA foreign_keys = ON');
-        await run('PRAGMA journal_mode = WAL');
-        await run('PRAGMA synchronous = NORMAL');
-    }
-    const from = await schemaVersion();
     for (let v = from; v < MIGRATIONS.length; v++) {
-        await tx(async () => {
-            await MIGRATIONS[v]();
-            await run('UPDATE schema_meta SET version = ? WHERE id = 1', [v + 1]);
-        });
+        const queue = [];
+        await recorder.run(queue, MIGRATIONS[v]);
+        // Two instances can start at once. The second one breaks this rule (version is NOT NULL) and changes nothing.
+        try { await batch([['UPDATE schema_meta SET version = CASE WHEN version = ? THEN ? END WHERE id = 1', [v, v + 1]], ...queue]); } catch (err) { if (await version() <= v) throw err; }
     }
     restrictFilePermissions();
     return { from, to: MIGRATIONS.length };
 }
 
-/** Owner-only access to the database and its WAL/SHM files (POSIX; on Windows use NTFS ACLs — see SECURE_DEPLOYMENT.md). */
+/** Owner-only access to the local database file and its WAL/SHM files (POSIX). */
 function restrictFilePermissions() {
-    if (process.platform === 'win32' || REMOTE || DB_PATH === ':memory:') return;
+    if (process.platform === 'win32' || D1 || DB_PATH === ':memory:') return;
     for (const f of [DB_PATH, `${DB_PATH}-wal`, `${DB_PATH}-shm`]) {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- path is server-generated (config dir + multer/regex-validated name), never user input
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- path comes from the configuration, never user input
         try { fs.chmodSync(f, 0o600); } catch { /* file may not exist yet */ }
     }
 }
 
-const integrityCheck = async () => PG ? (await get('SELECT 1 AS ok'))?.ok === 1 : (await get('PRAGMA quick_check')).quick_check === 'ok';
+// quick_check reads the whole database, and D1 counts every row read.
+const integrityCheck = async () => D1 ? (await get('SELECT 1 AS ok')).ok === 1 : (await get('PRAGMA quick_check')).quick_check === 'ok';
 
 /** Data-retention housekeeping; idempotent. */
 async function purgeExpired() {
@@ -438,8 +328,7 @@ let closed = false;
 async function close() {
     if (closed) return;
     closed = true;
-    if (PG) await pool.end();
-    else client.close();
+    client?.close();
 }
 
-module.exports = { client, run, get, all, tx, migrate, integrityCheck, purgeExpired, close, REMOTE, PG, DB_PATH, MIGRATIONS };
+module.exports = { run, get, all, batch, migrate, integrityCheck, purgeExpired, close, D1, DB_PATH, MIGRATIONS };

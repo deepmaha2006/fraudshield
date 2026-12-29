@@ -1,4 +1,4 @@
-// Behaviour on serverless hosts (Vercel): pooler choice, start-up failures, polling, scheduled job.
+// Behaviour on serverless hosts (Vercel): database calls, start-up failures, polling, scheduled job.
 process.env.SERVERLESS = '1';
 process.env.CRON_SECRET = 'test-cron-secret-0123456789';
 const { test, before, after } = require('node:test');
@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const { startServer, Client, uniqueEmail, db } = require('./helpers');
 const { recordDetection } = require('../lib/detections');
-const pg = require('../lib/pg');
+const d1 = require('../lib/d1');
 
 let srv;
 before(async () => { srv = await startServer(); });
@@ -14,30 +14,38 @@ after(async () => { await srv?.stop(); });
 
 const report = { kind: 'url', risk: 10, verdict: 'legit', confidence: 90, summary: 't', signals: [] };
 
-test('Supabase session-pooler URLs use the transaction port on serverless hosts only', () => {
-    const u = new URL('postgresql://postgres.ref:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres');
-    assert.equal(pg.poolerPort(u, true), 6543);
-    assert.equal(pg.poolerPort(u, false), 5432);
-    assert.equal(pg.poolerPort(new URL('postgres://a:b@db.example.com:5432/x'), true), 5432);
-});
-
-test('table names are schema-qualified, aliases and columns are not', () => {
-    const t = sql => pg.translate(sql).text;
-    const own = /\b(fraudshield|fs_test_\w+)\./;
-    assert.match(t('SELECT u.id FROM users u JOIN sessions s ON s.user_id = u.id'), /FROM \w+\.users u JOIN \w+\.sessions s ON s\.user_id/);
-    assert.match(t('INSERT INTO detections (id) VALUES (?)'), /INTO \w+\.detections \(id\) VALUES \(\$1\) RETURNING id/);
-    assert.match(t('CREATE INDEX i ON devices(user_id)'), /ON \w+\.devices\(user_id\)/);
-    assert.match(t('CREATE TABLE IF NOT EXISTS avatars (u INTEGER REFERENCES users(id) ON DELETE CASCADE)'), /EXISTS \w+\.avatars .*REFERENCES \w+\.users\(id\) ON DELETE/);
-    assert.match(t('UPDATE gmail_accounts SET status = ?'), own);
-    assert.doesNotMatch(t('SELECT 1 AS ok'), own);
-});
-
-test('a full connection pool is retried, then answered with 503', async () => {
-    const full = Object.assign(new Error('(EMAXCONNSESSION) max clients reached in session mode'), { code: 'XX000' });
-    let calls = 0;
-    assert.equal(await pg.connect({ connect: async () => { if (++calls < 3) throw full; return 'conn'; } }, [1, 1, 1]), 'conn');
-    await assert.rejects(pg.connect({ connect: async () => { throw full; } }, [1, 1]), e => e.status === 503 && e.expose);
-    await assert.rejects(pg.connect({ connect: async () => { throw new Error('password authentication failed'); } }, [1]), /password/);
+test('D1: reads are asked again, writes never, mistakes at once', async () => {
+    const answers = [], seen = [];
+    const server = http.createServer(async (req, res) => {
+        let body = ''; for await (const c of req) body += c;
+        seen.push({ auth: req.headers.authorization, body: JSON.parse(body) });
+        const [status, out] = answers.shift();
+        res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(out));
+    }).listen(0, '127.0.0.1');
+    await new Promise(r => server.once('listening', r));
+    const send = d1.connect({ d1Url: `http://127.0.0.1:${server.address().port}`, d1Secret: 'x'.repeat(32) });
+    const good = [200, { results: [{ rows: [{ data: { b64: 'AP8=' } }], changes: 1, lastId: 5 }] }], broken = [502, { error: 'bad gateway' }];
+    try {
+        answers.push(broken, [422, { error: 'D1_ERROR: D1 DB is overloaded.' }], good);
+        const [r] = await send([{ sql: 'SELECT data FROM t WHERE a = ? AND b = ?', params: [Buffer.from([1, 2]), true] }], [1, 1]);
+        assert.deepEqual(r.rows[0].data, Buffer.from([0, 255]));
+        assert.equal(seen.length, 3);
+        assert.deepEqual(seen[0], { auth: `Bearer ${'x'.repeat(32)}`, body: { stmts: [{ sql: 'SELECT data FROM t WHERE a = ? AND b = ?', params: [{ b64: 'AQI=' }, 1] }] } });
+        answers.push(broken);
+        await assert.rejects(send([{ sql: 'UPDATE t SET a = 1', params: [] }], [1, 1]), e => e.status === 503 && e.expose);
+        answers.push([422, { error: 'UNIQUE constraint failed: users.email' }]);
+        await assert.rejects(send([{ sql: 'SELECT 1', params: [] }], [1, 1]), /UNIQUE/);
+        answers.push([401, { error: 'Not allowed' }]);
+        await assert.rejects(send([{ sql: 'SELECT 1', params: [] }], [1, 1]), /D1_SECRET/);
+        assert.equal(answers.length, 0);
+        assert.equal(seen.length, 6);
+        const two = n => [200, { results: n.map(v => ({ rows: [{ v }] })) }], ask = sql => send.read({ sql, params: [] }).then(r => r.rows[0].v, e => e.message);
+        answers.push(two([1, 2]));
+        assert.deepEqual(await Promise.all([ask('SELECT 1'), ask('SELECT 2')]), [1, 2]);
+        assert.equal(seen.length, 7, 'two reads at the same time are one request');
+        answers.push([422, { error: 'no such table: x' }], two([1]), [422, { error: 'no such table: x' }]);
+        assert.deepEqual((await Promise.all([ask('SELECT 1'), ask('SELECT * FROM x')])).sort(), [1, 'no such table: x']);
+    } finally { server.close(); }
 });
 
 test('a failed database start breaks neither pages nor later requests', async () => {
