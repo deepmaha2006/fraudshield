@@ -7,5 +7,5 @@
   "workers_dev": true,
   "preview_urls": false,
   // Filled in by: npx wrangler d1 create smailert --location apac
-  "d1_databases": [{ "binding": "DB", "database_name": "smailert", "database_id": "REPLACE_WITH_DATABASE_ID" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "smailert", "database_id": "e70632b0-9b4b-42a7-9c5e-2a7f0b4c6cfe" }]
 }
