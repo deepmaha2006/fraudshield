@@ -11,8 +11,9 @@ const { run, get, all, batch } = require('../db');
 const { log } = require('../lib/logger');
 const { sha256, randomToken } = require('../lib/secrets');
 const { createSession, clearCookie, loadSession, revokeSession, revokeAllForUser } = require('../lib/sessions');
-const { authenticate, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, requireImageCaptcha, httpError, EMAIL, PASSWORD } = require('../lib/http');
-const { generateChallenge } = require('../lib/captcha');
+const { authenticate, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, requirePictureCheck, httpError, EMAIL, PASSWORD } = require('../lib/http');
+const captcha = require('../lib/captcha');
+const social = require('../lib/social');
 const { inspectImage } = require('../lib/images');
 const { sendPasswordReset, sendEmailVerification } = require('../mailer');
 const { URL_PREFIX, mimeFor } = require('../lib/avatars');
@@ -59,18 +60,24 @@ router.get('/app-config', (req, res) => {
     res.json({
         allowRegistration: config.allowRegistration,
         turnstileSiteKey: config.turnstileSiteKey || null,
+        social: social.available(),
     });
 });
 
 // ---------------------------------------------------------------- image CAPTCHA challenge
 const captchaLimiter = rateLimit({ name: 'captcha-ip', windowMs: 60 * 1000, max: 30, keyFn: ipKey, perIp: true, message: 'Too many requests. Try again shortly.' });
 
-router.get('/captcha', captchaLimiter, (req, res) => {
-    res.json(generateChallenge());
+router.get('/captcha', captchaLimiter, async (req, res) => {
+    res.json(req.query.words ? captcha.words() : await captcha.pictures());
+});
+router.post('/captcha/check', captchaLimiter, async (req, res) => {
+    const pass = await captcha.checkAnswer(req.body?.token, req.body?.answer);
+    if (!pass) throw httpError(400, 'Not quite. Here is a new one.');
+    res.json({ pass });
 });
 
 // ---------------------------------------------------------------- registration & sessions
-router.post('/register', authLimiter, requireTurnstile, requireImageCaptcha, validate({
+router.post('/register', authLimiter, requireTurnstile, requirePictureCheck, validate({
     fullName: { type: 'string', required: true, min: 2, max: 120, label: 'Full name' },
     email: { ...EMAIL, required: true, label: 'Email' },
     password: { ...PASSWORD, required: true },
@@ -105,7 +112,7 @@ router.post('/register', authLimiter, requireTurnstile, requireImageCaptcha, val
     res.status(201).json(generic);
 });
 
-router.post('/login', authLimiter, requireTurnstile, requireImageCaptcha, validate({
+router.post('/login', authLimiter, requireTurnstile, requirePictureCheck, validate({
     email: { ...EMAIL, required: true, label: 'Email' },
     password: { type: 'string', trim: false, required: true, max: 256, label: 'Password' },
 }), async (req, res) => {
@@ -183,7 +190,9 @@ router.post('/password/reset', recoveryLimiter, validate({
     // One batch: a link works once, even if it is opened twice at the same moment. The link is used up last.
     const owner = `(SELECT user_id FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ${NOW})`, link = sha256(token);
     const [changed] = await batch([
-        [`UPDATE user_credentials SET password_hash = ? WHERE user_id = ${owner} RETURNING user_id`, [hash, link]],
+        // Someone who came with Google, GitHub or Apple has no password yet: this gives them one.
+        [`INSERT INTO user_credentials (user_id, password_hash) SELECT user_id, ? FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ${NOW}
+            ON CONFLICT(user_id) DO UPDATE SET password_hash = excluded.password_hash RETURNING user_id`, [hash, link]],
         [`UPDATE sessions SET revoked_at = ${NOW} WHERE revoked_at IS NULL AND user_id = ${owner}`, [link]],
         [`UPDATE password_resets SET used_at = ${NOW} WHERE used_at IS NULL AND user_id = ${owner}`, [link]],
     ]);
@@ -258,7 +267,8 @@ router.post('/user/change-password', validate({
     newPassword: { ...PASSWORD, required: true, label: 'New password' },
 }), async (req, res) => {
     const row = await get('SELECT password_hash FROM user_credentials WHERE user_id = ?', [req.user.id]);
-    if (!row || !(await bcrypt.compare(req.valid.currentPassword, row.password_hash))) {
+    if (!row) throw httpError(400, 'You have no password yet, because you sign in with another account. Sign out, choose “Forgot password?” and set one first.');
+    if (!(await bcrypt.compare(req.valid.currentPassword, row.password_hash))) {
         log.security('auth.password_change_failed', { rid: req.id, uid: req.user.id });
         throw httpError(400, 'Current password is incorrect.');
     }
@@ -362,7 +372,8 @@ router.post('/user/verify-identity', validate({
 
 router.delete('/user/account', validate({ password: { type: 'string', trim: false, required: true, max: 256 } }), async (req, res) => {
     const row = await get('SELECT password_hash FROM user_credentials WHERE user_id = ?', [req.user.id]);
-    if (!row || !(await bcrypt.compare(req.valid.password, row.password_hash))) {
+    if (!row) throw httpError(400, 'You have no password yet, because you sign in with another account. Sign out, choose “Forgot password?” and set one first.');
+    if (!(await bcrypt.compare(req.valid.password, row.password_hash))) {
         log.security('account.delete_failed', { rid: req.id, uid: req.user.id });
         throw httpError(400, 'Password is incorrect.');
     }

@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml)
-[![178 tests](https://img.shields.io/badge/tests-178%20passing-brightgreen)](#development)
+[![191 tests](https://img.shields.io/badge/tests-191%20passing-brightgreen)](#development)
 [![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/smailert/security/dependabot)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue)](#license)
 [![Node.js ≥22](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs)](https://nodejs.org)
@@ -121,7 +121,7 @@ smailert/
 │   │       ├── dashboard.js    Dashboard + radar + live feed
 │   │       ├── analyzer.js     Manual analysis tool
 │   │       └── report.js       Result display and evidence panels
-│   └── tests/                  Node built-in test runner (178 tests)
+│   └── tests/                  Node built-in test runner (191 tests)
 ├── android-companion/          Android app (Android 8+)
 ├── cloudflare/                 Cloudflare Worker — HTTPS proxy in front of D1
 │   ├── src/index.js            Worker source (Bearer-token auth, SQL passthrough)
@@ -180,6 +180,9 @@ npm run check:config
 | `PUBLIC_BASE_URL` | Production | `https://your-domain.com` — no trailing slash; used in email links and origin guard |
 | `TURNSTILE_SITE_KEY` | Production | Cloudflare Turnstile site key |
 | `TURNSTILE_SECRET_KEY` | Production | Cloudflare Turnstile secret key |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Switches on "Continue with Google" |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | Switches on "Continue with GitHub" |
+| `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | No | Switches on "Continue with Apple" (needs a paid Apple Developer membership) |
 | `EMAIL_USER` | Recommended | Gmail address for outbound alerts |
 | `EMAIL_APP_PASSWORD` | Recommended | Gmail App Password (not the account password) |
 | `CRON_SECRET` | Production | Bearer token Vercel sends automatically to `/api/cron` daily |
@@ -247,7 +250,7 @@ Download **Smailert.apk** from the [latest release](https://github.com/deepmaha2
 ```bash
 cd smailert-backend
 
-npm test                    # 178 security + functional tests (temporary DB, no real mail)
+npm test                    # 191 security + functional tests (temporary DB, no real mail)
 npx eslint . --max-warnings 0   # 0 errors, 0 warnings (includes security rules)
 npm run check:config        # validate config without printing secret values
 npm audit --audit-level=high    # dependency vulnerability check
@@ -347,7 +350,7 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 ## Contributing
 
 1. Fork → feature branch → pull request against `main`
-2. All PRs require CI to pass: `npm audit`, ESLint (0 warnings), 178 tests
+2. All PRs require CI to pass: `npm audit`, ESLint (0 warnings), 191 tests
 3. Keep plain HTML/CSS/JS — no React, no build step, no new libraries without discussion
 4. All user-controlled output must go through `FS.esc()` / `FS.defang()`; no inline scripts; no raw SQL string concatenation
 5. See [`.github/SECURITY.md`](.github/SECURITY.md) for vulnerability reports

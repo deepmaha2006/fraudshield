@@ -67,6 +67,13 @@ function load() {
         logLevel: env.LOG_LEVEL || (isTest ? 'silent' : 'info'),
         turnstileSiteKey: env.TURNSTILE_SITE_KEY || '',
         turnstileSecretKey: env.TURNSTILE_SECRET_KEY || '',
+        // Sign-in with another account. A button appears only when all keys of its provider are set.
+        social: {
+            google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { id: env.GOOGLE_CLIENT_ID.trim(), secret: env.GOOGLE_CLIENT_SECRET.trim() } : null,
+            github: env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? { id: env.GITHUB_CLIENT_ID.trim(), secret: env.GITHUB_CLIENT_SECRET.trim() } : null,
+            apple: env.APPLE_CLIENT_ID && env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
+                ? { id: env.APPLE_CLIENT_ID.trim(), team: env.APPLE_TEAM_ID.trim(), keyId: env.APPLE_KEY_ID.trim(), key: env.APPLE_PRIVATE_KEY.replace(/\\n/g, '\n').trim() } : null,
+        },
     };
 
     // ---- preview deployment isolation (Vercel sets VERCEL_ENV=preview for PR/branch previews)
@@ -97,6 +104,10 @@ function load() {
     if (cfg.d1Url && cfg.d1Secret.length < 32) errors.push('D1_SECRET must have at least 32 characters.');
     if (cfg.serverless && isProd && !cfg.d1Url) errors.push('D1_URL and D1_SECRET are missing. This host keeps no files, so the database must be Cloudflare D1.');
     if (env.DATABASE_URL && !isTest) warnings.push('DATABASE_URL is no longer used and can be removed.');
+    for (const [name, keys] of Object.entries({ google: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], github: ['GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET'], apple: ['APPLE_CLIENT_ID', 'APPLE_TEAM_ID', 'APPLE_KEY_ID', 'APPLE_PRIVATE_KEY'] })) {
+        const missing = keys.filter(k => !env[k]);
+        if (missing.length && missing.length < keys.length) warnings.push(`Sign-in with ${name} is off: ${missing.join(', ')} missing.`);
+    }
     if (!['gmail', 'smtp', 'memory', 'disabled'].includes(cfg.mail.transport)) errors.push('MAIL_TRANSPORT must be gmail, smtp, memory or disabled.');
     if (cfg.mail.transport === 'gmail' && !(cfg.mail.gmailUser && cfg.mail.gmailPass)) errors.push('MAIL_TRANSPORT=gmail needs EMAIL_USER and EMAIL_APP_PASSWORD.');
     if (cfg.mail.transport === 'smtp' && !(cfg.mail.smtpHost && cfg.mail.from)) errors.push('MAIL_TRANSPORT=smtp needs SMTP_HOST and MAIL_FROM.');

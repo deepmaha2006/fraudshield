@@ -4,16 +4,23 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-// Extract the pure error-message function by evaluating only its definition.
-// Keep this in sync with the function in public/js/landing.js.
-function tsErrorMsg(code) {
-    const c = String(code ?? '');
-    if (c === '110200') return 'This website address is not allowed in Cloudflare Turnstile settings.';
-    if (/^3\d{5}$|^6\d{5}$/.test(c)) {
-        return `The security check failed in this browser. Turn off Brave Shields, ad blocker or VPN for this site, or use Chrome or Edge, then press Try again. (Error ${c})`;
-    }
-    return `The security check failed. Press Try again.${c ? ` (Error ${c})` : ''}`;
+const vm = require('node:vm');
+const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/js/turnstile.js'), 'utf8');
+/** The real file, with a small stand-in for the page and for Cloudflare. */
+function browser({ key = 'site-key', scriptWorks = true } = {}) {
+    const el = tag => ({ tag, cls: new Set(), kids: [], listeners: {}, setAttribute() {}, remove() {}, append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; },
+        addEventListener(t, f) { this.listeners[t] = f; }, classList: { add() {}, toggle() {} } });
+    const log = { resets: 0 }, window = {};
+    const ctx = vm.createContext({ window, URL, Promise, setTimeout, clearTimeout, fetch: async () => ({ ok: true, json: async () => ({ turnstileSiteKey: key }) }),
+        document: { createElement: el, head: { append(s) { setTimeout(() => {
+            if (!scriptWorks) return s.onerror();
+            window.turnstile = { render: (slot, o) => { log.o = o; return 'w1'; }, reset: () => { log.resets++; } };
+            window._onTurnstileLoad();
+        }, 1); } } } });
+    vm.runInContext(source, ctx);
+    return { api: window.SmTurnstile, log, box: el('div') };
 }
+const tsErrorMsg = browser().api.errorText;
 
 // ── Error messages ──────────────────────────────────────────────────────────
 
@@ -49,52 +56,30 @@ test('Turnstile: null/undefined code shows generic retry without code', () => {
     assert.doesNotMatch(msg, /Error\s*undefined/);
 });
 
-// ── State machine ───────────────────────────────────────────────────────────
-// Simulate the state transitions documented in landing.js.
+// ── Behaviour ───────────────────────────────────────────────────────────────
 
-test('Turnstile: state transitions from loading → passed → expired → loading', () => {
-    const tsState = { 'turnstile-signup': 'loading' };
-
-    // Simulate callback (token received)
-    tsState['turnstile-signup'] = 'passed';
-    assert.equal(tsState['turnstile-signup'], 'passed');
-
-    // Simulate expired-callback
-    tsState['turnstile-signup'] = 'loading';
-    assert.equal(tsState['turnstile-signup'], 'loading');
+test('Turnstile: an early press waits for the answer, and a used answer is replaced', async () => {
+    const { api, log, box } = browser(), check = api.mount(box), early = check.token();
+    await new Promise(r => setTimeout(r, 20));
+    log.o.callback('answer-1');
+    assert.equal(await early, 'answer-1');
+    check.reset();
+    assert.equal(log.resets, 1);
+    const again = check.token();
+    log.o.callback('answer-2');
+    assert.equal(await again, 'answer-2');
 });
 
-test('Turnstile: state transitions from loading → failed → retry → loading', () => {
-    const tsState = { 'turnstile-signup': 'loading' };
-
-    // Simulate error-callback
-    tsState['turnstile-signup'] = 'failed';
-    assert.equal(tsState['turnstile-signup'], 'failed');
-
-    // Simulate retry click
-    tsState['turnstile-signup'] = 'loading';
-    assert.equal(tsState['turnstile-signup'], 'loading');
+test('Turnstile: a blocked script and a refused check say what to do', async () => {
+    const blocked = browser({ scriptWorks: false });
+    await assert.rejects(blocked.api.mount(blocked.box).token(), /ad blocker/);
+    const refused = browser(), check = refused.api.mount(refused.box), t = check.token();
+    await new Promise(r => setTimeout(r, 20));
+    refused.log.o['error-callback'](300010);
+    await assert.rejects(t, /Brave Shields/);
 });
 
-test('Turnstile: submit button is disabled when state is not passed', () => {
-    const tsState = {};
-    function shouldDisable(id, tsKey) {
-        return !!tsKey && tsState[id] !== 'passed';
-    }
-
-    // No site key configured → never disabled
-    assert.equal(shouldDisable('turnstile-signup', null), false);
-    assert.equal(shouldDisable('turnstile-signup', ''), false);
-
-    // Site key present, state loading → disabled
-    tsState['turnstile-signup'] = 'loading';
-    assert.equal(shouldDisable('turnstile-signup', 'key'), true);
-
-    // State failed → still disabled
-    tsState['turnstile-signup'] = 'failed';
-    assert.equal(shouldDisable('turnstile-signup', 'key'), true);
-
-    // State passed → enabled
-    tsState['turnstile-signup'] = 'passed';
-    assert.equal(shouldDisable('turnstile-signup', 'key'), false);
+test('Turnstile: without a site key the forms work without it', async () => {
+    const { api, box } = browser({ key: null });
+    assert.equal(await api.mount(box).token(), null);
 });

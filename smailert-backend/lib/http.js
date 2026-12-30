@@ -33,7 +33,8 @@ function expectedOrigin(req) {
  * request except device ingest (token-authenticated, no cookies involved).
  */
 function originGuard(req, res, next) {
-    if (SAFE.has(req.method) || req.path.startsWith('/ingest/')) return next();
+    // Apple answers with a form from its own site. That request is tied to the browser by a one-time state cookie.
+    if (SAFE.has(req.method) || req.path.startsWith('/ingest/') || req.path === '/auth/apple/callback') return next();
     const origin = req.get('origin');
     const site = req.get('sec-fetch-site');
     const ok = origin ? origin === expectedOrigin(req) : (!site || site === 'same-origin' || site === 'none');
@@ -171,10 +172,9 @@ const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
  * Bypass: NODE_ENV=test with no TURNSTILE_SECRET_KEY set.
  */
 async function requireTurnstile(req, res, next) {
-    if (config.isTest && !config.turnstileSecretKey) return next();
-
     const token = String(req.body?.['cf-turnstile-response'] ?? '');
     if (req.body) delete req.body['cf-turnstile-response'];
+    if (config.isTest && !config.turnstileSecretKey) return next();
 
     if (!token) {
         return res.status(400).json({ message: 'Please complete the security check.' });
@@ -211,22 +211,13 @@ async function requireTurnstile(req, res, next) {
     next();
 }
 
-const { validateChallenge } = require('./captcha');
-
-async function requireImageCaptcha(req, res, next) {
-    if (config.isTest) return next();
-    const token = req.body?.['captcha-token'];
-    const rawAnswer = req.body?.['captcha-answer'];
-    if (req.body) {
-        delete req.body['captcha-token'];
-        delete req.body['captcha-answer'];
-    }
-    let answer;
-    try { answer = JSON.parse(rawAnswer); } catch { answer = null; }
-    if (!validateChallenge(token, answer)) {
-        return res.status(400).json({ message: 'Image verification failed. Select the correct images and try again.' });
-    }
+/** The pass from the picture check. Like requireTurnstile, it takes its field out before validate() sees it. */
+async function requirePictureCheck(req, res, next) {
+    const pass = req.body?.['captcha-pass'];
+    if (req.body) delete req.body['captcha-pass'];
+    if (config.isTest && pass === undefined && !process.env.TEST_PICTURE_CHECK) return next();
+    if (!await require('./captcha').usePass(pass)) return res.status(400).json({ message: 'Please do the picture check again.', code: 'picture-check' });
     next();
 }
 
-module.exports = { authenticate, originGuard, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, requireImageCaptcha, httpError, EMAIL, PASSWORD };
+module.exports = { authenticate, originGuard, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, requirePictureCheck, httpError, EMAIL, PASSWORD };

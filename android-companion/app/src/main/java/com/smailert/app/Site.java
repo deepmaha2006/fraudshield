@@ -1,6 +1,9 @@
 package com.smailert.app;
 
 import java.net.URI;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,6 +21,27 @@ final class Site {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** "Continue with Google / GitHub / Apple" on our own page: the provider's name, or null. */
+    static String socialStart(String server, String url) {
+        if (!isOwn(server, url)) return null;
+        Matcher m = SOCIAL.matcher(url);
+        return m.matches() ? m.group(1) : null;
+    }
+    private static final Pattern SOCIAL = Pattern.compile("https://[^/?#]+/api/auth/(google|github|apple)/start");
+
+    /** What the browser may see of the app's secret: its SHA-256, written the way the server does. */
+    static String hash(String secret) {
+        try {
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(secret.getBytes("US-ASCII")));
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    static String newSecret() {
+        byte[] b = new byte[32];
+        new SecureRandom().nextBytes(b);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
     }
 
     private static int port(URI u) { return u.getPort() == -1 ? 443 : u.getPort(); }

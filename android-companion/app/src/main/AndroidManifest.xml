@@ -31,6 +31,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The way back from the browser after "Continue with Google / GitHub / Apple". -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="smailert" android:host="login" />
+            </intent-filter>
             <!-- "Share" in any app: a message, a link or a screenshot -->
             <intent-filter android:label="@string/check_label">
                 <action android:name="android.intent.action.SEND" />

@@ -13,7 +13,7 @@ test('every element landing.js looks up exists, and stands before the script', (
     const at = html.indexOf('js/landing.js');
     assert.ok(at > 0);
     const ids = new Set([...read('public/js/landing.js').matchAll(/\$\('([\w-]+)'\)/g)].map(m => m[1]));
-    assert.ok(ids.has('modal-login') && ids.has('signup-form'));
+    assert.ok(ids.has('support-form') && ids.has('nav-auth'));
     for (const id of ids) {
         const pos = html.indexOf(`id="${id}"`);
         assert.ok(pos > 0, `index.html has no #${id}`);
@@ -45,4 +45,24 @@ test('vercel.json in this folder sends all server paths to the function', () => 
     for (const u of ['/api/login', '/api/register', '/api/session', '/api/app-config', '/api/integrations/gmail/sync', '/api/ingest/sms', '/uploads/avatars/a.png', '/healthz', '/readyz']) assert.ok(hits(u), u);
     assert.ok(!hits('/dashboard.html'));
     assert.ok(cfg.functions['api/index.js']);
+});
+
+test('sign-in and sign-up exist only as pages: no side panel, and nothing still links to one', () => {
+    const files = ['css', 'js'].flatMap(d => fs.readdirSync(path.join(root, 'public', d)).filter(f => /\.(css|js)$/.test(f)).map(f => `public/${d}/${f}`)).concat(pages.map(p => `public/${p}`));
+    for (const f of files) {
+        const text = read(f);
+        assert.doesNotMatch(text, /fs-dialog|modal-(login|signup|forgot)|data-(open|switch)=/, f);
+        assert.doesNotMatch(text, /(index\.html|["'(]\/)#(login|signup|forgot)/, `${f} links to the old panel`);
+    }
+    assert.match(read('public/js/core.js'), /toLogin = \(\) => location\.replace\(`\/login\.html/);
+    // Old addresses from e-mails and installed apps lead to the pages.
+    for (const h of ['login', 'signup', 'forgot']) assert.match(read('public/js/landing.js'), new RegExp(`'#${h}': '/(login|signup)\\.html`)); // eslint-disable-line security/detect-non-literal-regexp -- fixed words
+});
+
+test('both pages have the three buttons, the picture check and the Cloudflare check', () => {
+    for (const p of ['login', 'signup']) {
+        const html = read(`public/${p}.html`);
+        for (const name of ['google', 'github', 'apple']) assert.ok(html.includes(`href="/api/auth/${name}/start"`), `${p}: ${name}`);
+        for (const id of [`pictures-${p}`, `turnstile-${p}`]) assert.ok(html.includes(`id="${id}"`), `${p}: ${id}`);
+    }
 });

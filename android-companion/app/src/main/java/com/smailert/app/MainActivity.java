@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " SmailertApp/2");
+        s.setUserAgentString(s.getUserAgentString() + " SmailertApp/3");
         web.setBackgroundColor(0xFFFFFFFF);
         web.setWebViewClient(new Links());
         web.setWebChromeClient(new Picker());
@@ -146,6 +146,8 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
+            String provider = r.isForMainFrame() ? Site.socialStart(server, u.toString()) : null;
+            if (provider != null) { startSocial(provider); return true; }
             if (!r.isForMainFrame() || Site.isOwn(server, u.toString())) return false;
             // Everything else opens outside: the app itself only ever shows our own site.
             String scheme = String.valueOf(u.getScheme());
@@ -183,6 +185,32 @@ public class MainActivity extends Activity {
             load("/dashboard.html");
             return true;
         }
+    }
+
+    // ------------------------------------------------------------ sign in with Google, GitHub or Apple
+    /**
+     * Google refuses its sign-in page inside an app's web view, so it opens in the phone's browser. The browser comes
+     * back with a code that only works together with a secret that never leaves this app.
+     */
+    private void startSocial(String provider) {
+        String secret = Site.newSecret();
+        Store.prefs(this).edit().putString("socialSecret", secret).putLong("socialAt", System.currentTimeMillis()).apply();
+        Bundle tab = new Bundle();
+        tab.putBinder("android.support.customtabs.extra.SESSION", null); // Chrome then opens it as a sheet over the app
+        open(new Intent(Intent.ACTION_VIEW, Uri.parse(server + "/api/auth/" + provider + "/start?app=" + Site.hash(secret))).putExtras(tab));
+    }
+
+    private String socialCode;
+
+    /** Gives the code and the secret to our own page, which signs in with them. */
+    private void deliverSocial() {
+        String secret = Store.prefs(this).getString("socialSecret", null), path = Uri.parse(String.valueOf(web.getUrl())).getPath();
+        if (port == null || socialCode == null || !"/login.html".equals(path)) return;
+        String code = socialCode;
+        socialCode = null;
+        Store.prefs(this).edit().remove("socialSecret").remove("socialAt").apply();
+        if (secret == null) return; // not asked for by this app
+        try { tell(json("social").put("code", code).put("secret", secret)); } catch (JSONException e) { /* cannot happen */ }
     }
 
     private void open(Intent i) {
@@ -255,7 +283,7 @@ public class MainActivity extends Activity {
 
     private void handle(JSONObject m) throws JSONException {
         String t = m.getString("t");
-        if (t.equals("hello")) { tellState(); deliverShare(); }
+        if (t.equals("hello")) { tellState(); deliverShare(); deliverSocial(); }
         else if (t.equals("allow")) askConsent(m.getString("what").equals("sms"), m.optInt("days"));
         else if (t.equals("off")) {
             if (m.getString("what").equals("sms")) Store.prefs(this).edit().putBoolean("sms", false).remove("smsCursor").remove("smsSince").apply();
@@ -362,6 +390,16 @@ public class MainActivity extends Activity {
         String a = String.valueOf(i.getAction());
         String page = String.valueOf(i.getStringExtra(PAGE));
         if (a.equals("com.smailert.OPEN") && page.matches("/detections\\.html(\\?open=\\d{1,10})?")) { load(page); return true; }
+        if (a.equals(Intent.ACTION_VIEW)) {
+            Uri u = i.getData();
+            if (u == null || !"smailert".equals(u.getScheme()) || !"login".equals(u.getHost())) return false;
+            String code = u.getQueryParameter("code");
+            // Any page or app can call this address. Without a sign-in that was started here in the last 10 minutes nothing happens.
+            if (code == null || code.length() > 2000 || System.currentTimeMillis() - Store.prefs(this).getLong("socialAt", 0) > 600000) return false;
+            socialCode = code;
+            load("/login.html");
+            return true;
+        }
         if (a.equals(Intent.ACTION_PROCESS_TEXT)) sharedText = text(i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT));
         else if (a.equals(Intent.ACTION_SEND)) {
             Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);

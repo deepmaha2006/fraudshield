@@ -274,9 +274,24 @@ const MIGRATIONS = [
             PRIMARY KEY (bucket, source)
         ) WITHOUT ROWID`);
     },
+
+    // 9: sign-in with Google, GitHub or Apple; and tokens that may be used only once (or a few times).
+    async () => {
+        await run(`CREATE TABLE user_identities (
+            provider TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL DEFAULT ${NOW},
+            PRIMARY KEY (provider, subject)
+        )`);
+        await run('CREATE INDEX idx_user_identities_user ON user_identities(user_id)');
+        await run(`CREATE TABLE used_tokens (
+            id TEXT PRIMARY KEY,
+            until TEXT NOT NULL,
+            uses INTEGER NOT NULL
+        )`);
+    },
 ];
-
-
 if (MIGRATIONS.length !== require('./lib/schema').SCHEMA_VERSION) throw new Error('lib/schema.js SCHEMA_VERSION must equal the number of migrations in db.js');
 
 const VERSION = 'SELECT version FROM schema_meta WHERE id = 1';
@@ -321,6 +336,7 @@ async function purgeExpired() {
     const r = await run('DELETE FROM password_resets WHERE expires_at < ?', [week]);
     const v = await run('DELETE FROM email_verifications WHERE expires_at < ?', [week]);
     const p = await run('DELETE FROM device_pair_codes WHERE expires_at < ?', [week]);
+    await run('DELETE FROM used_tokens WHERE until < ?', [new Date().toISOString()]);
     return { detections: d.changes, sessions: s.changes, passwordResets: r.changes, emailVerifications: v.changes, pairCodes: p.changes };
 }
 

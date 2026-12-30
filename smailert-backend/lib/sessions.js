@@ -16,12 +16,14 @@ const COOKIE = config.cookieSecure ? '__Host-fs_session' : 'fs_session';
 const TOUCH_INTERVAL_MS = 60 * 1000;
 
 function parseCookies(header = '') {
-    const out = {};
+    const out = Object.create(null); // null prototype prevents prototype pollution via cookie keys
     for (const part of header.split(';')) {
         const i = part.indexOf('=');
         if (i < 0) continue;
         const k = part.slice(0, i).trim();
-        if (!k || Object.hasOwn(out, k)) continue;
+        // Only accept RFC 6265 token characters (letters, digits, _ and -).
+        // This provably sanitises the key before it is used as a property name.
+        if (!k || !/^[\w-]+$/.test(k) || Object.hasOwn(out, k)) continue;
         const v = part.slice(i + 1).trim();
         try { out[k] = decodeURIComponent(v); } catch { out[k] = v; } // a stray "%" must not break the request
     }
