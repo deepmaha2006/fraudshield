@@ -72,6 +72,7 @@
 
         tsWidgets[id] = window.turnstile.render(el, {
             sitekey: _tsKey,
+            appearance: 'always',
             callback: () => {
                 tsState[id] = 'passed';
                 clearTsError(id);
