@@ -339,7 +339,7 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 ## Known limitations
 
 - **Login lockout counters are in-process memory.** Each Vercel function instance counts separately; a distributed attacker can exceed the limit. Fix: move counters to D1 or Upstash Redis.
-- **Gmail monitoring runs once daily on Vercel Hobby cron** while the console is closed. Vercel Pro enables minute-level cron schedules.
+- **Gmail monitoring runs every 15 minutes** via a GitHub Actions cron that calls `/api/cron`. The Vercel daily cron at 02:30 UTC also runs cleanup and Gmail checks. Near-real-time push requires IMAP IDLE, which needs a persistent process (Vercel Pro or a small always-on VM).
 - **Support tickets are saved but not forwarded.** Add an email notification to `routes/account.js` → `POST /api/support`.
 
 ---
