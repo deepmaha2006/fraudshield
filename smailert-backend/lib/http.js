@@ -211,4 +211,22 @@ async function requireTurnstile(req, res, next) {
     next();
 }
 
-module.exports = { authenticate, originGuard, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, httpError, EMAIL, PASSWORD };
+const { validateChallenge } = require('./captcha');
+
+async function requireImageCaptcha(req, res, next) {
+    if (config.isTest) return next();
+    const token = req.body?.['captcha-token'];
+    const rawAnswer = req.body?.['captcha-answer'];
+    if (req.body) {
+        delete req.body['captcha-token'];
+        delete req.body['captcha-answer'];
+    }
+    let answer;
+    try { answer = JSON.parse(rawAnswer); } catch { answer = null; }
+    if (!validateChallenge(token, answer)) {
+        return res.status(400).json({ message: 'Image verification failed. Select the correct images and try again.' });
+    }
+    next();
+}
+
+module.exports = { authenticate, originGuard, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, requireImageCaptcha, httpError, EMAIL, PASSWORD };

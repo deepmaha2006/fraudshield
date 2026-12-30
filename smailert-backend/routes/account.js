@@ -11,7 +11,8 @@ const { run, get, all, batch } = require('../db');
 const { log } = require('../lib/logger');
 const { sha256, randomToken } = require('../lib/secrets');
 const { createSession, clearCookie, loadSession, revokeSession, revokeAllForUser } = require('../lib/sessions');
-const { authenticate, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, httpError, EMAIL, PASSWORD } = require('../lib/http');
+const { authenticate, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, requireImageCaptcha, httpError, EMAIL, PASSWORD } = require('../lib/http');
+const { generateChallenge } = require('../lib/captcha');
 const { inspectImage } = require('../lib/images');
 const { sendPasswordReset, sendEmailVerification } = require('../mailer');
 const { URL_PREFIX, mimeFor } = require('../lib/avatars');
@@ -61,8 +62,15 @@ router.get('/app-config', (req, res) => {
     });
 });
 
+// ---------------------------------------------------------------- image CAPTCHA challenge
+const captchaLimiter = rateLimit({ name: 'captcha-ip', windowMs: 60 * 1000, max: 30, keyFn: ipKey, perIp: true, message: 'Too many requests. Try again shortly.' });
+
+router.get('/captcha', captchaLimiter, (req, res) => {
+    res.json(generateChallenge());
+});
+
 // ---------------------------------------------------------------- registration & sessions
-router.post('/register', authLimiter, requireTurnstile, validate({
+router.post('/register', authLimiter, requireTurnstile, requireImageCaptcha, validate({
     fullName: { type: 'string', required: true, min: 2, max: 120, label: 'Full name' },
     email: { ...EMAIL, required: true, label: 'Email' },
     password: { ...PASSWORD, required: true },
@@ -97,7 +105,7 @@ router.post('/register', authLimiter, requireTurnstile, validate({
     res.status(201).json(generic);
 });
 
-router.post('/login', authLimiter, requireTurnstile, validate({
+router.post('/login', authLimiter, requireTurnstile, requireImageCaptcha, validate({
     email: { ...EMAIL, required: true, label: 'Email' },
     password: { type: 'string', trim: false, required: true, max: 256, label: 'Password' },
 }), async (req, res) => {

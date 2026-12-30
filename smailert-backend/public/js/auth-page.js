@@ -256,11 +256,23 @@
         history.replaceState(null, '', location.pathname);
     }
 
+    // Load image CAPTCHAs on page load.
+    if ($id('img-captcha-login'))  window.SmailertCaptcha?.load('img-captcha-login');
+    if ($id('img-captcha-signup')) window.SmailertCaptcha?.load('img-captcha-signup');
+
     bind('login-form', 'turnstile-login', async data => {
-        const token = captcha('turnstile-login');
-        if (token) data['cf-turnstile-response'] = token;
-        await post('/login', data);
-        location.replace('/dashboard.html');
+        const tsToken = captcha('turnstile-login');
+        if (tsToken) data['cf-turnstile-response'] = tsToken;
+        const imgResult = window.SmailertCaptcha?.result('img-captcha-login');
+        data['captcha-token']  = imgResult.token;
+        data['captcha-answer'] = JSON.stringify(imgResult.answer);
+        try {
+            await post('/login', data);
+            location.replace('/dashboard.html');
+        } catch (ex) {
+            window.SmailertCaptcha?.load('img-captcha-login');
+            throw ex;
+        }
     });
 
     bind('forgot-form', 'turnstile-forgot', async data => {
@@ -284,13 +296,17 @@
     bind('signup-form', 'turnstile-signup', async data => {
         // Checkbox arrives as string from FormData; server expects boolean.
         data.termsAccepted = data.termsAccepted === 'true';
-        const token = captcha('turnstile-signup');
-        if (token) data['cf-turnstile-response'] = token;
+        const tsToken = captcha('turnstile-signup');
+        if (tsToken) data['cf-turnstile-response'] = tsToken;
+        const imgResult = window.SmailertCaptcha?.result('img-captcha-signup');
+        data['captcha-token']  = imgResult.token;
+        data['captcha-answer'] = JSON.stringify(imgResult.answer);
         try {
             await post('/register', data);
             location.replace('/login.html#registered');
         } catch (ex) {
             resetTurnstile('turnstile-signup');
+            window.SmailertCaptcha?.load('img-captcha-signup');
             throw ex;
         }
     });

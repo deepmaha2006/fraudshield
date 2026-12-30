@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/ft-tech.css?v=20261242" />
   <link rel="stylesheet" href="css/ft-auth.css?v=20261230" />
   <link rel="stylesheet" href="css/auth-page.css?v=20261230" />
+  <link rel="stylesheet" href="css/captcha.css?v=20261230" />
 </head>
 <body>
   <a class="skip" href="#ap-form">Skip to sign up form</a>
@@ -76,6 +77,7 @@
             <input type="checkbox" name="termsAccepted" value="true" required style="margin-top:3px;flex-shrink:0" />
             <span>I agree to the <a href="/terms.html" target="_blank" rel="noopener" style="font-weight:600;color:var(--ink)">Terms of Service</a> and <a href="/privacy.html" target="_blank" rel="noopener" style="font-weight:600;color:var(--ink)">Privacy Policy</a>.</span>
           </label>
+          <div class="sm-captcha" id="img-captcha-signup"></div>
           <div class="ap-ts" id="turnstile-signup"></div>
           <button class="btn fill ap-btn" type="submit"><span data-label>Create account</span></button>
           <div class="ap-links">
@@ -87,6 +89,7 @@
   </div>
 
   <script src="js/core.js?v=20261242"></script>
+  <script src="js/captcha.js?v=20261230"></script>
   <script src="js/auth-page.js?v=20261230"></script>
   <!-- Last: calls _onTurnstileLoad which auth-page.js defines -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
