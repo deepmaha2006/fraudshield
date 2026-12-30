@@ -6,9 +6,18 @@ window.SmAuth = (() => {
     const inOldApp = /SmailertApp\/2\b/.test(navigator.userAgent); // app 2.5 and older cannot finish a sign-in with another account
 
     // Where to go after signing in: the page that sent the visitor here, if it is one of ours.
-    const wanted = new URLSearchParams(location.search).get('next') || '';
-    const [page, query = ''] = wanted.split('?');
-    const next = ['dashboard', 'analyzer', 'detections', 'integrations', 'weekly-summary', 'practice', 'profile'].some(p => page === `/${p}.html`) && /^[\w=&-]*$/.test(query) ? wanted : '/dashboard.html';
+    // Reconstructed from validated parts so the value never comes directly from user input.
+    const next = (() => {
+        const wanted = new URLSearchParams(location.search).get('next') || '';
+        const qi = wanted.indexOf('?');
+        const page  = qi < 0 ? wanted : wanted.slice(0, qi);
+        const query = qi < 0 ? ''      : wanted.slice(qi + 1);
+        const PAGES = ['dashboard', 'analyzer', 'detections', 'integrations', 'weekly-summary', 'practice', 'profile'];
+        if (PAGES.some(p => page === `/${p}.html`) && /^[\w=&-]*$/.test(query)) {
+            return query ? `${page}?${query}` : page;
+        }
+        return '/dashboard.html';
+    })();
 
     fetch('/api/session', { credentials: 'same-origin' }).then(r => { if (r.ok) location.replace(next); }).catch(() => {});
 

@@ -21,7 +21,9 @@ function parseCookies(header = '') {
         const i = part.indexOf('=');
         if (i < 0) continue;
         const k = part.slice(0, i).trim();
-        if (!k || Object.hasOwn(out, k)) continue;
+        // Reject prototype-polluting keys before writing to the object.
+        if (!k || k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+        if (Object.hasOwn(out, k)) continue;
         const v = part.slice(i + 1).trim();
         try { out[k] = decodeURIComponent(v); } catch { out[k] = v; } // a stray "%" must not break the request
     }
