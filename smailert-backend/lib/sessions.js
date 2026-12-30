@@ -16,7 +16,7 @@ const COOKIE = config.cookieSecure ? '__Host-fs_session' : 'fs_session';
 const TOUCH_INTERVAL_MS = 60 * 1000;
 
 function parseCookies(header = '') {
-    const out = {};
+    const out = Object.create(null); // null prototype prevents prototype pollution via cookie keys
     for (const part of header.split(';')) {
         const i = part.indexOf('=');
         if (i < 0) continue;

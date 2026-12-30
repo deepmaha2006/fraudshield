@@ -13,8 +13,11 @@ window.SmAuth = (() => {
         const page  = qi < 0 ? wanted : wanted.slice(0, qi);
         const query = qi < 0 ? ''      : wanted.slice(qi + 1);
         const PAGES = ['dashboard', 'analyzer', 'detections', 'integrations', 'weekly-summary', 'practice', 'profile'];
-        if (PAGES.some(p => page === `/${p}.html`) && /^[\w=&-]*$/.test(query)) {
-            return query ? `${page}?${query}` : page;
+        const matched = PAGES.find(p => page === `/${p}.html`);
+        if (matched && /^[\w=&-]*$/.test(query)) {
+            // Build from the allowlist constant, not from user-supplied page.
+            const safePage = `/${matched}.html`;
+            return query ? `${safePage}?${query}` : safePage;
         }
         return '/dashboard.html';
     })();
