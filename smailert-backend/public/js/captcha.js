@@ -50,7 +50,7 @@
             cell.setAttribute('aria-checked', 'false');
             cell.setAttribute('tabindex', '0');
             cell.setAttribute('aria-label', img.key);
-            cell.innerHTML = mkSvg(img.svg) + '<span class="sm-captcha-cell-label">' + img.key + '</span>';
+            cell.innerHTML = mkSvg(img.svg) + '<span class="sm-captcha-cell-label">' + esc(img.key) + '</span>';
 
             function toggle() {
                 if (state.selected.has(i)) {
