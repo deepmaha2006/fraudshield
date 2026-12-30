@@ -63,6 +63,7 @@ function createApp() {
     app.use('/api', express.json({ limit: '256kb', strict: true, type: 'application/json' }));
     app.use('/api', originGuard);
 
+    app.use('/api', require('./routes/social'));
     app.use('/api', require('./routes/account'));
     app.use('/api', require('./routes/integrations'));
     app.use('/api', require('./routes/soc'));

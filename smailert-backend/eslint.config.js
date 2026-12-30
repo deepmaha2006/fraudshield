@@ -29,7 +29,7 @@ module.exports = [
     {
         // Classic scripts sharing a few page-level namespaces (FS, Report, Drawer) defined by core/report/drawer.js.
         files: ['public/js/**/*.js'],
-        languageOptions: { sourceType: 'script', globals: { ...globals.browser, FS: 'readonly', Report: 'readonly', Drawer: 'readonly', Chart: 'readonly', THREE: 'readonly', FSWorld: 'readonly', FSGlobe: 'readonly', FSJourney: 'readonly', FSMotion: 'readonly', FSScenes: 'readonly', Lenis: 'readonly', gsap: 'readonly', ScrollTrigger: 'readonly', FTPref: 'readonly', FSRules: 'readonly', FTArt: 'readonly', FTStack: 'readonly', FTSorter: 'readonly', FTPage: 'readonly', FTShader: 'readonly', FTC: 'readonly' } },
+        languageOptions: { sourceType: 'script', globals: { ...globals.browser, FS: 'readonly', Report: 'readonly', Drawer: 'readonly', Chart: 'readonly', THREE: 'readonly', FSWorld: 'readonly', FSGlobe: 'readonly', FSJourney: 'readonly', FSMotion: 'readonly', FSScenes: 'readonly', Lenis: 'readonly', gsap: 'readonly', ScrollTrigger: 'readonly', FTPref: 'readonly', FSRules: 'readonly', FTArt: 'readonly', FTStack: 'readonly', FTSorter: 'readonly', FTPage: 'readonly', FTShader: 'readonly', FTC: 'readonly', SmTurnstile: 'readonly', SmPictures: 'readonly', SmScene: 'readonly', SmAuth: 'readonly' } },
         rules: {
             'no-redeclare': ['error', { builtinGlobals: false }],
             'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^(FS|FTC|Report|Drawer)$' }],

@@ -83,7 +83,7 @@ const FS = (() => {
     const user = () => session.user || {};
     try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem('user'); } catch { /* storage unavailable */ }
 
-    const toLogin = () => location.replace('/index.html#login');
+    const toLogin = () => location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`);
 
     // Server unreachable / no network → the "Connection Lost" page, which returns here when it can.
     const toOffline = () => location.replace(`/offline.html?return=${encodeURIComponent(location.pathname + location.search)}`);

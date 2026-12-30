@@ -34,4 +34,12 @@ public class SiteTest {
         assertEquals("•••••• is your OTP. Go to a.example", Site.hideCodes("482913 is your OTP. Go to a.example"));
         assertEquals("Pay Rs 4500 now", Site.hideCodes("Pay Rs 4500 now"));
     }
+
+    @Test public void onlyOurOwnButtonsStartASignInInTheBrowser() {
+        assertEquals("google", Site.socialStart(S, S + "/api/auth/google/start"));
+        for (String no : new String[] {S + "/api/auth/google/callback", S + "/api/auth/other/start", "https://evil.example/api/auth/google/start", S + "/x/api/auth/google/start", S})
+            assertEquals(no, null, Site.socialStart(S, no));
+        assertEquals("ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0", Site.hash("abc")); // the known SHA-256 of "abc"
+        assertTrue(Site.newSecret().matches("[\\w-]{43}"));
+    }
 }

@@ -35,7 +35,7 @@ test('twenty batches at the same moment all succeed', async () => {
 
 test('two instances that start together update the tables once', async () => {
     await db.run('UPDATE schema_meta SET version = ? WHERE id = 1', [db.MIGRATIONS.length - 1]);
-    await db.run('DROP TABLE host_lists');
+    for (const t of ['user_identities', 'used_tokens']) await db.run(`DROP TABLE ${t}`);
     await Promise.all([db.migrate(), db.migrate(), db.migrate()]);
     assert.equal((await db.get('SELECT version FROM schema_meta WHERE id = 1')).version, db.MIGRATIONS.length);
 });

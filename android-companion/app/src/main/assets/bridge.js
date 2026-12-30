@@ -24,6 +24,7 @@ function (word) {
     else if (m.t === 'allowed') pair();
     else if (m.t === 'text') { sessionStorage.setItem('fs-scan', m.text); location.replace('/analyzer.html'); }
     else if (m.t === 'image') image(m.image);
+    else if (m.t === 'social') social(m);
   }
 
   // ---- the server side of the switches, with the session of this page
@@ -34,6 +35,16 @@ function (word) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.message || 'The server did not accept this.'), { status: r.status });
     return { ...d, email: s.user.email };
+  }
+  // Back from the phone's browser after "Continue with …": trade the code for a session inside the app.
+  async function social(m) {
+    const say = t => { const n = $('#ap-note'); if (n) { n.textContent = t; n.classList.remove('hidden'); } };
+    say('Signing you in…');
+    try {
+      const r = await fetch('/api/auth/app', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: m.code, secret: m.secret }) });
+      if (r.ok) return location.replace('/dashboard.html');
+      say((await r.json()).message);
+    } catch { say('The Smailert server cannot be reached. Please try again.'); }
   }
   async function pair() {
     if (busy) return;

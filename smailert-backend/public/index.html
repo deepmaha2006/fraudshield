@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap" />
   <link rel="stylesheet" href="css/ft-tech.css?v=20261242" />
   <link rel="stylesheet" href="css/ft-fx.css?v=20261241" />
-  <link rel="stylesheet" href="css/ft-auth.css?v=20261230" />
+  <link rel="stylesheet" href="css/ft-auth.css?v=20261231" />
   <script src="js/ft-pref.js?v=20261229"></script>
 </head>
 <body>
@@ -506,85 +506,6 @@
     <p class="small" style="margin-top:4px">Operated by Smailert · India · <a href="mailto:stutiagrawal255@gmail.com" style="text-decoration:underline">stutiagrawal255@gmail.com</a> · <a href="/privacy.html" style="text-decoration:underline">Privacy Policy</a> · <a href="/terms.html" style="text-decoration:underline">Terms of Service</a></p>
   </footer>
   <i class="aim" id="aim" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
-  <!-- auth dialogs ──────────────────────────────────────────────── -->
-  <!-- Login -->
-  <div class="fs-dialog" id="modal-login" aria-labelledby="login-title" aria-modal="true" role="dialog">
-    <div class="fs-dialog-panel" data-lenis-prevent>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
-        <h2 id="login-title" style="margin:0">Sign in</h2>
-        <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
-      </div>
-      <p class="login-note hidden" id="login-note" role="status"></p>
-      <form id="login-form" style="display:flex;flex-direction:column;gap:24px">
-        <div class="err-strip hidden" data-error role="alert"></div>
-        <label class="field-l">
-          <input type="email" id="l-email" name="email" required placeholder=" " autocomplete="email" />
-          <span>Email</span>
-        </label>
-        <label class="field-l">
-          <input type="password" id="l-pass" name="password" required placeholder=" " autocomplete="current-password" />
-          <span>Password</span>
-        </label>
-        <div id="turnstile-login"></div>
-        <button class="pill pill-fill" type="submit" style="width:100%"><span data-label>Sign in</span></button>
-        <p style="font-size:var(--b2);color:var(--note);margin:0">No account? <a href="#" data-switch="signup">Create one</a> · <a href="#" data-switch="forgot">Forgot password?</a></p>
-      </form>
-    </div>
-  </div>
-
-  <!-- Sign up -->
-  <div class="fs-dialog" id="modal-signup" aria-labelledby="signup-title" aria-modal="true" role="dialog">
-    <div class="fs-dialog-panel" data-lenis-prevent>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
-        <h2 id="signup-title" style="margin:0">Create account</h2>
-        <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
-      </div>
-      <form id="signup-form" style="display:flex;flex-direction:column;gap:24px">
-        <div class="err-strip hidden" data-error role="alert"></div>
-        <label class="field-l">
-          <input type="text" id="r-name" name="fullName" required maxlength="120" placeholder=" " autocomplete="name" />
-          <span>Full name</span>
-        </label>
-        <label class="field-l">
-          <input type="email" id="r-email" name="email" required placeholder=" " autocomplete="email" />
-          <span>Email</span>
-        </label>
-        <label class="field-l">
-          <input type="password" id="r-pass" name="password" required minlength="8" placeholder=" " autocomplete="new-password" />
-          <span>Password (8+ characters)</span>
-        </label>
-        <label style="display:flex;gap:12px;align-items:flex-start;font-size:var(--b2);cursor:pointer">
-          <input type="checkbox" name="termsAccepted" value="true" required style="margin-top:3px;flex-shrink:0" />
-          <span>I agree to the <a href="/terms.html" target="_blank" style="text-decoration:underline">Terms of Service</a> and <a href="/privacy.html" target="_blank" style="text-decoration:underline">Privacy Policy</a>.</span>
-        </label>
-        <div id="turnstile-signup"></div>
-        <button class="pill pill-fill" type="submit" style="width:100%"><span data-label>Create account</span></button>
-        <p style="font-size:var(--b2);color:var(--note);margin:0">Already registered? <a href="#" data-switch="login">Sign in</a></p>
-      </form>
-    </div>
-  </div>
-
-  <!-- Forgot password -->
-  <div class="fs-dialog" id="modal-forgot" aria-labelledby="forgot-title" aria-modal="true" role="dialog">
-    <div class="fs-dialog-panel" data-lenis-prevent>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">
-        <h2 id="forgot-title" style="margin:0">Reset password</h2>
-        <button type="button" class="pill" data-close aria-label="Close" style="min-height:36px;padding:8px 14px">✕</button>
-      </div>
-      <form id="forgot-form" style="display:flex;flex-direction:column;gap:24px">
-        <p style="font-size:var(--b2);color:var(--note);margin:0">Enter your account email. If registered, we send a single-use link valid for 30 minutes.</p>
-        <div class="err-strip hidden" data-error role="alert"></div>
-        <label class="field-l">
-          <input type="email" id="f-email" name="email" required placeholder=" " autocomplete="email" />
-          <span>Email</span>
-        </label>
-        <div id="turnstile-forgot"></div>
-        <button class="pill pill-fill" type="submit" style="width:100%"><span data-label>Send reset link</span></button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Scripts stay below the dialogs: landing.js looks them up as soon as it runs. -->
   <script src="js/ft-rules.js?v=20261230"></script>
   <script src="js/ft-art.js?v=20261229"></script>
   <script src="js/vendor/gsap.min.js?v=20261229"></script>
@@ -599,9 +520,8 @@
   <script src="js/ft-page.js?v=20261242"></script>
   <script src="js/ft-shader.js?v=20261229"></script>
   <script src="js/ft-fx.js?v=20261242"></script>
-  <script src="js/core.js?v=20261242"></script>
-  <script src="js/landing.js?v=20261242"></script>
-  <!-- Last: it calls _onTurnstileLoad, which landing.js defines. -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
+  <script src="js/core.js?v=20261231"></script>
+  <script src="js/turnstile.js?v=20261231"></script>
+  <script src="js/landing.js?v=20261231"></script>
 </body>
 </html>
