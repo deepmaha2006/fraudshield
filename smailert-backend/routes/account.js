@@ -97,7 +97,7 @@ router.post('/register', authLimiter, requireTurnstile, validate({
     res.status(201).json(generic);
 });
 
-router.post('/login', authLimiter, validate({
+router.post('/login', authLimiter, requireTurnstile, validate({
     email: { ...EMAIL, required: true, label: 'Email' },
     password: { type: 'string', trim: false, required: true, max: 256, label: 'Password' },
 }), async (req, res) => {

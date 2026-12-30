@@ -1,0 +1,287 @@
+/* auth-page.css: dedicated login / signup full-page layout */
+
+/* ── layout ───────────────────────────────────────────────────────────── */
+html, body { height: 100%; }
+
+.ap-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 860px) {
+  .ap-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}
+
+/* ── brand panel (left / top) ─────────────────────────────────────────── */
+.ap-brand {
+  position: relative;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 48px clamp(32px, 5vw, 64px);
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+@media (max-width: 860px) {
+  .ap-brand {
+    min-height: 300px;
+    padding: 32px 24px;
+  }
+}
+
+/* animated grid background */
+.ap-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgb(255 255 255 / .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / .05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: ap-grid-move 20s linear infinite;
+}
+
+@keyframes ap-grid-move {
+  to { background-position: 48px 48px; }
+}
+
+/* orange scanning line */
+.ap-scanline {
+  position: absolute; left: 0; right: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, #FF4B14 25%, #FFC247 50%, #FF4B14 75%, transparent 100%);
+  box-shadow: 0 0 10px 2px rgb(255 75 20 / .6);
+  animation: ap-scan 5s cubic-bezier(.42, 0, .58, 1) infinite;
+  opacity: .8;
+}
+
+@keyframes ap-scan {
+  0%   { top: -2px; opacity: 0; }
+  8%   { opacity: .8; }
+  92%  { opacity: .8; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* radar pulse rings (centered behind shield) */
+.ap-radar {
+  position: absolute;
+  left: 50%;
+  bottom: 28%;
+  pointer-events: none;
+}
+
+.ap-radar i {
+  display: block;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgb(255 75 20 / .35);
+  animation: ap-pulse 4.5s ease-out infinite;
+}
+
+.ap-radar i:nth-child(1) { width:  80px; height:  80px; animation-delay: 0s;    }
+.ap-radar i:nth-child(2) { width: 160px; height: 160px; animation-delay: 1.5s;  }
+.ap-radar i:nth-child(3) { width: 240px; height: 240px; animation-delay: 3.0s;  }
+
+@keyframes ap-pulse {
+  0%   { opacity: .9; transform: translate(-50%, -50%) scale(.8); }
+  100% { opacity: 0;  transform: translate(-50%, -50%) scale(1.3); }
+}
+
+/* logo */
+.ap-logo {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 20px; letter-spacing: .05em; font-weight: 700;
+  color: #fff; text-decoration: none;
+  margin-bottom: 24px;
+}
+
+/* shield animation */
+.ap-shield-wrap {
+  position: relative; z-index: 1;
+  margin: 0 auto;
+  width: clamp(80px, 12vw, 130px);
+  flex: 1 1 auto;
+  display: flex; align-items: center; justify-content: center;
+  max-height: 200px;
+}
+
+@media (max-width: 860px) {
+  .ap-shield-wrap { flex: 0; max-height: 100px; }
+}
+
+.ap-shield {
+  width: 100%; height: auto;
+  animation: ap-shield-glow 3s ease-in-out infinite alternate;
+}
+
+@keyframes ap-shield-glow {
+  from { filter: drop-shadow(0 0 12px rgb(255 75 20 / .4)); }
+  to   { filter: drop-shadow(0 0 28px rgb(255 75 20 / .85)); }
+}
+
+.ap-s1 {
+  fill: none;
+  stroke: rgb(255 255 255 / .12);
+  stroke-width: 2;
+}
+
+.ap-s2 {
+  fill: none;
+  stroke: #FF4B14;
+  stroke-width: 1.5;
+  animation: ap-s2-draw 1.6s ease both;
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+}
+
+@keyframes ap-s2-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+.ap-s3 {
+  fill: none;
+  stroke: #FFC247;
+  stroke-width: 3;
+  stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  animation: ap-check 0.6s 1.0s ease both;
+}
+
+@keyframes ap-check {
+  to { stroke-dashoffset: 0; }
+}
+
+/* tagline */
+.ap-tagline {
+  position: relative; z-index: 1;
+  margin-top: 24px;
+}
+
+@media (max-width: 860px) {
+  .ap-tagline { margin-top: 12px; }
+}
+
+.ap-h {
+  font-size: clamp(20px, 2.4vw, 36px);
+  line-height: 1.1;
+  color: #fff;
+}
+
+.ap-sub {
+  margin-top: 10px;
+  color: rgb(255 255 255 / .55);
+  font-size: clamp(13px, .9vw, 15px);
+  line-height: 1.5;
+}
+
+/* ── form panel (right / bottom) ─────────────────────────────────────── */
+.ap-form-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(40px, 6vw, 80px) clamp(24px, 5vw, 80px);
+  min-height: 100vh;
+  background: var(--paper);
+  animation: ap-form-enter .45s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@media (max-width: 860px) {
+  .ap-form-side {
+    min-height: auto;
+    padding: 40px 24px 56px;
+    align-items: flex-start;
+  }
+}
+
+@keyframes ap-form-enter {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ap-form-inner {
+  width: 100%;
+  max-width: 420px;
+}
+
+.ap-form-top {
+  margin-bottom: 36px;
+}
+
+.ap-title {
+  font-size: clamp(28px, 3vw, 42px);
+  margin-bottom: 8px;
+  line-height: 1.05;
+}
+
+.ap-desc {
+  color: var(--note);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* note (success message) */
+.ap-note {
+  margin: 0 0 24px; padding: 14px 16px;
+  background: #F4F4F4; border-left: 3px solid var(--ok);
+  font-size: 15px; line-height: 1.5;
+}
+
+/* fields container */
+.ap-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-bottom: 28px;
+}
+
+/* Turnstile container */
+.ap-ts {
+  margin-bottom: 20px;
+  min-height: 65px;
+}
+
+/* CTA button — full width */
+.ap-btn {
+  width: 100%;
+  margin-bottom: 20px;
+  clip-path: none;
+}
+
+/* footer links row */
+.ap-links {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--note);
+}
+
+.ap-links a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .ap-links a:hover { color: var(--heat); }
+}
+
+/* back link */
+.ap-back {
+  background: none; border: none; padding: 0;
+  font: 500 13px/1 var(--fm);
+  color: var(--heat); cursor: pointer;
+  letter-spacing: .03em; text-transform: uppercase;
+}
+
+/* spinner (reuse landing.js definition via ft-auth.css) */
+.ap-btn .spinner {
+  width: 18px; height: 18px;
+}

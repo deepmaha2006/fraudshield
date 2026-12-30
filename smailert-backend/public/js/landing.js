@@ -21,6 +21,7 @@
 
     // Widget ↔ form mapping for disabling the submit button.
     const TS_FORM = {
+        'turnstile-login':   'login-form',
         'turnstile-signup':  'signup-form',
         'turnstile-forgot':  'forgot-form',
         'turnstile-support': 'support-form',
@@ -188,6 +189,7 @@
         const inp = m.querySelector('input');
         if (inp) inp.focus();
         // Lazy-render Turnstile widget when dialog first opens.
+        if (name === 'login')  tryRenderWidget('turnstile-login');
         if (name === 'signup') tryRenderWidget('turnstile-signup');
         if (name === 'forgot') tryRenderWidget('turnstile-forgot');
     };
@@ -258,6 +260,8 @@
     }
 
     bind($('login-form'), async data => {
+        const token = captcha('turnstile-login');
+        if (token) data['cf-turnstile-response'] = token;
         await post('/login', data); // sets the HttpOnly session cookie
         location.href = '/dashboard.html';
     });

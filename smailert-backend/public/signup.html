@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create account — Smailert</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" />
+  <link rel="stylesheet" href="css/ft-tech.css?v=20261242" />
+  <link rel="stylesheet" href="css/ft-auth.css?v=20261230" />
+  <link rel="stylesheet" href="css/auth-page.css?v=20261230" />
+</head>
+<body>
+  <a class="skip" href="#ap-form">Skip to sign up form</a>
+
+  <div class="ap-layout">
+    <!-- ── brand panel ─────────────────────────────────────────────── -->
+    <div class="ap-brand">
+      <div aria-hidden="true">
+        <div class="ap-grid"></div>
+        <div class="ap-scanline"></div>
+        <div class="ap-radar"><i></i><i></i><i></i></div>
+      </div>
+
+      <a class="ap-logo head" href="/" aria-label="Smailert — back to home">
+        <svg viewBox="21 25 66 66" aria-hidden="true" width="38" height="38">
+          <path fill="currentColor" d="M78 25.25A4.75 4.75 0 0 1 78 34.75H37A2.25 2.25 0 0 0 34.75 37V47A2.25 2.25 0 0 0 37 49.25H54V58.75H37A11.75 11.75 0 0 1 25.25 47V37A11.75 11.75 0 0 1 37 25.25Z"/>
+          <path fill="currentColor" d="M32.4 34.5L52.4 47.5A3 3 0 0 0 55.6 47.5L75.6 34.5V30H32.4ZM43.7 34.75H64.3L54 41.4Z"/>
+          <path fill="#F5B544" d="M54 49.25H71A11.75 11.75 0 0 1 82.75 61V70A11.75 11.75 0 0 1 71 81.75H42L29 90.1A2.4 2.4 0 0 1 25.25 88.1V77A4.75 4.75 0 0 1 30 72.25H71A2.25 2.25 0 0 0 73.25 70V61A2.25 2.25 0 0 0 71 58.75H54Z"/>
+        </svg>
+        Smailert
+      </a>
+
+      <div class="ap-shield-wrap" aria-hidden="true">
+        <svg class="ap-shield" viewBox="0 0 200 230">
+          <path class="ap-s1" d="M100 8 186 42v66c0 62-44 96-86 114C58 204 14 170 14 108V42Z"/>
+          <path class="ap-s2" d="M100 32 164 58v50c0 46-32 72-64 88-32-16-64-42-64-88V58Z"/>
+          <path class="ap-s3" d="m66 112 24 24 46-50"/>
+        </svg>
+      </div>
+
+      <div class="ap-tagline">
+        <p class="head ap-h">Stop scams<br/>before they land</p>
+        <p class="ap-sub">Create a free account. Smailert checks every link in your Gmail and Android SMS so you never have to open a suspicious one yourself.</p>
+      </div>
+    </div>
+
+    <!-- ── form panel ──────────────────────────────────────────────── -->
+    <div class="ap-form-side">
+      <div class="ap-form-inner" id="ap-form">
+        <div class="ap-form-top">
+          <h1 class="head ap-title">Create account</h1>
+          <p class="ap-desc">Free to start. No card needed.</p>
+        </div>
+
+        <form id="signup-form" novalidate>
+          <div class="err-strip hidden" data-error role="alert"></div>
+          <div class="ap-fields">
+            <label class="field-l">
+              <input type="text" id="r-name" name="fullName" required maxlength="120" placeholder=" " autocomplete="name" />
+              <span>Full name</span>
+            </label>
+            <label class="field-l">
+              <input type="email" id="r-email" name="email" required placeholder=" " autocomplete="email" />
+              <span>Email</span>
+            </label>
+            <label class="field-l">
+              <input type="password" id="r-pass" name="password" required minlength="8" placeholder=" " autocomplete="new-password" />
+              <span>Password (8+ characters)</span>
+            </label>
+          </div>
+          <label style="display:flex;gap:12px;align-items:flex-start;font-size:14px;cursor:pointer;margin-bottom:28px">
+            <input type="checkbox" name="termsAccepted" value="true" required style="margin-top:3px;flex-shrink:0" />
+            <span>I agree to the <a href="/terms.html" target="_blank" rel="noopener" style="font-weight:600;color:var(--ink)">Terms of Service</a> and <a href="/privacy.html" target="_blank" rel="noopener" style="font-weight:600;color:var(--ink)">Privacy Policy</a>.</span>
+          </label>
+          <div class="ap-ts" id="turnstile-signup"></div>
+          <button class="btn fill ap-btn" type="submit"><span data-label>Create account</span></button>
+          <div class="ap-links">
+            <span>Already registered? <a href="/login.html">Sign in</a></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/core.js?v=20261242"></script>
+  <script src="js/auth-page.js?v=20261230"></script>
+  <!-- Last: calls _onTurnstileLoad which auth-page.js defines -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=_onTurnstileLoad&render=explicit" defer></script>
+</body>
+</html>
