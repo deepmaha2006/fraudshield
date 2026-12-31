@@ -13,7 +13,7 @@ const hardening = {
 };
 
 module.exports = [
-    { ignores: ['node_modules/**', 'data/**', 'backups/**', 'coverage/**', 'public/js/vendor/**', 'rust/**'] },
+    { ignores: ['node_modules/**', 'data/**', 'backups/**', 'coverage/**', 'public/js/vendor/**', 'rust/**', 'rust-engine/**'] },
     js.configs.recommended,
     security.configs.recommended,
     {
