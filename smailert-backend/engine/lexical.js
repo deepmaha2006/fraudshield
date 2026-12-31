@@ -1,3 +1,9 @@
+// >>> rust-anything: smailert-core is on. `rust-anything disable ../rust-engine/smailert-core` removes this block.
+// @ts-ignore
+const __rustAnything_smailert_core = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_SMAILERT_CORE !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(__dirname, "../rust-engine/smailert-core/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+// @ts-ignore
+if (__rustAnything_smailert_core) { analyseLexical = __rustAnything_smailert_core.analyseLexical; normaliseUrl = __rustAnything_smailert_core.normaliseUrl; lexicalFromString = __rustAnything_smailert_core.lexicalFromString }
+// <<< rust-anything: smailert-core
 // engine/lexical.js
 // Structural analysis of the URL string itself. Everything here is computed
 // from the URL — no lookup lists of "good" or "bad" domains.
