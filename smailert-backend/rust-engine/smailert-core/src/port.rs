@@ -735,12 +735,11 @@ fn normalise_url_str(input: &str) -> Result<url::Url, String> {
 pub fn normalise_url(input: serde_json::Value) -> Result<serde_json::Value, String> {
     // JS: String(input || '').trim() — falsy → "" → invalid
     let s = js_str_or_empty(&input).trim().to_string();
-    // JS normaliseUrl returns a URL object; bridge serializes URL objects as {} (no own enumerable props)
-    // In Node.js, URL objects have no own enumerable properties — JSON.stringify gives {}
-    // So for recording purposes, every successful normaliseUrl returns {}; failures throw.
-    normalise_url_str(&s)?;
-    Ok(json!({}))
-}
+    // JS normaliseUrl returns a URL object. JSON.stringify gives {} (URL has no own enumerable props),
+    // but URL.prototype.href is a getter that works at runtime — callers like analyseLexical(normaliseUrl(u))
+    // read .href. We include it so the composition works correctly across the napi bridge.
+    let u = normalise_url_str(&s)?;
+    Ok(json!({ "href": u.as_str() }))
 
 fn script_of(ch: char) -> &'static str {
     let cp = ch as u32;
