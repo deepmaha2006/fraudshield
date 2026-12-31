@@ -1,3 +1,9 @@
+// >>> rust-anything: smailert-core is on. `rust-anything disable ../rust-engine/smailert-core` removes this block.
+// @ts-ignore
+const __rustAnything_smailert_core = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_SMAILERT_CORE !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(__dirname, "../rust-engine/smailert-core/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+// @ts-ignore
+if (__rustAnything_smailert_core) { languageSignals = __rustAnything_smailert_core.languageSignals; analyzeMessage = __rustAnything_smailert_core.analyzeMessage; extractUrls = __rustAnything_smailert_core.extractUrls; extractAnchors = __rustAnything_smailert_core.extractAnchors; scoreSignals = __rustAnything_smailert_core.scoreSignals }
+// <<< rust-anything: smailert-core
 // engine/index.js
 // Real-time detection pipeline. A link is not looked up in a list; it is
 // resolved, connected to, fetched and inspected, and every observation becomes

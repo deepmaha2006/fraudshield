@@ -1,0 +1,98 @@
+{
+  "unit": "engine/",
+  "files": 7,
+  "fingerprint": "832fc8025acd5034",
+  "file_sha256": {
+    "engine/content.js": "650b2b968024c2fec45c565661f3022c1bb10c4c5e295c80ba461841cb681720",
+    "engine/index.js": "c31603fd6c841295ced14e9babbfaf7a62a446c68bfbf47adb9aa7224da54d42",
+    "engine/lexical.js": "bf9e68f494363652237728ec9ea33b4c7d50a9e9363803d7d012f25759b9a804",
+    "engine/network.js": "e5c8becfdd072e55e878b1df9a7ba8507348d904ecd8eb2fad5e60d1bae9ea4b",
+    "engine/plain.js": "b7908315ea4b48baa2ca3e21a400ea4d9358a492f968716dc8198ebff0fffcce",
+    "engine/scams.js": "d02c54d568926a84718b4f22e2b465e425c04e333690b9546e6af1c24b0e894a",
+    "knowledge/scam-rules.json": "b5d628814921ec28e283e217227526543fb0232d6d34ded80d99345e06874784"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": "UTC",
+    "pinned": true
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "en_US.UTF-8"
+  },
+  "cases": 3058,
+  "cases_hash": "501857cce21d4c0a",
+  "coverage": {
+    "lines": 1361,
+    "reached": 869,
+    "files": [
+      {
+        "file": "engine/content.js",
+        "lines": 173,
+        "reached": 66,
+        "missed": "8, 12-14, 19-25, 31-44, 75-81, 83-85, 87-88, 90-92, 94-98, 101-103, 105-109, 116-118, 120-121, 123-125, 127-135, 137-139, 141-147, 149-151, 153-158, 160-162, 164-166, 168-179"
+      },
+      {
+        "file": "engine/index.js",
+        "lines": 448,
+        "reached": 276,
+        "missed": "38-39, 57-60, 88, 90-92, 94-98, 101-123, 125-143, 164-186, 195-197, 203, 210-211, 213-214, 218-222, 224-228, 232-234, 252, 300-304, 312-317, 345-346, 361-362, 376-379, 384-391, 393-396, 398-407, 426-431, 436-439, 442-444, 449-453, 458, 462-471"
+      },
+      {
+        "file": "engine/lexical.js",
+        "lines": 163,
+        "reached": 99,
+        "missed": "19-30, 40-41, 48-50, 52-54, 93-95, 98-106, 116-118, 122-124, 128-130, 134-136, 141-143, 146-147, 150-151, 154, 156-157, 160-161, 165-167, 171-173, 176-177"
+      },
+      {
+        "file": "engine/network.js",
+        "lines": 347,
+        "reached": 208,
+        "missed": "36-38, 40-46, 51-54, 59-61, 63-66, 71-73, 114, 125-131, 177-203, 208, 212-247, 256-258, 263-269, 293-295, 304-315, 330-331, 342-350, 352-358"
+      },
+      {
+        "file": "engine/plain.js",
+        "lines": 134,
+        "reached": 131,
+        "missed": "96-98"
+      },
+      {
+        "file": "engine/scams.js",
+        "lines": 96,
+        "reached": 89,
+        "missed": "83-89"
+      }
+    ]
+  },
+  "generated": 3058,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "ran": [
+    "engine/content.js",
+    "engine/index.js",
+    "engine/lexical.js",
+    "engine/network.js",
+    "engine/plain.js",
+    "engine/scams.js"
+  ],
+  "runtime": {
+    "program": "node",
+    "version": "v26.13.1",
+    "v8": "14.6.202.34-node.40",
+    "icu": "78.3",
+    "unicode": "17.0",
+    "tz": "2026e",
+    "cldr": "48.0",
+    "intl_locale": "en-US"
+  }
+}

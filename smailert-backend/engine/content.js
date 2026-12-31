@@ -1,3 +1,9 @@
+// >>> rust-anything: smailert-core is on. `rust-anything disable ../rust-engine/smailert-core` removes this block.
+// @ts-ignore
+const __rustAnything_smailert_core = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_SMAILERT_CORE !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(__dirname, "../rust-engine/smailert-core/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+// @ts-ignore
+if (__rustAnything_smailert_core) { analyseContent = __rustAnything_smailert_core.analyseContent; analyseContentFromString = __rustAnything_smailert_core.analyseContentFromString }
+// <<< rust-anything: smailert-core
 // engine/content.js
 // Behavioural analysis of the landing page HTML: what does the page actually
 // try to do? Collect credentials, impersonate another site, hide its code?

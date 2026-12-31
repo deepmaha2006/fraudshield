@@ -1,3 +1,9 @@
+// >>> rust-anything: smailert-core is on. `rust-anything disable ../rust-engine/smailert-core` removes this block.
+// @ts-ignore
+const __rustAnything_smailert_core = ((p) => p && p.env.RUST_ANYTHING_MODE !== 'old' && p.env.RUST_ANYTHING_UNIT_SMAILERT_CORE !== 'original' && (() => { try { const m = p.getBuiltinModule('node:module'); const at = p.getBuiltinModule('node:path').join(__dirname, "../rust-engine/smailert-core/index.cjs"); return m.createRequire(at)(at) } catch (e) { if (p.env.RUST_ANYTHING_MODE === 'new') throw e } })())(globalThis.process)
+// @ts-ignore
+if (__rustAnything_smailert_core) { readSender = __rustAnything_smailert_core.readSender }
+// <<< rust-anything: smailert-core
 // engine/scams.js
 // What kind of message is this, and does it follow a known scam? The knowledge is in knowledge/scam-rules.json:
 // plain word lists, no patterns from outside, so a new scam is added without touching code.

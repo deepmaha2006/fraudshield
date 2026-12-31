@@ -13,7 +13,7 @@ const hardening = {
 };
 
 module.exports = [
-    { ignores: ['node_modules/**', 'data/**', 'backups/**', 'coverage/**', 'public/js/vendor/**', 'rust/**'] },
+    { ignores: ['node_modules/**', 'data/**', 'backups/**', 'coverage/**', 'public/js/vendor/**', 'rust/**', 'rust-engine/**'] },
     js.configs.recommended,
     security.configs.recommended,
     {
@@ -38,6 +38,12 @@ module.exports = [
     {
         files: ['public/sw.js'],
         languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
+    },
+    {
+        // rust-anything enabled blocks assign native exports to existing function names.
+        // This is intentional and correct; suppressing for the engine directory only.
+        files: ['engine/**/*.js'],
+        rules: { 'no-func-assign': 'off' },
     },
     {
         // Operator CLI scripts take paths from the operator by design.

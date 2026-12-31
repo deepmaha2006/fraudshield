@@ -1,0 +1,5 @@
+target/
+tarballs/
+npm-built/
+*.node
+*.tgz
