@@ -3,6 +3,8 @@
 window.SmAuth = (() => {
     const $ = id => document.getElementById(id);
     document.documentElement.classList.remove('loading');
+    // Whoever signs in next must not see what the console pages remembered for the last account (core.js).
+    try { Object.keys(sessionStorage).filter(k => k.startsWith('sm:')).forEach(k => sessionStorage.removeItem(k)); } catch { /* storage unavailable */ }
     const inOldApp = /SmailertApp\/2\b/.test(navigator.userAgent); // app 2.5 and older cannot finish a sign-in with another account
 
     // Where to go after signing in: the page that sent the visitor here, if it is one of ours.

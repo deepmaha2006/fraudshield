@@ -50,7 +50,7 @@ function requireCsrf(req, res, next) {
     if (SAFE.has(req.method)) return next();
     if (!csrfValid(req.session, req.get('x-csrf-token'))) {
         log.security('csrf.token_rejected', { rid: req.id, ip: req.ip, uid: req.user?.id, path: req.path });
-        return res.status(403).json({ message: 'Missing or invalid CSRF token. Reload the page.' });
+        return res.status(403).json({ message: 'Missing or invalid CSRF token. Reload the page.', code: 'csrf' });
     }
     next();
 }

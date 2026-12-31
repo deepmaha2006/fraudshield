@@ -38,10 +38,13 @@
     async function load() {
         const mine = ++turn;
         history.replaceState(null, '', `?${new URLSearchParams(filters())}`);
-        const data = await FS.api(`/detections?${new URLSearchParams({ ...filters(), limit: PAGE, offset })}`);
-        if (mine !== turn) return; // a newer filter is already on its way
-        total = data.total; items = data.items;
-        draw();
+        const show = data => {
+            if (mine !== turn) return; // a newer filter is already on its way
+            total = data.total; items = data.items;
+            draw();
+        };
+        const path = `/detections?${new URLSearchParams({ ...filters(), limit: PAGE, offset })}`;
+        if (offset || filters().q) show(await FS.api(path)); else await FS.view(path, show);
     }
     const reload = () => { offset = 0; load().catch(err => FS.toast(err.message, 'error')); };
 

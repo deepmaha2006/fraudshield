@@ -69,8 +69,8 @@ If the four secrets already exist, change nothing: a key keeps the alias it was 
 Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then:
 
 ```
-git tag android-v2.6
-git push origin android-v2.6
+git tag android-v1.0.0
+git push origin android-v1.0.0
 ```
 
 The workflow builds the APK, checks the signature and publishes it. It stops with a clear error if a secret is missing.

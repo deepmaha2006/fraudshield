@@ -10,6 +10,7 @@ const { run, get, all } = require('../db');
 const { authenticate, requireCsrf, rateLimit, validate, httpError } = require('../lib/http');
 const config = require('../lib/config');
 const { log } = require('../lib/logger');
+const { sessionInfo } = require('../lib/sessions');
 const { subscribe } = require('../lib/realtime');
 const { recordDetection, toRow } = require('../lib/detections');
 const { rememberAnswer } = require('../lib/knowledge');
@@ -42,13 +43,15 @@ router.get('/stream', (req, res) => {
 router.get('/live', async (req, res) => {
     const after = Number(req.query.after);
     const known = req.query.after !== undefined && Number.isInteger(after) && after >= 0 && after <= 2147483647;
-    const [items, top, g] = await Promise.all([
+    const [items, top, g, open] = await Promise.all([
         known ? all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at, snippet, category, scam_type, answer
              FROM detections WHERE user_id = ? AND id > ? ORDER BY id LIMIT 50`, [req.user.id, after]) : [],
         known ? null : get('SELECT COALESCE(MAX(id), 0) AS id FROM detections WHERE user_id = ?', [req.user.id]),
         get('SELECT email, enabled, status, last_error, messages_scanned FROM gmail_accounts WHERE user_id = ?', [req.user.id]),
+        known ? null : get(`SELECT COUNT(*) n FROM detections WHERE user_id = ? AND status = 'open' AND verdict != 'legit'`, [req.user.id]),
     ]);
-    res.json({ cursor: known ? (items.at(-1)?.id ?? after) : top.id, items, gmail: g || null });
+    // The first question of a page also gets the session and the number for the menu, so the page needs no other request for them.
+    res.json({ cursor: known ? (items.at(-1)?.id ?? after) : top.id, items, gmail: g || null, ...(known ? {} : { open: open.n, session: sessionInfo(req.session) }) });
 });
 
 // ---------------------------------------------------------------- analysis
@@ -158,7 +161,8 @@ router.get('/detections', async (req, res) => {
     if (CATEGORIES.has(category)) { where.push('category = ?'); params.push(category); }
     if (verdict === 'warned') where.push("verdict <> 'legit'"); // everything but the honest ones
     if (['legit', 'suspicious', 'malicious'].includes(verdict)) { where.push('verdict = ?'); params.push(verdict); }
-    if (['manual', 'screenshot', 'gmail', 'sms'].includes(source)) { where.push('source = ?'); params.push(source); }
+    const sources = String(source || '').split(',').filter(s => ['manual', 'screenshot', 'gmail', 'sms'].includes(s)).slice(0, 4); // one, or several with commas
+    if (sources.length) { where.push(`source IN (${sources.map(() => '?').join(', ')})`); params.push(...sources); }
     if (['open', 'acknowledged', 'resolved', 'false_positive'].includes(status)) { where.push('status = ?'); params.push(status); }
     if (created_day && /^\d{4}-\d{2}-\d{2}$/.test(created_day)) { where.push("DATE(created_at) = ?"); params.push(created_day); }
     if (q) {
@@ -231,20 +235,24 @@ router.delete('/detections/:id', async (req, res) => {
 // ---------------------------------------------------------------- overview & reports
 const daysAgoIso = d => new Date(Date.now() - d * 86400000).toISOString();
 
+// Statistics need the warning signs and the time, not the whole stored report (page details, headers, traces).
+// The database picks them out, so only a small part of each row travels. A message has at most five links.
+const SIGNS = `json_extract(report, '$.durationMs') AS ms, CASE WHEN verdict != 'legit' THEN json_extract(report, '$.signals', ${[0, 1, 2, 3, 4].map(i => `'$.links[${i}].report.signals'`).join(', ')}) END AS signs`;
+
 function topIndicators(rows, limit = 8) {
     const tally = new Map();
     for (const r of rows) {
         if (r.verdict === 'legit') continue;
-        const report = JSON.parse(r.report);
-        for (const s of report.signals || []) {
+        const [own, ...links] = JSON.parse(r.signs);
+        for (const s of own || []) {
             if (s.weight <= 0.1 || s.category === 'Embedded links') continue;
             const label = signOf(s.id) || s.label;
             const t = tally.get(label) || { label, category: s.category, severity: s.severity, count: 0 };
             t.count++;
             tally.set(label, t);
         }
-        for (const l of report.links || []) {
-            for (const s of l.report?.signals || []) {
+        for (const l of links) {
+            for (const s of l || []) {
                 if (s.weight <= 0.1) continue;
                 const label = signOf(s.id) || s.label;
             const t = tally.get(label) || { label, category: s.category, severity: s.severity, count: 0 };
@@ -270,7 +278,7 @@ router.get('/overview', async (req, res) => {
              FROM detections WHERE user_id = ? AND created_at >= ?`, [uid, since24]),
         get(`SELECT COUNT(*) total, SUM(CASE WHEN verdict = 'malicious' THEN 1 ELSE 0 END) malicious, AVG(confidence) confidence FROM detections WHERE user_id = ? AND created_at >= ?`, [uid, since7]),
         get(`SELECT COUNT(*) n FROM detections WHERE user_id = ? AND status = 'open' AND verdict != 'legit'`, [uid]),
-        all('SELECT verdict, source, target, report, created_at FROM detections WHERE user_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 1000', [uid, since7]),
+        all(`SELECT verdict, source, target, ${SIGNS}, created_at FROM detections WHERE user_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 1000`, [uid, since7]),
         all(`SELECT id, source, kind, sender, subject, target, risk, verdict, confidence, summary, status, created_at, snippet, category, scam_type, answer
              FROM detections WHERE user_id = ? ORDER BY id DESC LIMIT 25`, [uid]),
         get('SELECT email, status, last_error, messages_scanned, last_event_at, enabled FROM gmail_accounts WHERE user_id = ?', [uid]),
@@ -303,8 +311,7 @@ router.get('/overview', async (req, res) => {
             const h = hostOf(r.target);
             if (h) maliciousHosts.set(h, (maliciousHosts.get(h) || 0) + 1);
         }
-        const d = JSON.parse(r.report).durationMs;
-        if (d) { durationSum += d; durationN++; }
+        if (r.ms) { durationSum += r.ms; durationN++; }
     }
 
     res.json({
@@ -338,9 +345,12 @@ router.get('/report', async (req, res) => {
     const before = Math.min(Math.max(Number(req.query.before) || 0, 0), 90);
     const since = daysAgoIso(days + before);
     const until = before ? daysAgoIso(before) : null;
-    const rows = until
-        ? await all('SELECT id, source, verdict, risk, target, sender, subject, summary, status, report, created_at FROM detections WHERE user_id = ? AND created_at >= ? AND created_at < ? ORDER BY id DESC', [req.user.id, since, until])
-        : await all('SELECT id, source, verdict, risk, target, sender, subject, summary, status, report, created_at FROM detections WHERE user_id = ? AND created_at >= ? ORDER BY id DESC', [req.user.id, since]);
+    const cols = `SELECT id, source, verdict, risk, target, sender, subject, summary, status, ${SIGNS}, created_at FROM detections WHERE user_id = ? AND created_at >= ?`;
+    const compare = !before && req.query.compare === '1'; // the period before this one, as numbers only
+    const [rows, earlier] = await Promise.all([
+        until ? all(`${cols} AND created_at < ? ORDER BY id DESC`, [req.user.id, since, until]) : all(`${cols} ORDER BY id DESC`, [req.user.id, since]),
+        compare ? all('SELECT verdict, COUNT(*) AS n FROM detections WHERE user_id = ? AND created_at >= ? AND created_at < ? GROUP BY verdict', [req.user.id, daysAgoIso(2 * days), since]) : [],
+    ]);
     const byVerdict = { legit: 0, suspicious: 0, malicious: 0 };
     const bySource = { manual: 0, screenshot: 0, gmail: 0, sms: 0 };
     const byStatus = { open: 0, acknowledged: 0, resolved: 0, false_positive: 0 };
@@ -356,7 +366,8 @@ router.get('/report', async (req, res) => {
         total: rows.length, byVerdict, bySource, byStatus,
         daily: Object.values(daily).sort((a, b) => a.day.localeCompare(b.day)),
         topIndicators: topIndicators(rows, 10),
-        highRisk: rows.filter(r => r.verdict === 'malicious').slice(0, 20).map(({ report, ...r }) => r),
+        highRisk: rows.filter(r => r.verdict === 'malicious').slice(0, 20).map(({ signs, ms, ...r }) => r),
+        ...(compare ? { previous: { total: earlier.reduce((n, r) => n + r.n, 0), byVerdict: { legit: 0, suspicious: 0, malicious: 0, ...Object.fromEntries(earlier.map(r => [r.verdict, r.n])) } } } : {}),
     });
 });
 

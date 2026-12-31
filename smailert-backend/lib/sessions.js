@@ -84,4 +84,7 @@ function csrfValid(session, header) {
     return crypto.timingSafeEqual(Buffer.from(header), Buffer.from(session.csrf_token));
 }
 
-module.exports = { COOKIE, createSession, clearCookie, loadSession, revokeSession, revokeAllForUser, csrfValid, parseCookies };
+/** What the pages may know about the session. */
+const sessionInfo = s => ({ user: { name: s.full_name, email: s.email, avatarUrl: s.avatar_url }, csrf: s.csrf_token, expiresAt: s.expires_at, live: config.serverless ? 'poll' : 'stream' });
+
+module.exports = { COOKIE, sessionInfo, createSession, clearCookie, loadSession, revokeSession, revokeAllForUser, csrfValid, parseCookies };

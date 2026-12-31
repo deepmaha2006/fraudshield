@@ -58,6 +58,9 @@ const WHY = {
     'reply-divert': () => 'Your answer would go to a different address.',
     'known-bad': h => `${h || 'The site'} is on a public list of scam sites.`,
     'your-report': h => `You marked ${h || 'this site'} as a scam before.`,
+    'file-app': () => 'An app file is attached. Real companies never send apps by mail.',
+    'file-program': () => 'A program is attached. It can take over your computer.',
+    'file-page': () => 'The attachment is a hidden web page, not a normal document.',
     'office-person': () => 'It speaks for an office or a bank, but comes from a private phone number.',
 };
 const GOOD = {

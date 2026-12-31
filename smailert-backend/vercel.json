@@ -5,7 +5,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "{eng.traineddata,hin.traineddata,rattle/**,public/*.html}"
+      "includeFiles": "{eng.traineddata,hin.traineddata,public/*.html}"
     }
   },
   "crons": [{ "path": "/api/cron", "schedule": "30 2 * * *" }, { "path": "/api/cron/feeds", "schedule": "10 21 * * *" }],
@@ -35,6 +35,8 @@
         }
       ]
     },
+    {"source": "/(css|js)/(.*)", "has": [{"type": "query", "key": "v"}], "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
+    {"source": "/(dashboard|analyzer|detections|integrations|weekly-summary|practice|profile).html", "headers": [{"key": "Cache-Control", "value": "public, max-age=120, must-revalidate"}]},
     {
       "source": "/sw.js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "Service-Worker-Allowed", "value": "/" }]

@@ -198,10 +198,13 @@ class GmailWatcher {
         const replyTo = mail.replyTo?.value?.[0]?.address || null;
         const authResults = [].concat(mail.headers.get('authentication-results') || []).join('; ');
 
+        // Calendar invitations carry their links in a file. What is written in it is checked like the mail itself.
+        const files = (mail.attachments || []).map(a => ({ name: a.filename || '', type: a.contentType || '', head: /svg|html|xml|calendar/i.test(`${a.contentType} ${a.filename}`) ? a.content?.subarray?.(0, 200000).toString('utf8') : '' }));
+        const invites = files.filter(f => /calendar/i.test(f.type) || /\.ics$/i.test(f.name)).map(f => f.head.replace(/\r?\n[ \t]/g, '').replace(/\\n/g, '\n').slice(0, 20000)).join('\n');
         const report = await deps.analyzeMessage({
-            text: mail.text || '',
+            text: [mail.text || '', invites].filter(Boolean).join('\n'),
             html: typeof mail.html === 'string' ? mail.html : '',
-            meta: { fromName: from.name, fromAddress: from.address, replyTo, authResults, subject: mail.subject || '' },
+            meta: { fromName: from.name, fromAddress: from.address, replyTo, authResults, subject: mail.subject || '', files },
             passive: history, // links in older mail are judged without opening them
         });
         report.channel = { type: 'gmail', mailbox: this.email, category, uid, messageId: mail.messageId || null, date: mail.date || null };

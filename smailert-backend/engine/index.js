@@ -5,7 +5,7 @@
 
 const { parse: parseDomain } = require('tldts');
 const { analyseLexical, normaliseUrl } = require('./lexical');
-const { probeDns, probeTls, probeHttp, withTimeout, lookupRdap, analyseRdap } = require('./rattle-bridge');
+const { probeDns, probeTls, probeHttp, withTimeout, lookupRdap, analyseRdap } = require('./network');
 const { analyseContent } = require('./content');
 const { classify, withoutAdvice, normalise } = require('./scams');
 
@@ -364,6 +364,23 @@ function textSignals(text, { subject = '', sender = '', fromAddress = '', hosts 
     return out;
 }
 
+/** Files that came with an e-mail. Only names and the first part of web-like files are read; nothing is opened or run. */
+function attachmentSignals(files = []) {
+    const out = [];
+    const add = (id, label, name, weight, severity) => { if (!out.some(s => s.id === id)) out.push({ id, category: 'Attachment', label, detail: `File: ${String(name).slice(0, 120)}`, weight, severity }); };
+    for (const f of files.slice(0, 20)) {
+        const name = String(f.name || '').toLowerCase().trim();
+        if (/\.(apk|apks|xapk|apkm)$/.test(name)) add('file-app', 'App file attached', name, 0.75, 'critical');
+        else if (/\.(exe|scr|com|pif|bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta|msi|lnk|iso|img|vhd|vhdx|one|jar|cpl|reg)$/.test(name)) add('file-program', 'Program attached', name, 0.7, 'critical');
+        else if (/\.(svg|html?|shtml|xhtml|mht|mhtml)$/.test(name)) {
+            // A picture or a saved page can carry a hidden sign-in page. With script inside there is hardly an honest reason.
+            const active = /<script|javascript:|<foreignobject|atob\(|\bonload\s*=|<form|http-equiv=["']?refresh/i.test(String(f.head || ''));
+            add('file-page', 'Web page hidden in an attachment', name, active ? 0.66 : 0.3, active ? 'critical' : 'medium');
+        }
+    }
+    return out;
+}
+
 function emailHeaderSignals(meta) {
     const out = [];
     const add = (id, label, detail, weight, severity) => out.push({ id, category: 'Sender authentication', label, detail, weight, severity });
@@ -454,7 +471,7 @@ async function analyzeMessage({ text = '', html = '', meta = {}, passive = false
     }
 
     const hosts = links.flatMap(l => { try { return [new URL(l.finalUrl || l.url).hostname]; } catch { return []; } });
-    signals.push(...textSignals(plain, { ...meta, hosts }));
+    signals.push(...textSignals(plain, { ...meta, hosts }), ...attachmentSignals(meta.files));
 
     signals = sortSignals(signals);
     const risk = scoreSignals(signals);
@@ -476,4 +493,4 @@ async function analyzeMessage({ text = '', html = '', meta = {}, passive = false
     };
 }
 
-module.exports = { textSignals, languageSignals, sortSignals, summarise, analyzeUrl, analyzeMessage, extractUrls, extractAnchors, scoreSignals, verdictFor, VERDICT_MALICIOUS, VERDICT_SUSPICIOUS };
+module.exports = { textSignals, attachmentSignals, languageSignals, sortSignals, summarise, analyzeUrl, analyzeMessage, extractUrls, extractAnchors, scoreSignals, verdictFor, VERDICT_MALICIOUS, VERDICT_SUSPICIOUS };

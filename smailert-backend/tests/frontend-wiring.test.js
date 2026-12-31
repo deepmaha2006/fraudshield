@@ -54,7 +54,7 @@ test('sign-in and sign-up exist only as pages: no side panel, and nothing still 
         assert.doesNotMatch(text, /fs-dialog|modal-(login|signup|forgot)|data-(open|switch)=/, f);
         assert.doesNotMatch(text, /(index\.html|["'(]\/)#(login|signup|forgot)/, `${f} links to the old panel`);
     }
-    assert.match(read('public/js/core.js'), /toLogin = \(\) => location\.replace\(`\/login\.html/);
+    assert.match(read('public/js/core.js'), /toLogin = \(\) => \{ mem\.drop\(\); location\.replace\(`\/login\.html/);
     // Old addresses from e-mails and installed apps lead to the pages.
     for (const h of ['login', 'signup', 'forgot']) assert.match(read('public/js/landing.js'), new RegExp(`'#${h}': '/(login|signup)\\.html`)); // eslint-disable-line security/detect-non-literal-regexp -- fixed words
 });

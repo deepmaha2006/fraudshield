@@ -103,7 +103,9 @@
     // ---- data
     let recent = [];
     async function load() {
-        const o = await FS.api('/overview');
+        await FS.view('/overview', draw);
+    }
+    function draw(o) {
         recent = o.recent;
         renderMetrics(o.kpis); renderTrend(o.trend); renderActivity(o.kpis.total7d); renderRadar(o.recent); renderIndicators(o.topIndicators); renderSources(o.integrations); updateChecklist(o);
         FS.setOpenCount(o.kpis.openIncidents);

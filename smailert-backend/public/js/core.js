@@ -83,7 +83,16 @@ const FS = (() => {
     const user = () => session.user || {};
     try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem('user'); } catch { /* storage unavailable */ }
 
-    const toLogin = () => location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`);
+    // ---- remembered in this browser tab only (sessionStorage), so the next page can draw at once and check afterwards.
+    // Holds the name, the CSRF token and the last answer of each page. Gone when the tab closes, on sign-out and on any 401.
+    const mem = {
+        get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
+        set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { this.drop(); } }, // full or blocked: work without it
+        drop(prefix = 'sm:') { try { Object.keys(sessionStorage).filter(k => k.startsWith(prefix)).forEach(k => sessionStorage.removeItem(k)); } catch { /* storage unavailable */ } },
+    };
+    const keepSession = () => mem.set('sm:session', session);
+
+    const toLogin = () => { mem.drop(); location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`); };
 
     // Server unreachable / no network → the "Connection Lost" page, which returns here when it can.
     const toOffline = () => location.replace(`/offline.html?return=${encodeURIComponent(location.pathname + location.search)}`);
@@ -125,11 +134,12 @@ const FS = (() => {
         try {
             await fetch('/api/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': session.csrf || '' } });
         } finally {
+            mem.drop();
             location.href = '/index.html';
         }
     }
 
-    async function api(path, { method = 'GET', body, form } = {}) {
+    async function api(path, { method = 'GET', body, form } = {}, retried = false) {
         const headers = {};
         if (body !== undefined) headers['Content-Type'] = 'application/json';
         if (method !== 'GET' && session.csrf) headers['X-CSRF-Token'] = session.csrf;
@@ -142,12 +152,68 @@ const FS = (() => {
         }
         if (res.status === 401) { toLogin(); throw new Error('Session expired'); }
         const data = await res.json().catch(() => ({}));
+        // Signed in again in another tab: the token remembered here is old. Fetch the new one and ask once more.
+        if (res.status === 403 && data.code === 'csrf' && !retried && await renew()) return api(path, { method, body, form }, true);
+        if (method !== 'GET') mem.drop('sm:view:'); // something changed: no page may draw its old answer
         if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
         return data;
     }
 
     function updateUser(patch) {
         session.user = { ...session.user, ...patch };
+        keepSession();
+    }
+
+    /** Take over what the server says about the session. Another account than the remembered one: start this page again. */
+    function adopt(data) {
+        const was = session.user?.email;
+        session = { user: data.user || {}, csrf: data.csrf, live: data.live };
+        if (was && was !== session.user.email) { mem.drop(); location.reload(); return false; }
+        keepSession();
+        return true;
+    }
+    async function renew() {
+        const r = await fetch('/api/session', { credentials: 'same-origin' }).catch(() => null);
+        return Boolean(r?.ok) && adopt(await r.json());
+    }
+
+    /**
+     * Show a page's data without waiting: draw(data) runs at once with the last answer, then again if the server's
+     * answer is different. `ignore` names fields that change on every request and mean nothing (timestamps).
+     */
+    const FRESH_MS = 4000; // asked for a moment ago (finger already on the tab): no second request
+    const asking = new Map();
+    function ask(path) {
+        if (!asking.has(path)) asking.set(path, api(path).then(data => { mem.set(`sm:view:${path}`, { at: Date.now(), data }); return data; }).finally(() => asking.delete(path)));
+        return asking.get(path);
+    }
+    async function view(path, draw, ignore = []) {
+        const old = mem.get(`sm:view:${path}`), text = d => JSON.stringify(d, (k, v) => ignore.includes(k) ? undefined : v);
+        if (old) {
+            document.documentElement.classList.add('warm'); // no entrance animations: this page has been seen
+            draw(old.data);
+            if (Date.now() - old.at < FRESH_MS) return;
+        }
+        const data = await ask(path);
+        if (!old || text(old.data) !== text(data)) draw(data);
+    }
+
+    // ---- a finger or the mouse is on a tab: fetch that page and its data before the click ends
+    const DATA = { '/dashboard.html': '/overview', '/detections.html': '/detections?limit=50&offset=0', '/integrations.html': '/integrations', '/weekly-summary.html': '/report?days=7&compare=1' };
+    const fetched = new Set();
+    function fetchTab(path) {
+        if (navigator.connection?.saveData) return null;
+        if (!fetched.has(path)) { fetched.add(path); document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: path, as: 'document' })); }
+        const data = DATA[path];
+        return data && Date.now() - (mem.get(`sm:view:${data}`)?.at || 0) > 15000 ? ask(data).catch(() => {}) : null;
+    }
+    const tabOf = a => a && !a.getAttribute('aria-current') ? a.getAttribute('href') : null;
+    const warm = e => { const path = tabOf(e.target.closest?.('.console-nav a')); if (path) fetchTab(path); };
+    /** Once after signing in: get the other tabs ready, one after the other, when this page has finished. */
+    async function warmAll() {
+        if (mem.get('sm:warmed') || document.hidden) return;
+        mem.set('sm:warmed', true);
+        for (const a of document.querySelectorAll('.console-nav a')) if (tabOf(a)) await fetchTab(tabOf(a));
     }
 
     // ------------------------------------------------------------ toasts
@@ -168,6 +234,7 @@ const FS = (() => {
     let streamState = 'connecting';
 
     function onDetection(d) {
+        mem.drop('sm:view:');
         emit('detection', d);
         if (d.verdict === 'malicious' && d.source !== 'manual') {
             toast(`${SOURCES[d.source]?.label || d.source}: ${d.subject || d.sender || d.target}`, 'alert', d.label || 'Likely scam');
@@ -189,7 +256,7 @@ const FS = (() => {
     const POLL_MS = 15000;
     const GMAIL_SYNC_MS = 60000;
     function startPolling() {
-        let cursor = null, gmailKey = null, lastSync = 0, busy = false, syncing = false;
+        let cursor = null, gmailKey = null, busy = false, syncing = false;
         const setState = s => { if (s !== streamState) { streamState = s; emit('stream', s); } renderFeedState(); };
         async function tick() {
             if (busy || document.hidden) return;
@@ -200,14 +267,16 @@ const FS = (() => {
                 if (!res.ok) throw new Error('unavailable');
                 const d = await res.json();
                 cursor = d.cursor;
+                if (d.session && !adopt(d.session)) return;
+                if (d.open !== undefined) setOpenCount(d.open);
                 setState('live');
                 d.items.forEach(onDetection);
                 const g = d.gmail;
                 const key = g ? `${g.status}|${g.enabled}|${g.messages_scanned}` : '';
                 if (gmailKey !== null && key !== gmailKey) emit('integration', { type: 'gmail', status: g ? g.status : 'disconnected', error: g?.last_error, email: g?.email });
                 gmailKey = key;
-                if (g && g.enabled && g.status !== 'auth_failed' && !syncing && (g.status === 'connecting' || Date.now() - lastSync > GMAIL_SYNC_MS)) {
-                    lastSync = Date.now();
+                if (g && g.enabled && g.status !== 'auth_failed' && !syncing && Date.now() - (mem.get('sm:sync') || 0) > (g.status === 'connecting' ? POLL_MS : GMAIL_SYNC_MS)) {
+                    mem.set('sm:sync', Date.now()); // shared by all pages: switching tabs must not start a new Gmail check
                     syncing = true;
                     fetch('/api/integrations/gmail/sync', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': session.csrf || '' } })
                         .catch(() => {}).finally(() => { syncing = false; tick(); });
@@ -235,6 +304,7 @@ const FS = (() => {
     let openCount = 0;
     function setOpenCount(n) {
         openCount = n;
+        mem.set('sm:open', n);
         const el = document.getElementById('nav-open-count');
         if (el) { el.textContent = n; el.classList.toggle('hidden', !n); }
     }
@@ -347,18 +417,26 @@ const FS = (() => {
     /** Load the session (or bounce to sign-in), then build the console shell. */
     /** `{ shell: false }` = the page renders its own navigation (e.g. the light dashboard). */
     async function init({ shell = true } = {}) {
-        const res = await fetch('/api/session', { credentials: 'same-origin' }).catch(() => null);
-        if (!res) { toOffline(); return false; }            // server unreachable / no network
-        if (res.status >= 500) { toServerError(); return false; }
-        if (!res.ok) { toLogin(); return false; }
-        const data = await res.json();
-        session = { user: data.user || {}, csrf: data.csrf, live: data.live };
+        // Known from the page before: draw now. The server still decides: the first answer that says 401 ends at the sign-in page.
+        const known = mem.get('sm:session');
+        if (known?.csrf) session = known;
+        else {
+            const res = await fetch('/api/session', { credentials: 'same-origin' }).catch(() => null);
+            if (!res) { toOffline(); return false; }            // server unreachable / no network
+            if (res.status >= 500) { toServerError(); return false; }
+            if (!res.ok) { toLogin(); return false; }
+            adopt(await res.json());
+        }
         if (shell) buildShell();
+        const n = mem.get('sm:open');
+        if (n !== null) setOpenCount(n);
+        for (const ev of ['pointerover', 'touchstart', 'focusin']) document.addEventListener(ev, warm, { passive: true });
+        setTimeout(warmAll, 2000);
         connectStream();
-        Promise.all([
-            api('/detections?status=open&verdict=malicious&limit=1'),
-            api('/detections?status=open&verdict=suspicious&limit=1'),
-        ]).then(([m, s]) => setOpenCount(m.total + s.total)).catch(() => {});
+        if (session.live !== 'poll') {
+            if (known?.csrf) renew();
+            api('/live').then(d => setOpenCount(d.open)).catch(() => {});
+        }
         return true;
     }
 
@@ -449,7 +527,7 @@ const FS = (() => {
     return {
         banner,
         icon, esc, defang, verdictBadge, riskBar, riskColor, sourceLabel, timeAgo, fmtTime, fmtWhen, whoFrom, fmtNum,
-        api, toast, on, init, bars, user, updateUser, logout, download, copy, initials,
+        api, view, toast, on, init, bars, get user() { return user(); }, updateUser, logout, download, copy, initials,
         VERDICT_COLOR, VERDICT_LABEL, SOURCES, STATUS_LABEL, setOpenCount,
     };
 })();

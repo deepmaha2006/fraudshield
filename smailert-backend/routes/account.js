@@ -10,7 +10,7 @@ const config = require('../lib/config');
 const { run, get, all, batch } = require('../db');
 const { log } = require('../lib/logger');
 const { sha256, randomToken } = require('../lib/secrets');
-const { createSession, clearCookie, loadSession, revokeSession, revokeAllForUser } = require('../lib/sessions');
+const { sessionInfo, createSession, clearCookie, loadSession, revokeSession, revokeAllForUser } = require('../lib/sessions');
 const { authenticate, requireCsrf, rateLimit, loginThrottle, validate, requireTurnstile, requirePictureCheck, httpError, EMAIL, PASSWORD } = require('../lib/http');
 const captcha = require('../lib/captcha');
 const social = require('../lib/social');
@@ -149,8 +149,7 @@ router.post('/login', authLimiter, requireTurnstile, requirePictureCheck, valida
 });
 
 router.get('/session', authenticate, (req, res) => {
-    const s = req.session;
-    res.json({ user: { name: s.full_name, email: s.email, avatarUrl: s.avatar_url }, csrf: s.csrf_token, expiresAt: s.expires_at, live: config.serverless ? 'poll' : 'stream' });
+    res.json(sessionInfo(req.session));
 });
 
 router.post('/logout', authenticate, requireCsrf, async (req, res) => {

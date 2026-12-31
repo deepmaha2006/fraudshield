@@ -1,84 +1,11 @@
-// engine/rattle-bridge.js
-// Unified bridge: probe, RDAP, and netguard — served by the Rattle engine.
-//
-// Canonical source:  smailert-backend/rattle/src/{netguard,probe,rdap}.rt
-//
-// Runtime strategy:
-//   ENGINE=rattle  → spawns the compiled Rattle binary (rattle/bin/engine).
-//   ENGINE=js      → forces the embedded JS fallback below.
-//   default        → tries the binary; falls back to JS silently if not found.
-//
-// The embedded JS fallback is a 1-to-1 copy of the original netguard / probe / rdap
-// logic and is kept here only until the Rattle binary is part of the CI pipeline.
+// engine/network.js: everything that leaves the server while a link is checked.
+//   netguard  only public addresses are contacted, and the address that was checked is the one that is used
+//   probe     name (DNS), certificate (TLS), page and redirects (HTTP), all with limits on time and size
+//   rdap      when the domain was registered, and by whom
 
 'use strict';
 
-const path  = require('path');
-const cp    = require('child_process');
-
-// ─── Rattle subprocess interface ───────────────────────────────────────────────
-
-const RATTLE_BIN = path.join(__dirname, '..', 'rattle', 'bin', 'engine');
-let _rattleAvail = null; // null = unknown, true/false after first check
-
-function rattleAvailable() {
-    if (_rattleAvail !== null) return _rattleAvail;
-    try {
-        require('fs').accessSync(RATTLE_BIN, require('fs').constants.X_OK);
-        _rattleAvail = true;
-    } catch {
-        _rattleAvail = false;
-    }
-    return _rattleAvail;
-}
-
-function useRattle() {
-    const e = process.env.ENGINE;
-    if (e === 'js')     return false;
-    if (e === 'rattle') return true;
-    return rattleAvailable();
-}
-
-const RATTLE_TIMEOUT_MS = 10_000;
-
-function rattleCall(cmd) {
-    return new Promise((resolve, reject) => {
-        const proc = cp.spawn(RATTLE_BIN, [], { stdio: ['pipe', 'pipe', 'inherit'] });
-        let out = '';
-        const timer = setTimeout(() => {
-            proc.kill();
-            reject(new Error('Rattle engine timed out after 10 s'));
-        }, RATTLE_TIMEOUT_MS);
-        proc.stdout.on('data', d => { out += d; });
-        proc.on('error', err => { clearTimeout(timer); reject(err); });
-        proc.on('close', code => {
-            clearTimeout(timer);
-            if (code !== 0) return reject(new Error(`Rattle engine exited ${code}`));
-            try {
-                const parsed = JSON.parse(out.trim());
-                resolve(parsed);
-            } catch (e) {
-                reject(new Error(`Rattle engine returned invalid JSON: ${e.message}`));
-            }
-        });
-        proc.stdin.write(JSON.stringify(cmd) + '\n');
-        proc.stdin.end();
-    });
-}
-
-// rattleCallWithFallback: use this instead of rattleCall for any future rattle-backed export.
-// When ENGINE=rattle but the binary crashes, times out, or returns bad JSON, it logs a
-// warning and re-runs the same work via the inline JS implementation.
-function rattleCallWithFallback(cmd, jsFallback) { // eslint-disable-line no-unused-vars
-    if (!useRattle()) return jsFallback();
-    return rattleCall(cmd).catch(err => {
-        process.stderr.write(`[Smailert] Rattle engine failed (${err.message}), falling back to JS\n`);
-        _rattleAvail = false; // suppress further attempts this process lifetime
-        return jsFallback();
-    });
-}
-
-// ─── Shared helpers (used by both paths) ──────────────────────────────────────
+// ─── Shared helpers ──────────────────────────────────────
 
 function withTimeout(promise, ms, label) {
     let t;
@@ -88,7 +15,7 @@ function withTimeout(promise, ms, label) {
     ]).finally(() => clearTimeout(t));
 }
 
-// ─── Netguard (JS fallback) ────────────────────────────────────────────────────
+// ─── Netguard ────────────────────────────────────────────────────
 
 const dns = require('dns');
 const net = require('net');
@@ -147,7 +74,7 @@ function pinnedLookup(address, family) {
     };
 }
 
-// ─── Probe (JS fallback) ───────────────────────────────────────────────────────
+// ─── Probe ───────────────────────────────────────────────────────
 
 const tls   = require('tls');
 const http  = require('http');
@@ -342,7 +269,7 @@ async function probeHttp(startUrl) {
     return { chain, final: null, tooManyRedirects: true };
 }
 
-// ─── RDAP (JS fallback) ────────────────────────────────────────────────────────
+// ─── RDAP ────────────────────────────────────────────────────────
 
 const rdapCache = new Map();
 const RDAP_TTL  = 60 * 60 * 1000;
@@ -431,49 +358,18 @@ function analyseRdap(rdap, domain) {
     return { ageDays, signals };
 }
 
-// ─── Rattle-aware wrappers ─────────────────────────────────────────────────────
-
-async function rattleProbeDns(host, registrable) {
-    if (!useRattle()) return probeDns(host, registrable);
-    const r = await rattleCall({ cmd: 'probe', url: `https://${host}`, host, registrable });
-    if (!r.ok) throw new Error(r.error);
-    return r.result.dns;
-}
-
-async function rattleProbeHttp(startUrl) {
-    if (!useRattle()) return probeHttp(startUrl);
-    const r = await rattleCall({ cmd: 'probe', url: String(startUrl), host: new URL(String(startUrl)).hostname, registrable: '' });
-    if (!r.ok) throw new Error(r.error);
-    return r.result;
-}
-
-async function rattleProbeTls(host, port) {
-    if (!useRattle()) return probeTls(host, port);
-    // Rattle probe includes TLS; extract from result.
-    const r = await rattleCall({ cmd: 'probe', url: `https://${host}`, host, registrable: '' });
-    if (!r.ok) throw new Error(r.error);
-    return r.result.tls || null;
-}
-
-async function rattleLookupRdap(domain) {
-    if (!useRattle()) return lookupRdap(domain);
-    const r = await rattleCall({ cmd: 'rdap', domain });
-    if (!r.ok) throw new Error(r.error);
-    return r.result;
-}
-
 module.exports = {
     // netguard
     isPrivateIp, resolvePublic, pinnedLookup, BlockedAddressError,
     // probe
-    probeDns:  rattleProbeDns,
-    probeTls:  rattleProbeTls,
-    probeHttp: rattleProbeHttp,
+    probeDns,
+    probeTls,
+    probeHttp,
     withTimeout,
     decodeBody,
     assertWebPort,
     MAX_DECODED,
     // rdap
-    lookupRdap:  rattleLookupRdap,
+    lookupRdap,
     analyseRdap,
 };
