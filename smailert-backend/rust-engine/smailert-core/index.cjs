@@ -1,5 +1,15 @@
 // Loads the native module built by `rust-anything build`.
-const native = require('./smailert_core.node')
+// On production Linux (Vercel), load the platform-specific binary from binaries/.
+// Falls back to the local dev build (smailert_core.node, Windows).
+const { platform, arch } = process
+function _abi() {
+  if (platform === 'win32') return '-msvc'
+  if (platform !== 'linux') return ''
+  try { return process.report.getReport().header.glibcVersionRuntime ? '-gnu' : '-musl' } catch { return '-gnu' }
+}
+let native
+try { native = require(`./binaries/${platform}-${arch}${_abi()}.node`) } catch (_) {}
+if (!native) native = require('./smailert_core.node')
 
 // Structured values cross as JSON text. JSON has no `undefined`, NaN, -0, bigint, Date, Map, Set
 // or bytes, and Rust strings no lone surrogates: those travel as one-key marker objects

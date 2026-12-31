@@ -1,5 +1,6 @@
 target/
 *.node
+!binaries/*.node
 pkg/
 .rust-anything/
 *.so

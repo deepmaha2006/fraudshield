@@ -1,0 +1,20 @@
+{
+  "schema": "rust-anything/package@1",
+  "kind": "napi",
+  "name": "smailert-core",
+  "version": "1.0.0",
+  "files": [
+    "binding.cjs",
+    "native.cjs",
+    "index.cjs",
+    "npm/darwin-arm64/package.json",
+    "npm/darwin-x64/package.json",
+    "npm/linux-x64-gnu/package.json",
+    "npm/linux-arm64-gnu/package.json",
+    "npm/win32-x64-msvc/package.json",
+    "package.json",
+    ".gitignore",
+    "npm/win32-x64-msvc/smailert_core.win32-x64-msvc.node",
+    ".github/workflows/smailert-core-npm.yml"
+  ]
+}

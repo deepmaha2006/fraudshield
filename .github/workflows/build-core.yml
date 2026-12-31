@@ -1,0 +1,60 @@
+name: Build smailert-core (Linux)
+
+on:
+  push:
+    branches: [main, feat/rust-engine]
+    paths:
+      - 'smailert-backend/rust-engine/smailert-core/src/**'
+      - 'smailert-backend/rust-engine/smailert-core/Cargo.toml'
+      - 'smailert-backend/rust-engine/smailert-core/Cargo.lock'
+      - 'smailert-backend/rust-engine/smailert-core/build.rs'
+      - '.github/workflows/build-core.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux x64 binary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.97
+
+      - name: Cache Cargo registry + build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            smailert-backend/rust-engine/smailert-core/target
+          key: smailert-core-linux-x64-${{ hashFiles('smailert-backend/rust-engine/smailert-core/Cargo.lock') }}
+          restore-keys: smailert-core-linux-x64-
+
+      - name: Build release binary
+        working-directory: smailert-backend/rust-engine/smailert-core
+        run: cargo build --release
+
+      - name: Copy binary to binaries/
+        run: |
+          mkdir -p smailert-backend/rust-engine/smailert-core/binaries
+          cp smailert-backend/rust-engine/smailert-core/target/release/libsmailert_core.so \
+             smailert-backend/rust-engine/smailert-core/binaries/linux-x64-gnu.node
+
+      - name: Commit binary if changed
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add smailert-backend/rust-engine/smailert-core/binaries/linux-x64-gnu.node
+          if git diff --staged --quiet; then
+            echo "Binary unchanged, nothing to commit"
+          else
+            git commit -m "build: update Linux smailert-core binary [skip ci]"
+            git push
+          fi
