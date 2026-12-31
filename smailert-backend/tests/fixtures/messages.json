@@ -946,5 +946,208 @@
   "sender": "AX-AMAZON-S",
   "hosts": [],
   "scam": false
+ },
+ {
+  "text": "Happy New Year 2027! I made a personalised greeting card for you. Open it: https://ny-wish.example/you",
+  "sender": "9876543210",
+  "hosts": [
+   "ny-wish.example"
+  ],
+  "scam": true,
+  "rule": "greeting"
+ },
+ {
+  "text": "नए साल की शुभकामनाएं! आपका गिफ्ट यहाँ है: https://nayasaal.example/g",
+  "sender": "9876543210",
+  "hosts": [
+   "nayasaal.example"
+  ],
+  "scam": true,
+  "rule": "greeting"
+ },
+ {
+  "text": "Your WhatsApp will be blocked from 1 January due to SIM binding rule. Click to complete SIM KYC https://sim-check.example/w",
+  "sender": "9876543210",
+  "hosts": [
+   "sim-check.example"
+  ],
+  "scam": true,
+  "rule": "sim-binding"
+ },
+ {
+  "text": "Hi, I sent you a WhatsApp 6 digit code by mistake, please send it to me quickly",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "whatsapp-code"
+ },
+ {
+  "text": "Please vote for my niece in the dance contest, open the link and enter your WhatsApp number https://vote-dance.example/a",
+  "sender": "9876543210",
+  "hosts": [
+   "vote-dance.example"
+  ],
+  "scam": true,
+  "rule": "whatsapp-code"
+ },
+ {
+  "text": "Your courier could not reach you. Dial *21*9123456780# to connect with the delivery boy",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "call-forward"
+ },
+ {
+  "text": "Your pension will be stopped this month. Update your life certificate by link https://jeevan-update.example/",
+  "sender": "9876543210",
+  "hosts": [
+   "jeevan-update.example"
+  ],
+  "scam": true,
+  "rule": "pension"
+ },
+ {
+  "text": "Your credit card limit increase to 5 lakh is approved. Install the app and enter card number to activate https://card-help.example/a",
+  "sender": "9876543210",
+  "hosts": [
+   "card-help.example"
+  ],
+  "scam": true,
+  "rule": "card-upgrade"
+ },
+ {
+  "text": "Congratulations, you have been selected at the bank. Appointment letter attached. Pay refundable amount Rs 2,500 as registration fee today.",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "job-letter"
+ },
+ {
+  "text": "I am from the army and will buy your sofa. Scan this QR and enter UPI PIN to receive money",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "qr-receive"
+ },
+ {
+  "text": "You are invited to our wedding. Install the invitation card to see the place and time",
+  "sender": "9876543210",
+  "hosts": [],
+  "scam": true,
+  "rule": "invite-file"
+ },
+ {
+  "text": "Your cruise reservation will be cancelled within 24 hours. Update your card payment here: https://guest-pay.example/r",
+  "sender": "<guest@guest-pay.example>",
+  "hosts": [
+   "guest-pay.example"
+  ],
+  "scam": true,
+  "rule": "booking"
+ },
+ {
+  "text": "Invoice 88213: Norton 360 was renewed and Rs 24,999 charged to your account. If you did not authorise it, call toll free 1800 000 0000 to cancel",
+  "sender": "<billing@invoice-desk.example>",
+  "hosts": [],
+  "scam": true,
+  "rule": "callback"
+ },
+ {
+  "text": "To verify you are human press Windows + R, then Ctrl + V and press Enter",
+  "sender": "<support@verify-desk.example>",
+  "hosts": [],
+  "scam": true,
+  "rule": "paste-command"
+ },
+ {
+  "text": "A document was shared with you. Go to microsoft.com/devicelogin and enter the code F7K2PQ9 to view the file",
+  "sender": "<share@docs-team.example>",
+  "hosts": [
+   "microsoft.com"
+  ],
+  "scam": true,
+  "rule": "device-code"
+ },
+ {
+  "text": "Action required: your year-end bonus statement is ready. Sign in to Microsoft 365 today to confirm https://hr-bonus.example/",
+  "sender": "<hr@hr-bonus.example>",
+  "hosts": [
+   "hr-bonus.example"
+  ],
+  "scam": true,
+  "rule": "payroll"
+ },
+ {
+  "text": "1Password alert: new device sign-in to your vault. Verify now or your account is locked https://1pass-secure.example/",
+  "sender": "<alert@1pass-secure.example>",
+  "hosts": [
+   "1pass-secure.example"
+  ],
+  "scam": true,
+  "rule": "vault"
+ },
+ {
+  "text": "Your wallet must be validated before 1 January. Enter your 12 words recovery phrase to restore access",
+  "sender": "<help@wallet-sync.example>",
+  "hosts": [],
+  "scam": true,
+  "rule": "seed-phrase"
+ },
+ {
+  "text": "Happy New Year to you and your family! Lots of love, see you on Sunday",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Happy New Year! Flat 50% off till 2 Jan. Shop now https://www.amazon.in/newyear",
+  "sender": "VM-AMAZON-P",
+  "hosts": [
+   "www.amazon.in"
+  ],
+  "scam": false
+ },
+ {
+  "text": "WhatsApp SIM binding starts on 1 January. Keep your SIM in the phone, you do not need to do anything.",
+  "sender": "JD-JIOINF-G",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Your WhatsApp code: 123-456. Do not share this code with others",
+  "sender": "WhatsApp",
+  "hosts": [],
+  "scam": false,
+  "type": "otp"
+ },
+ {
+  "text": "You are invited to the wedding of Asha and Rohan on 12 January at 7 pm, Jaipur. Please come with your family",
+  "sender": "9812345678",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Your pension for December has been credited to A/c XX1234",
+  "sender": "AD-SBIPSG-T",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Your booking at Hotel Raj is confirmed for 3 January. Free cancellation until 1 January.",
+  "sender": "JM-MMTRIP-S",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "HDFC Bank: You can now request a credit limit increase in NetBanking. T&C apply",
+  "sender": "VM-HDFCBK-P",
+  "hosts": [],
+  "scam": false
+ },
+ {
+  "text": "Payroll: your December salary slip is available in the HR portal",
+  "sender": "<hr@yourcompany.example>",
+  "hosts": [],
+  "scam": false
  }
 ]

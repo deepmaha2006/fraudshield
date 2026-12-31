@@ -6,7 +6,7 @@ window.FTC = (() => {
 
   /** Count a number up (or down) inside an element. */
   function roll(el, to, { from = Number(el.dataset.v) || 0, ms = 900, fmt = n => Math.round(n).toLocaleString() } = {}) {
-    el.dataset.v = to; if (calm || from === to) { el.textContent = fmt(to); return; }
+    el.dataset.v = to; if (calm || from === to || root.classList.contains('warm')) { el.textContent = fmt(to); return; }
     const t0 = performance.now(), run = t => { if (Number(el.dataset.v) !== to) return; const k = clamp((t - t0) / ms), e = 1 - (1 - k) ** 4; el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run);
   }
   /** Text settles out of random characters. */

@@ -51,7 +51,15 @@ test('detection filters offer only values the API knows', () => {
     const api = fs.readFileSync(path.join(dir, '..', 'routes', 'soc.js'), 'utf8');
     for (const select of ['source']) {
         const html = read('detections.html').split(`name="${select}"`)[1].split('</select>')[0];
-        const allowed = all(/'([a-z_]+)'/g, api.split(`].includes(${select})`)[0].split('if ([').at(-1));
+        const allowed = all(/'([a-z_]+)'/g, api.split('.filter(s => [')[1].split('].includes(s)')[0]);
         assert.deepEqual(all(/value="([^"]+)"/g, html).sort(), allowed.sort(), select);
     }
+});
+
+// Browsers keep scripts and styles for a year. A changed file with an old number would never arrive.
+test('the ?v= numbers match the files (npm run stamp)', () => {
+    assert.deepEqual(require('../scripts/stamp').outdated().map(p => p.page), []);
+    const rule = JSON.parse(fs.readFileSync(path.join(dir, '..', 'vercel.json'), 'utf8')).headers.find(h => h.source === '/(css|js)/(.*)');
+    assert.deepEqual(rule.has, [{ type: 'query', key: 'v' }], 'only files with a number may be kept');
+    assert.match(rule.headers[0].value, /immutable/);
 });

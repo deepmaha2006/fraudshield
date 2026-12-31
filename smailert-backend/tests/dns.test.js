@@ -1,11 +1,11 @@
-// Tests for DNS EBUSY / ESERVFAIL retry logic in engine/rattle-bridge.js probeDns.
+// Tests for DNS EBUSY / ESERVFAIL retry logic in engine/network.js probeDns.
 // All assertions are purely synchronous / structural — no real network I/O.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 test('TRANSIENT_DNS_CODES set covers EBUSY, EAI_AGAIN, ESERVFAIL but not ETIMEOUT', () => {
-    // Mirror the set defined in rattle-bridge.js to verify the membership invariants.
+    // Mirror the set defined in network.js to verify the membership invariants.
     const TRANSIENT_DNS_CODES = new Set(['EBUSY', 'EAI_AGAIN', 'ESERVFAIL']);
     assert.ok(TRANSIENT_DNS_CODES.has('EBUSY'),     'EBUSY must trigger resolver retry');
     assert.ok(TRANSIENT_DNS_CODES.has('EAI_AGAIN'), 'EAI_AGAIN must trigger resolver retry');
@@ -59,7 +59,7 @@ test('probeDns retry logic: EBUSY from lookup → resolves to nxdomain when reso
 });
 
 test('probeDns exports exist and function signature is correct', () => {
-    const bridge = require('../engine/rattle-bridge');
+    const bridge = require('../engine/network');
     assert.equal(typeof bridge.probeDns, 'function', 'probeDns must be exported');
     // The function should accept (host, registrable) and return a Promise.
     const p = bridge.probeDns('example.com', 'example.com');

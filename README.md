@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml)
-[![191 tests](https://img.shields.io/badge/tests-191%20passing-brightgreen)](#development)
+[![Tests](https://img.shields.io/badge/tests-passing-brightgreen)](#development)
 [![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/smailert/security/dependabot)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue)](#license)
 [![Node.js ≥22](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs)](https://nodejs.org)
@@ -99,7 +99,6 @@ smailert/
 │   │   ├── integrations.js     Gmail + Android pairing, ingest
 │   │   └── soc.js              Detections, live feed, reports, cron
 │   ├── scripts/                Operator CLI tools (migrate, check, rotate keys)
-│   ├── rattle/                 Formally verified Rattle port of the engine
 │   ├── public/                 Frontend (plain HTML + CSS + JS, no build step)
 │   │   ├── index.html          Landing page (globe, 3D phone, scanner, quiz)
 │   │   ├── dashboard.html      SOC overview + live radar feed

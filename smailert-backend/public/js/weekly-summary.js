@@ -35,10 +35,10 @@
 
     async function load() {
         const days = Number($('days').value);
-        const [r, prev] = await Promise.all([
-            FS.api(`/report?days=${days}`),
-            FS.api(`/report?days=${days}&before=${days}`),
-        ]);
+        await FS.view(`/report?days=${days}&compare=1`, r => { if (Number($('days').value) === days) draw(r, days); }, ['from', 'to']);
+    }
+    function draw(r, days) {
+        const prev = r.previous;
         $('period').textContent = `${new Date(r.from).toLocaleDateString()} – ${new Date(r.to).toLocaleDateString()} · generated ${fmtTime(r.to)}`;
         const cmp = (curr, p) => `${delta(curr, p)} vs prev period`;
         $('kpis').innerHTML = [

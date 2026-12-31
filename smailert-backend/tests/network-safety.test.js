@@ -1,44 +1,7 @@
-// Rattle safety properties (Fix 4).
-// Verifies the JS fallback, timeout, bad-JSON handling, and the
-// "both stages failed → suspicious" verdict guard in engine/index.js.
+// When the network cannot be asked, a link must not be called fine.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-
-// ── rattle-bridge: JS fallback when ENGINE unset (binary absent) ─────────────
-
-test('rattle-bridge exports isPrivateIp, resolvePublic, decodeBody, assertWebPort, MAX_DECODED', () => {
-    const bridge = require('../engine/rattle-bridge');
-    assert.equal(typeof bridge.isPrivateIp, 'function');
-    assert.equal(typeof bridge.resolvePublic, 'function');
-    assert.equal(typeof bridge.decodeBody, 'function');
-    assert.equal(typeof bridge.assertWebPort, 'function');
-    assert.ok(bridge.MAX_DECODED > 0, 'MAX_DECODED should be a positive number');
-});
-
-test('rattle-bridge uses JS when ENGINE is not set (no binary in test env)', () => {
-    const savedEngine = process.env.ENGINE;
-    delete process.env.ENGINE;
-    try {
-        const bridge = require('../engine/rattle-bridge');
-        // isPrivateIp is the JS implementation; calling it should not throw.
-        assert.equal(bridge.isPrivateIp('127.0.0.1'), true);
-        assert.equal(bridge.isPrivateIp('8.8.8.8'), false);
-    } finally {
-        if (savedEngine !== undefined) process.env.ENGINE = savedEngine;
-    }
-});
-
-test('rattle-bridge uses JS when ENGINE=js is set', () => {
-    const savedEngine = process.env.ENGINE;
-    process.env.ENGINE = 'js';
-    try {
-        const bridge = require('../engine/rattle-bridge');
-        assert.equal(bridge.isPrivateIp('10.0.0.1'), true);
-    } finally {
-        if (savedEngine !== undefined) process.env.ENGINE = savedEngine; else delete process.env.ENGINE;
-    }
-});
 
 // ── engine index: verdicts under partial / failed stages ─────────────────────
 

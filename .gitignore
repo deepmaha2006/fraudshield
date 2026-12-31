@@ -33,8 +33,6 @@ node_modules/
 coverage/
 .wrangler/
 .dev.vars*
-smailert-backend/rattle/target/
-smailert-backend/rattle/bin/
 android-companion/.gradle/
 android-companion/build/
 android-companion/app/build/

@@ -184,3 +184,13 @@
 .rx { margin-top: 30px; border-block: 2px solid var(--ink); } .rx > summary { display: flex; justify-content: space-between; align-items: center; min-height: 58px; margin: 0 !important; cursor: pointer; list-style: none; } .rx > summary::-webkit-details-marker { display: none; } .rx > summary::after { content: '+'; font-size: 26px; color: #C43100; } .rx[open] > summary::after { content: '–'; } .rx[open] { padding-bottom: 24px; } .console .rh { text-transform: none; }
 .drawer { width: min(720px, 100vw); } .drawer .rv { grid-template-columns: 170px minmax(0, 1fr); } .rv-l, .drawer .rv-l { display: block; } .drawer .rv h3 { font-size: 40px; } .drawer-head { justify-content: flex-end; } .drawer-x svg { width: 18px; margin-right: 6px; } .drawer-on { overflow: hidden; }
 @media (max-width: 767px) { .rv-l { min-width: 0; } }
+
+/* ── switching between the tabs: the old page stays until the new one is ready, the header does not move */
+@view-transition { navigation: auto; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .14s; }
+.console-bar { view-transition-name: bar; } ::view-transition-group(bar), ::view-transition-old(bar), ::view-transition-new(bar) { animation-duration: .01s; }
+/* seen before in this tab: everything is in its place at once. Live effects (radar, wires, dot) go on. */
+.warm :is(.cx-k, main .cx-row:not(.fresh), .cx-bar i, #trend .ln, #trend .ar, #trend a, main .riskbar .fill, .bars-stack i, #history tr) { animation: none; }
+.warm .console-nav a[aria-current="page"] > svg { animation: none; } .warm .console-nav a::after { transition: none; }
+.calm::view-transition-group(*), .calm::view-transition-old(*), .calm::view-transition-new(*) { animation: none; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

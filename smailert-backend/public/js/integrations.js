@@ -204,9 +204,7 @@
     FS.on('stream', s => logEvent(`stream · ${s}`));
 
     async function load() {
-        state = await FS.api('/integrations');
-        renderGmail();
-        renderDevices();
+        await FS.view('/integrations', s => { state = s; renderGmail(); renderDevices(); });
     }
     load().catch(err => FS.toast(err.message, 'error'));
 })();

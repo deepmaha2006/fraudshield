@@ -155,20 +155,20 @@
 
     // ---- recent checks: links, messages and screenshots together
     async function loadHistory() {
-        const [a, b] = await Promise.all(['manual', 'screenshot'].map(s => FS.api(`/detections?source=${s}&limit=8`)));
-        const items = [...a.items, ...b.items].sort((x, y) => y.id - x.id).slice(0, 8);
-        $('history').innerHTML = items.map((d, i) => Report.row(d, i)).join('') || '<li class="cx-empty">Nothing checked yet. Try a sample above.</li>';
+        await FS.view('/detections?source=manual,screenshot&limit=8', d => { $('history').innerHTML = d.items.map((d, i) => Report.row(d, i)).join('') || '<li class="cx-empty">Nothing checked yet. Try a sample above.</li>'; });
     }
     $('history').addEventListener('click', e => { const li = e.target.closest('.cx-row'); if (li) Drawer.open(li.dataset.id); });
     Drawer.onStatus(() => loadHistory().catch(() => {}));
 
     // ---- what the checks know: the scam types, and how fresh the lists are
     async function loadScams() {
-        const k = await FS.api('/scams');
+        await FS.view('/scams', drawScams);
+    }
+    $('scams-all').addEventListener('click', () => { $('known').classList.add('all'); $('scams').children[6].firstChild.focus(); });
+    function drawScams(k) {
         $('scams').innerHTML = k.scams.map(s => `<details><summary>${esc(s.name)}</summary><p>${esc(s.what)}</p><p>${esc(s.how)}</p></details>`).join('');
         const day = iso => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
         $('known-note').textContent = `Scam types updated ${day(k.updated)}.${k.sites ? ` ${k.sites.toLocaleString()} known scam sites, last updated ${day(k.checkedAt)}.` : ''}`;
-        $('scams-all').addEventListener('click', () => { $('known').classList.add('all'); $('scams').children[6].firstChild.focus(); });
         $('known').hidden = false;
     }
 

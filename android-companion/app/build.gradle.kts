@@ -12,8 +12,10 @@ android {
         minSdk = 26 // Android 8
         targetSdk = 34
         // Raise versionCode for every release: Android refuses to install an older number over a newer one.
-        versionCode = 26
-        versionName = "2.6"
+        // The visible version starts at 1.0.0 for the launch. The number below may never go back: phones with test
+        // version 2.5 (25) could not update otherwise.
+        versionCode = 100
+        versionName = "1.0.0"
     }
 
     // CI passes an absolute path. A relative one would be looked up inside app/, which is how the

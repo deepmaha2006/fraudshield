@@ -5,6 +5,7 @@
 const nodemailer = require('nodemailer');
 const config = require('./lib/config');
 const { log } = require('./lib/logger');
+const { scamById } = require('./engine/scams');
 
 const ALERT_HEADER = 'X-Smailert-Alert';
 
@@ -36,7 +37,7 @@ if (!config.isTest) {
     else if (m.transport === 'smtp') log.info('mail.configured', { transport: 'smtp', host: m.smtpHost, port: m.smtpPort, secure: [465, 2465].includes(m.smtpPort) });
     else log.warn('mail.not_configured', { transport: m.transport });
 }
-const fromAddress = () => `"Smailert SOC" <${config.mail.from || 'no-reply@smailert.invalid'}>`;
+const fromAddress = () => `"Smailert Alerts" <${config.mail.from || 'no-reply@smailert.invalid'}>`;
 // eslint-disable-next-line no-control-regex -- deliberately strips control characters (log/header injection defence)
 const oneLine = s => String(s ?? '').replace(/[\r\n\u0000-\u001f]+/g, ' ').trim();
 
@@ -56,46 +57,71 @@ async function send(msg, kind) {
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const defang = s => String(s ?? '').replace(/^http/i, 'hxxp').replace(/\./g, '[.]');
 
-const SOURCE_LABEL = { manual: 'Manual investigation', screenshot: 'Screenshot OCR', gmail: 'Gmail inbox', sms: 'Android SMS' };
-const SEV_COLOR = { critical: '#dc2626', high: '#ea580c', medium: '#ca8a04', low: '#2563eb', info: '#64748b', trust: '#16a34a' };
+const WHERE = {
+    gmail: ['in your Gmail', 'आपके Gmail में'], sms: ['in your SMS', 'आपके SMS में'],
+    screenshot: ['in your screenshot', 'आपके स्क्रीनशॉट में'], manual: ['in what you checked', 'आपकी जाँच में'],
+};
+const DONT = [
+    ['Do not open the link or the file, do not reply and do not call back.', 'लिंक या फ़ाइल न खोलें, जवाब न दें और कॉल न करें।'],
+    ['Never tell anyone your OTP, PIN, CVV or password. No bank or office needs them.', 'OTP, PIN, CVV या पासवर्ड किसी को न बताएँ। किसी बैंक या दफ़्तर को इनकी ज़रूरत नहीं होती।'],
+    ['Delete the message and block the sender.', 'संदेश हटा दें और भेजने वाले को ब्लॉक करें।'],
+];
 
+// Mail programs turn addresses into links by themselves. Broken up like this they cannot be clicked; full stops stay.
+const breakLinks = s => String(s ?? '').replace(/http(s?):\/\//gi, 'hxxp$1://').replace(/(\S)\.(?=[\p{L}\p{N}])/gu, '$1[.]');
+
+/** The warning, in English and Hindi, in words that anybody understands. No link of the scam can be clicked. */
 async function sendHighRiskAlert(user, detection, report) {
-    const indicators = (report.signals || []).filter(s => s.weight > 0).slice(0, 6).map(s => `
-        <tr>
-          <td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;font:600 11px monospace;color:${SEV_COLOR[s.severity] || '#334155'};text-transform:uppercase;white-space:nowrap">${esc(s.severity)}</td>
-          <td style="padding:6px 10px;border-bottom:1px solid #e5e7eb;font:13px Arial,sans-serif;color:#0f172a"><b>${esc(s.label)}</b><br><span style="color:#475569">${esc(defang(s.detail).slice(0, 240))}</span></td>
-        </tr>`).join('');
+    const scam = report.about?.scam && scamById(report.about.scam.id);
+    const en = scam?.name || 'Dangerous message', hi = scam?.hi?.name || 'ख़तरनाक संदेश';
+    const [whereEn, whereHi] = WHERE[detection.source] || WHERE.manual;
+    const what = scam?.what || 'It shows several signs of a scam.', whatHi = scam?.hi?.what || 'इसमें धोखाधड़ी के कई संकेत मिले हैं।';
+    const quote = breakLinks(oneLine(detection.subject || detection.snippet || detection.target)).slice(0, 160);
+    const from = breakLinks(oneLine(detection.sender)).slice(0, 120);
+    const why = (report.about?.why || []).slice(0, 3);
+    const settings = `${config.publicBaseUrl}/profile.html`, open = `${config.publicBaseUrl}/detections.html?open=${Number(detection.id)}`;
+    const name = oneLine(user.full_name).split(' ')[0];
 
-    const html = `
-    <div style="max-width:640px;margin:auto;font-family:Arial,sans-serif;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden">
-      <div style="background:#0b1220;color:#e2e8f0;padding:18px 22px">
-        <div style="font:600 11px monospace;letter-spacing:.12em;color:#22d3ee">SMAILERT SOC · DETECTION #${esc(detection.id)}</div>
-        <div style="font-size:20px;font-weight:700;margin-top:6px">${esc(detection.verdict.toUpperCase())} — risk ${esc(detection.risk)}/100</div>
+    const part = (lang, hello, lead, about, steps, paid) => `
+        <div lang="${lang}" style="padding:22px 24px 8px">
+          <p style="margin:0 0 10px;font-size:16px">${esc(hello)}</p>
+          <p style="margin:0 0 10px;font-size:18px;line-height:1.5"><b>${esc(lead)}</b></p>
+          <p style="margin:0 0 14px;font-size:16px;line-height:1.6">${esc(about)}</p>
+          <ol style="margin:0 0 14px;padding-left:22px;font-size:16px;line-height:1.65">${steps.map(t => `<li style="margin-bottom:4px">${esc(t)}</li>`).join('')}</ol>
+          <p style="margin:0 0 12px;padding:12px 14px;background:#FFF3D6;border-left:4px solid #F5B544;font-size:16px;line-height:1.6">${esc(paid)}</p>
+        </div>`;
+    const html = `<!DOCTYPE html><html><body style="margin:0;padding:16px;background:#F1F2F6">
+    <div style="max-width:600px;margin:auto;background:#fff;color:#0F1114;font-family:Arial,'Noto Sans Devanagari',sans-serif;border:1px solid #D5D8E2">
+      <div style="background:#0F1114;color:#fff;padding:20px 24px">
+        <div style="font-size:15px;color:#F5B544;font-weight:bold">Smailert</div>
+        <div style="font-size:23px;line-height:1.3;font-weight:bold;margin-top:8px">Likely scam: ${esc(en)}</div>
+        <div lang="hi" style="font-size:19px;line-height:1.45;margin-top:4px">धोखाधड़ी की चेतावनी: ${esc(hi)}</div>
       </div>
-      <div style="padding:20px 22px;color:#0f172a">
-        <p style="margin:0 0 12px">Hello ${esc(user.full_name || '')}, a high-risk item was detected and logged to your console.</p>
-        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px">
-          <tr><td style="padding:4px 0;color:#64748b;width:110px">Source</td><td>${esc(SOURCE_LABEL[detection.source] || detection.source)}</td></tr>
-          ${detection.sender ? `<tr><td style="padding:4px 0;color:#64748b">Sender</td><td>${esc(detection.sender)}</td></tr>` : ''}
-          ${detection.subject ? `<tr><td style="padding:4px 0;color:#64748b">Subject</td><td>${esc(detection.subject)}</td></tr>` : ''}
-          <tr><td style="padding:4px 0;color:#64748b">Target</td><td style="font-family:monospace">${esc(defang(detection.target).slice(0, 200))}</td></tr>
-          <tr><td style="padding:4px 0;color:#64748b">Confidence</td><td>${esc(detection.confidence)}%</td></tr>
-        </table>
-        <div style="font:600 11px monospace;letter-spacing:.1em;color:#64748b;margin-bottom:6px">TOP INDICATORS</div>
-        <table style="width:100%;border-collapse:collapse">${indicators}</table>
-        <div style="margin-top:18px;padding:12px 14px;background:#fef2f2;border-left:4px solid #dc2626;font-size:13px">
-          Do not open the link, reply, call back, or share OTPs / PINs. Delete the message and block the sender.
-        </div>
+      <div style="padding:16px 24px;background:#FFE9E2;font-size:15px;line-height:1.6">
+        ${from ? `<div>From / भेजने वाला: <b>${esc(from)}</b></div>` : ''}
+        <div>Message / संदेश: <b>${esc(quote)}</b></div>
+        <div>Risk / ख़तरा: <b>${Number(detection.risk)} / 100</b></div>
       </div>
-      <div style="background:#f1f5f9;color:#64748b;font-size:11px;padding:12px 22px">Links in this alert are defanged (hxxp, [.]) on purpose. You receive this because high-risk alerts are enabled in your Smailert settings. <a href="${esc(config.publicBaseUrl)}/profile.html" style="color:#0e7490">Manage alert preferences</a>.</div>
-    </div>`;
+      ${part('en', name ? `Hello ${name},` : 'Hello,', `We found a message ${whereEn} that is very likely a scam.`, what, DONT.map(d => d[0]), 'Already paid or shared something? Call your bank and the cyber crime helpline 1930 right away, or report it at cybercrime.gov.in.')}
+      ${why.length ? `<div style="padding:0 24px 12px;font-size:15px;line-height:1.6">Why we warn you:<ul style="margin:4px 0 0;padding-left:20px">${why.map(w => `<li>${esc(breakLinks(w))}</li>`).join('')}</ul></div>` : ''}
+      <div style="border-top:1px solid #D5D8E2"></div>
+      ${part('hi', name ? `नमस्ते ${name},` : 'नमस्ते,', `हमें ${whereHi} एक संदेश मिला है। इसके धोखाधड़ी होने की पूरी आशंका है।`, whatHi, DONT.map(d => d[1]), 'पैसे भेज दिए या जानकारी दे दी? तुरंत अपने बैंक और साइबर क्राइम हेल्पलाइन 1930 पर कॉल करें, या cybercrime.gov.in पर शिकायत करें।')}
+      <div style="padding:6px 24px 24px"><a href="${esc(open)}" style="display:inline-block;background:#0F1114;color:#fff;padding:13px 22px;font-size:16px;font-weight:bold;text-decoration:none">See details in Smailert / पूरी जानकारी देखें</a></div>
+      <div style="background:#F1F2F6;color:#4A4F5C;font-size:13px;line-height:1.6;padding:14px 24px">Smailert never asks for your password, OTP or money. / Smailert कभी पासवर्ड, OTP या पैसे नहीं माँगता।<br>This is an automatic check and can be wrong. / यह जाँच अपने आप होती है और ग़लत भी हो सकती है।<br><a href="${esc(settings)}" style="color:#1A1AE6">Change or stop these e-mails / ये ई-मेल बदलें या बंद करें</a></div>
+    </div></body></html>`;
+
+    const text = [
+        `SMAILERT: LIKELY SCAM (${en})`, from ? `From: ${from}` : null, `Message: ${quote}`, '',
+        what, ...DONT.map((d, i) => `${i + 1}. ${d[0]}`), 'Already paid or shared something? Call your bank and 1930 right away.', '',
+        `धोखाधड़ी की चेतावनी: ${hi}`, whatHi, ...DONT.map((d, i) => `${i + 1}. ${d[1]}`), 'पैसे भेज दिए या जानकारी दे दी? तुरंत अपने बैंक और 1930 पर कॉल करें।', '',
+        `Details / जानकारी: ${open}`, `Stop these e-mails / ई-मेल बंद करें: ${settings}`,
+    ].filter(l => l !== null).join('\n');
 
     return send({
         to: user.email,
-        subject: `[Smailert] ${detection.verdict.toUpperCase()} ${detection.risk}/100 — ${defang(detection.subject || detection.target || '').slice(0, 60)}`,
-        html,
+        subject: `Scam warning: ${en} | धोखाधड़ी की चेतावनी`,
+        html, text,
         headers: { [ALERT_HEADER]: '1' },
     }, 'alert');
 }
