@@ -740,6 +740,7 @@ pub fn normalise_url(input: serde_json::Value) -> Result<serde_json::Value, Stri
     // read .href. We include it so the composition works correctly across the napi bridge.
     let u = normalise_url_str(&s)?;
     Ok(json!({ "href": u.as_str() }))
+}
 
 fn script_of(ch: char) -> &'static str {
     let cp = ch as u32;
