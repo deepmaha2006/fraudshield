@@ -40,6 +40,12 @@ module.exports = [
         languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
     },
     {
+        // rust-anything enabled blocks assign native exports to existing function names.
+        // This is intentional and correct; suppressing for the engine directory only.
+        files: ['engine/**/*.js'],
+        rules: { 'no-func-assign': 'off' },
+    },
+    {
         // Operator CLI scripts take paths from the operator by design.
         files: ['scripts/**/*.js'],
         rules: { 'security/detect-non-literal-fs-filename': 'off' },
