@@ -24,7 +24,7 @@ publicsuffix = { version = "2", features = ["anycase"] }
 idna = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "net"] }
 reqwest = { version = "0.12", features = ["rustls-tls", "gzip", "brotli", "deflate", "json"], default-features = false }
-hickory-resolver = { version = "0.25", features = ["tokio", "system-config"] }
+hickory-resolver = { version = "0.26", features = ["tokio", "system-config"] }
 rustls = { version = "0.23", features = ["ring"] }
 rustls-pki-types = "1"
 tokio-rustls = "0.26"
