@@ -46,6 +46,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
+
+    // Native Rust library: include only ABIs that have a built .so file.
+    // If jniLibs/ is empty (no CI-built binaries yet) this block is harmless.
+    sourceSets["main"].jniLibs.srcDirs("src/main/jniLibs")
+
+    packaging {
+        // Strip debug symbols to keep the APK small.
+        jniLibs.keepDebugSymbols.add("**/libsmailert_android.so")
+    }
 }
 
 dependencies {

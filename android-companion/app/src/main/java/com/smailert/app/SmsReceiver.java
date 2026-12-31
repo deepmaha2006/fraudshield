@@ -25,7 +25,15 @@ public class SmsReceiver extends BroadcastReceiver {
         for (Map.Entry<String, StringBuilder> e : bySender.entrySet()) {
             String body = e.getValue().toString().trim();
             if (body.isEmpty() || Site.isCodeOnly(body)) continue; // a plain OTP stays on the phone
-            if (Store.claim(c, Site.key(e.getKey(), body))) AlertJob.sendSms(c, e.getKey(), AlertJob.cut(Site.hideCodes(body)), System.currentTimeMillis());
+            String sender = e.getKey();
+            if (Store.claim(c, Site.key(sender, body))) {
+                // Offline pre-screen: show an immediate local alert for obvious scams
+                // while the server verdict is fetched in the background.
+                if (SmailertNative.shouldAlertLocally(body, sender)) {
+                    Alerts.showLocalPrescreen(c, sender, AlertJob.cut(Site.hideCodes(body)));
+                }
+                AlertJob.sendSms(c, sender, AlertJob.cut(Site.hideCodes(body)), System.currentTimeMillis());
+            }
         }
     }
 }

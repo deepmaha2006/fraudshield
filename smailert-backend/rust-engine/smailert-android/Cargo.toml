@@ -1,0 +1,24 @@
+[package]
+name = "smailert-android"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+description = "Offline SMS analysis JNI library for Android — pure text detection, no network"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = { version = "0.21", default-features = false }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+fancy-regex = "0.14"
+unicode-normalization = "0.1"
+regex = "1"
+chrono = { version = "0.4" }
+
+[profile.release]
+lto = true
+opt-level = "z"
+strip = true
+panic = "abort"

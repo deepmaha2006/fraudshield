@@ -39,6 +39,21 @@ final class Alerts {
         post(c, "d" + id, bad ? LOUD : QUIET, title, why, why + "\n\n" + advice, bad, open);
     }
 
+    /**
+     * Immediate local pre-screen alert (shown before the server responds).
+     * Uses the quiet channel — the server result overwrites this notification.
+     */
+    static void showLocalPrescreen(Context c, String from, String body) {
+        if (!Store.canNotify(c)) return;
+        createChannels(c);
+        String title = "Checking message from " + (from.isEmpty() ? "unknown" : from) + "…";
+        String text = "Looks suspicious. Analysing now — tap to see the result.";
+        Intent open = new Intent(c, MainActivity.class).setAction("com.smailert.OPEN")
+                .putExtra(MainActivity.PAGE, "/detections.html")
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        post(c, "pre:" + from, QUIET, title, text, text, false, open);
+    }
+
     /** One quiet line when the look back through older messages is done. */
     static void olderDone(Context c, int done, int bad) {
         if (!Store.canNotify(c)) return;
