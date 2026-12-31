@@ -111,7 +111,28 @@
         e.preventDefault();
         const text = msg.value.trim();
         if (!text) { msg.focus(); return; }
-        run($('msg-submit'), 'message', () => FS.api('/analyze/message', { method: 'POST', body: { text, sender: $('msg-sender').value.trim() || undefined } }));
+        const sender = $('msg-sender').value.trim() || undefined;
+        // Start local wasm pre-screen in parallel with the server call.
+        // If wasm returns suspicious/malicious before the server, show a provisional note.
+        let prescreenDone = false;
+        const prescreenNote = $('msg-prescreen');
+        if (prescreenNote) prescreenNote.classList.add('hidden');
+        window.SmWasm?.analyzeMessage(text, sender ?? '').then(r => {
+            if (prescreenDone || !r) return;
+            if ((r.verdict === 'suspicious' || r.verdict === 'malicious') && prescreenNote) {
+                prescreenNote.textContent = r.verdict === 'malicious'
+                    ? 'This message looks dangerous. Full analysis running…'
+                    : 'This message looks suspicious. Full analysis running…';
+                prescreenNote.className = `callout ${r.verdict === 'malicious' ? 'danger' : 'warn'}`;
+                prescreenNote.removeAttribute('hidden');
+                prescreenNote.classList.remove('hidden');
+            }
+        }).catch(() => {});
+        run($('msg-submit'), 'message', () => {
+            prescreenDone = true;
+            if (prescreenNote) prescreenNote.classList.add('hidden');
+            return FS.api('/analyze/message', { method: 'POST', body: { text, sender } });
+        });
     });
 
     // ---- screenshot: click, drop or paste

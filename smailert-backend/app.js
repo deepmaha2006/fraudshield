@@ -25,7 +25,9 @@ function createApp() {
             useDefaults: false,
             directives: {
                 defaultSrc: ["'self'"],
-                scriptSrc: ["'self'", 'https://challenges.cloudflare.com'],
+                // 'wasm-unsafe-eval' is required for WebAssembly compilation in modern browsers.
+                // It permits only wasm evaluation, not arbitrary eval() or Function() calls.
+                scriptSrc: ["'self'", 'https://challenges.cloudflare.com', "'wasm-unsafe-eval'"],
                 // Inline style attributes are used for computed widths/colours; no inline scripts are allowed.
                 styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
                 fontSrc: ["'self'", 'https://fonts.gstatic.com'],
