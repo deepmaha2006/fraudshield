@@ -63,7 +63,7 @@ jobs:
           for f in out/*.apk; do "$TOOLS/apksigner" verify --verbose "$f"; "$TOOLS/zipalign" -c 4 "$f"; done
           (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: apk
           path: out/
