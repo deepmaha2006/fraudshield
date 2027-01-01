@@ -2162,7 +2162,9 @@ pub async fn probe_http(start_url: serde_json::Value) -> Result<serde_json::Valu
     for _ in 0..=8 {
         // SSRF guard — mirrors JS fetchOnce: resolvePublic then assertWebPort
         {
-            let host = current.host_str().unwrap_or("").to_string();
+            // url crate returns IPv6 hosts with brackets, e.g. "[::1]" — strip them for IpAddr parse
+            let host_raw = current.host_str().unwrap_or("").to_string();
+            let host = host_raw.trim_matches(|c: char| c == '[' || c == ']').to_string();
             if host.is_empty() {
                 return Err("Error: invalid URL (no host)".to_string());
             }
