@@ -1904,7 +1904,8 @@ pub async fn resolve_public(hostname: serde_json::Value) -> Result<serde_json::V
     use hickory_resolver::TokioResolver;
     let resolver = TokioResolver::builder_tokio()
         .map_err(|e| format!("Error: {e}"))?
-        .build();
+        .build()
+        .map_err(|e| format!("Error: {e}"))?;
     let lookup = resolver
         .lookup_ip(h.as_str())
         .await
@@ -1981,9 +1982,11 @@ pub async fn probe_dns(
         }
     };
     use hickory_resolver::TokioResolver;
+    use hickory_resolver::proto::rr::RData;
     let resolver = TokioResolver::builder_tokio()
         .map_err(|e| format!("Error: {e}"))?
-        .build();
+        .build()
+        .map_err(|e| format!("Error: {e}"))?;
     let dmarc_name = format!("_dmarc.{reg}");
     let (lookup_result, mx_result, ns_result, txt_result, dmarc_result) = tokio::join!(
         resolver.lookup_ip(h.as_str()),
@@ -2019,19 +2022,30 @@ pub async fn probe_dns(
         .collect();
     let mx: Vec<Value> = mx_result
         .map(|l| {
-            l.iter()
-                .map(|r| Value::String(format!("{} {}", r.preference(), r.exchange())))
+            l.answers()
+                .iter()
+                .filter_map(|r| if let RData::MX(mx) = &r.data { Some(mx) } else { None })
+                .map(|mx| Value::String(format!("{} {}", mx.preference, mx.exchange)))
                 .collect()
         })
         .unwrap_or_default();
     let ns: Vec<Value> = ns_result
-        .map(|l| l.iter().map(|r| Value::String(r.0.to_string())).collect())
+        .map(|l| {
+            l.answers()
+                .iter()
+                .filter_map(|r| if let RData::NS(ns) = &r.data { Some(ns) } else { None })
+                .map(|ns| Value::String(ns.0.to_string()))
+                .collect()
+        })
         .unwrap_or_default();
     let txt_recs: Vec<String> = txt_result
         .map(|l| {
-            l.iter()
-                .map(|r| {
-                    r.iter()
+            l.answers()
+                .iter()
+                .filter_map(|r| if let RData::TXT(txt) = &r.data { Some(txt) } else { None })
+                .map(|txt| {
+                    txt.txt_data
+                        .iter()
                         .flat_map(|s| std::str::from_utf8(s).map(|s| s.to_string()))
                         .collect::<String>()
                 })
@@ -2040,9 +2054,12 @@ pub async fn probe_dns(
         .unwrap_or_default();
     let dmarc_recs: Vec<String> = dmarc_result
         .map(|l| {
-            l.iter()
-                .map(|r| {
-                    r.iter()
+            l.answers()
+                .iter()
+                .filter_map(|r| if let RData::TXT(txt) = &r.data { Some(txt) } else { None })
+                .map(|txt| {
+                    txt.txt_data
+                        .iter()
                         .flat_map(|s| std::str::from_utf8(s).map(|s| s.to_string()))
                         .collect::<String>()
                 })
@@ -2178,7 +2195,8 @@ pub async fn probe_http(start_url: serde_json::Value) -> Result<serde_json::Valu
                 use hickory_resolver::TokioResolver;
                 let resolver = TokioResolver::builder_tokio()
                     .map_err(|e| format!("Error: {e}"))?
-                    .build();
+                    .build()
+                    .map_err(|e| format!("Error: {e}"))?;
                 if let Ok(lookup) = resolver.lookup_ip(host.as_str()).await {
                     for ip in lookup.iter() {
                         let ip_s = ip.to_string();
