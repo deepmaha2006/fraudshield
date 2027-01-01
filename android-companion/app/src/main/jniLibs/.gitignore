@@ -1,0 +1,3 @@
+# Rust .so files are built and committed by CI (build-android.yml).
+# Do not commit these manually.
+*.so

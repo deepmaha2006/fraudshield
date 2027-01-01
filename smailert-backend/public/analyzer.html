@@ -60,6 +60,7 @@
         <label for="msg-sender">Sender, if you know it</label>
         <div class="cx-line"><input type="text" id="msg-sender" maxlength="120" placeholder="Phone number, name or email" autocomplete="off"></div>
         <button class="pill pill-fill" id="msg-submit" type="submit">Check message</button>
+        <p id="msg-prescreen" class="callout hidden" role="status" aria-live="polite"></p>
       </form>
 
       <form id="form-screenshot" data-pane="screenshot" class="hidden" role="tabpanel" aria-labelledby="tab-screenshot">
@@ -92,7 +93,8 @@
 <script src="js/ft-console.js?v=44a9c901fa"></script>
 <script src="js/report.js?v=7f173fc58e"></script>
 <script src="js/drawer.js?v=c032aaaa35"></script>
-<script src="js/analyzer.js?v=8ec9ce0f95"></script>
+<script src="js/wasm-prescreen.js?v=9335fc7f83"></script>
+<script src="js/analyzer.js?v=8450310e5e"></script>
 <i id="page-end" hidden></i>
 </body>
 </html>

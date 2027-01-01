@@ -350,6 +350,8 @@ fn get_advice_patterns() -> &'static Vec<regex::Regex> {
             r"(?i)\bnever\s+asks?\b[^.!\n|]{0,120}",
             r"(?i)(?:otp|pin|cvv|password)[^.!\n|]{0,40}\b(?:share|kisi)[^.!\n|]{0,20}\b(?:na|mat|nahi)\b[^.!\n|]{0,20}",
             r"(?i)[^.!\n|]{0,60}\b(?:share|batay?[ea]?)\s+(?:na|mat|nahi)\b[^.!\n|]{0,20}",
+            r"[^।.!\n]{0,80}(?:न|ना|मत|नहीं)\s*(?:बताए|बताएं|बताना|साझा|शेयर|दें|दीजिए)[^।.!\n]{0,20}",
+            r"[^।.!\n]{0,80}(?:साझा|शेयर)\s*(?:न|ना|मत)\s*कर[^।.!\n]{0,20}",
         ];
         pats.iter().map(|p| regex::Regex::new(p).unwrap()).collect() // INFALLIBLE: each p is a static literal above
     })
@@ -735,11 +737,11 @@ fn normalise_url_str(input: &str) -> Result<url::Url, String> {
 pub fn normalise_url(input: serde_json::Value) -> Result<serde_json::Value, String> {
     // JS: String(input || '').trim() — falsy → "" → invalid
     let s = js_str_or_empty(&input).trim().to_string();
-    // JS normaliseUrl returns a URL object; bridge serializes URL objects as {} (no own enumerable props)
-    // In Node.js, URL objects have no own enumerable properties — JSON.stringify gives {}
-    // So for recording purposes, every successful normaliseUrl returns {}; failures throw.
-    normalise_url_str(&s)?;
-    Ok(json!({}))
+    // JS normaliseUrl returns a URL object. JSON.stringify gives {} (URL has no own enumerable props),
+    // but URL.prototype.href is a getter that works at runtime — callers like analyseLexical(normaliseUrl(u))
+    // read .href. We include it so the composition works correctly across the napi bridge.
+    let u = normalise_url_str(&s)?;
+    Ok(json!({ "href": u.as_str() }))
 }
 
 fn script_of(ch: char) -> &'static str {
@@ -1768,17 +1770,25 @@ pub fn assert_web_port(url: serde_json::Value) -> Result<serde_json::Value, Stri
         .iter()
         .cloned()
         .collect();
+    // JS URL objects serialise through toJSON() → href string via the bridge enc() function.
     // JS: port = Number(url.port) || (url.protocol === 'https:' ? 443 : 80)
-    // For non-objects, properties are undefined → port = NaN → 0, protocol = undefined → 80
     let port = match &url {
         Value::Null => {
             return Err(type_error(
                 "Cannot read properties of null (reading 'port')",
             ));
         }
+        Value::String(s) => {
+            // URL string from toJSON(): parse it to extract port
+            if let Ok(u) = url::Url::parse(s) {
+                let p = u.port().unwrap_or(if u.scheme() == "https" { 443 } else { 80 });
+                p
+            } else {
+                80u16
+            }
+        }
         Value::Object(m) => {
             let p_str = m.get("port").and_then(|v| v.as_str()).unwrap_or("");
-            // protocol is undefined for missing key → not "https:" → 80
             let scheme = m.get("protocol").and_then(|v| v.as_str()).unwrap_or("");
             let p_num = p_str.parse::<u16>().unwrap_or(0);
             if p_num != 0 {
@@ -1789,11 +1799,10 @@ pub fn assert_web_port(url: serde_json::Value) -> Result<serde_json::Value, Stri
                 80u16
             }
         }
-        // Non-null non-object: url.port = undefined → 0, url.protocol = undefined → not "https:" → 80
         _ => 80u16,
     };
     if !allowed.contains(&port) {
-        return Err(format!("Error: Refused to connect to non-web port {port}"));
+        return Err(format!("EBLOCKEDPORT: Refused to connect to non-web port {port}"));
     }
     Ok(Value::Number(port.into()))
 }
@@ -1882,7 +1891,7 @@ pub async fn resolve_public(hostname: serde_json::Value) -> Result<serde_json::V
     if h.parse::<std::net::IpAddr>().is_ok() {
         if is_private_ip_str(&h) {
             return Err(format!(
-                "Error: Refused to connect: {h} resolves to non-public address {h}"
+                "EBLOCKED: Refused to connect: {h} resolves to non-public address {h}"
             ));
         }
         let family = if h.parse::<std::net::Ipv4Addr>().is_ok() {
@@ -1905,7 +1914,7 @@ pub async fn resolve_public(hostname: serde_json::Value) -> Result<serde_json::V
         let ip_str = ip.to_string();
         if is_private_ip_str(&ip_str) {
             return Err(format!(
-                "Error: Refused to connect: {h} resolves to non-public address {ip_str}"
+                "EBLOCKED: Refused to connect: {h} resolves to non-public address {ip_str}"
             ));
         }
         let family = if ip.is_ipv4() { 4 } else { 6 };
@@ -2151,6 +2160,46 @@ pub async fn probe_http(start_url: serde_json::Value) -> Result<serde_json::Valu
     let mut current = start;
     let mut final_res: Option<Value> = None;
     for _ in 0..=8 {
+        // SSRF guard — mirrors JS fetchOnce: resolvePublic then assertWebPort
+        {
+            // url crate returns IPv6 hosts with brackets, e.g. "[::1]" — strip them for IpAddr parse
+            let host_raw = current.host_str().unwrap_or("").to_string();
+            let host = host_raw.trim_matches(|c: char| c == '[' || c == ']').to_string();
+            if host.is_empty() {
+                return Err("Error: invalid URL (no host)".to_string());
+            }
+            if host.parse::<std::net::IpAddr>().is_ok() {
+                if is_private_ip_str(&host) {
+                    return Err(format!(
+                        "EBLOCKED: Refused to connect: {host} resolves to non-public address {host}"
+                    ));
+                }
+            } else {
+                use hickory_resolver::TokioResolver;
+                let resolver = TokioResolver::builder_tokio()
+                    .map_err(|e| format!("Error: {e}"))?
+                    .build();
+                if let Ok(lookup) = resolver.lookup_ip(host.as_str()).await {
+                    for ip in lookup.iter() {
+                        let ip_s = ip.to_string();
+                        if is_private_ip_str(&ip_s) {
+                            return Err(format!(
+                                "EBLOCKED: Refused to connect: {host} resolves to non-public address {ip_s}"
+                            ));
+                        }
+                    }
+                }
+            }
+            let port = current
+                .port()
+                .unwrap_or(if current.scheme() == "https" { 443 } else { 80 });
+            let allowed: [u16; 7] = [80, 443, 8000, 8008, 8080, 8443, 8888];
+            if !allowed.contains(&port) {
+                return Err(format!(
+                    "EBLOCKEDPORT: Refused to connect to non-web port {port}"
+                ));
+            }
+        }
         let res = client
             .get(current.as_str())
             .send()
@@ -2621,7 +2670,9 @@ pub fn extract_urls(text: serde_json::Value) -> Result<serde_json::Value, String
             .as_str()
             .trim_end_matches(['.', ',', ';', ':', '!', '?'])
             .to_string();
-        let info = parse_domain_info(&candidate);
+        // strip path before domain validation so parse_domain_info sees a clean hostname
+        let domain_only = candidate.split('/').next().unwrap_or(&candidate);
+        let info = parse_domain_info(domain_only);
         if info.domain.is_some() && info.is_icann && !re_ip_like.is_match(&candidate) {
             insert(&mut found_set, &mut found_vec, candidate);
         }
@@ -2917,9 +2968,14 @@ pub async fn analyze_message(
         ));
     }
     let text = v["text"].as_str().unwrap_or("").to_string();
-    let sender = v["sender"].as_str().map(|s| s.to_string());
+    let sender = v["sender"]
+        .as_str()
+        .or_else(|| v["meta"]["sender"].as_str())
+        .map(|s| s.to_string());
     let urls = extract_urls(Value::String(text.clone()))?;
     let url_arr = urls.as_array().cloned().unwrap_or_default();
+    // links as {url} objects so hostsOf() in knowledge.js can extract hostnames
+    let links_out: Vec<Value> = url_arr.iter().map(|u| json!({"url": u, "verdict": "unknown", "risk": 0, "summary": ""})).collect();
     let classify_v = classify(text.clone(), Some(json!({"sender": sender, "hosts": []})))?;
     let found = classify_v["found"].as_array().cloned().unwrap_or_default();
     let _type_obj = classify_v["type"].clone();
@@ -2930,6 +2986,15 @@ pub async fn analyze_message(
         {
             signals.push(json!({"id": format!("scam-{}", rule.get("id").and_then(|v| v.as_str()).unwrap_or("")), "category": "Message content", "label": rule.get("name").and_then(|v| v.as_str()).unwrap_or(""), "detail": "", "weight": w, "severity": "high"}));
         }
+    }
+    if classify_v["officeFromPerson"].as_bool().unwrap_or(false) {
+        let from_name = classify_v["from"]["name"].as_str().unwrap_or("unknown");
+        signals.push(json!({"id": "office-person", "category": "Known scam pattern", "label": "An office that writes from a private number", "detail": format!("Sent from {}.", from_name), "weight": 0.4, "severity": "high"}));
+    }
+    // merge text-level signals (urgency, credentials, remote-access, etc.)
+    let ts = text_signals(Value::String(text.clone()), Some(json!({"sender": sender})))?;
+    if let Some(ts_arr) = ts.as_array() {
+        signals.extend(ts_arr.clone());
     }
     let risk_v = score_signals(Value::Array(signals.clone()))?;
     let risk = risk_v.as_f64().unwrap_or(0.0);
@@ -2945,7 +3010,7 @@ pub async fn analyze_message(
         "confidence": 70,
         "summary": summary,
         "signals": sorted,
-        "links": url_arr,
+        "links": links_out,
         "evidence": {"urlsFound": urls_found},
         "preview": text.chars().take(200).collect::<String>(),
         "durationMs": 0,

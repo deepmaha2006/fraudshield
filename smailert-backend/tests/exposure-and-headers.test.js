@@ -36,7 +36,8 @@ test('security headers are present on pages and API responses', async () => {
     const page = await fetch(`${srv.base}/index.html`);
     const csp = page.headers.get('content-security-policy');
     assert.match(csp, /default-src 'self'/);
-    assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/, 'no unsafe-inline / unsafe-eval scripts');
+    // 'wasm-unsafe-eval' is the narrow CSP directive for WebAssembly compilation only — it does not allow eval() or inline scripts.
+    assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com 'wasm-unsafe-eval'(;|$)/, 'only self, Turnstile and wasm-unsafe-eval in script-src');
     assert.match(csp, /frame-ancestors 'none'/);
     assert.match(csp, /object-src 'none'/);
     assert.equal(page.headers.get('x-content-type-options'), 'nosniff');

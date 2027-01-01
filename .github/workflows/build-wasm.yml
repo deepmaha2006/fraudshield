@@ -1,0 +1,55 @@
+name: Build WebAssembly module
+
+on:
+  push:
+    branches: [main, feat/rust-engine]
+    paths:
+      - 'smailert-backend/rust-engine/smailert-wasm/src/**'
+      - 'smailert-backend/rust-engine/smailert-wasm/Cargo.toml'
+      - 'smailert-backend/rust-engine/smailert-core/scam-rules.json'
+      - '.github/workflows/build-wasm.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+      - name: Build wasm module
+        working-directory: smailert-backend/rust-engine/smailert-wasm
+        run: |
+          wasm-pack build --release --target web --out-dir ../../../smailert-backend/public/wasm \
+            --out-name smailert
+
+      - name: Show sizes
+        run: |
+          ls -lh smailert-backend/public/wasm/smailert_bg.wasm 2>/dev/null || true
+          ls -lh smailert-backend/public/wasm/ 2>/dev/null || true
+
+      - name: Remove generated package files we don't serve
+        run: |
+          rm -f smailert-backend/public/wasm/package.json \
+                smailert-backend/public/wasm/.gitignore
+
+      - name: Commit wasm output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add smailert-backend/public/wasm/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "build: update WebAssembly module [skip ci]"
+            git push
+          fi

@@ -1,0 +1,72 @@
+name: Build Android JNI libraries
+
+on:
+  push:
+    branches: [main, feat/rust-engine]
+    paths:
+      - 'smailert-backend/rust-engine/smailert-android/src/**'
+      - 'smailert-backend/rust-engine/smailert-android/Cargo.toml'
+      - 'smailert-backend/rust-engine/smailert-core/scam-rules.json'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Set up Android NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Build arm64-v8a
+        working-directory: smailert-backend/rust-engine/smailert-android
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo ndk -t arm64-v8a -o ../../../android-companion/app/src/main/jniLibs build --release
+
+      - name: Build armeabi-v7a
+        working-directory: smailert-backend/rust-engine/smailert-android
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo ndk -t armeabi-v7a -o ../../../android-companion/app/src/main/jniLibs build --release
+
+      - name: Build x86_64
+        working-directory: smailert-backend/rust-engine/smailert-android
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo ndk -t x86_64 -o ../../../android-companion/app/src/main/jniLibs build --release
+
+      - name: Show sizes
+        run: |
+          find android-companion/app/src/main/jniLibs -name "*.so" | while read f; do
+            echo "$(wc -c < "$f")B  $f"
+          done
+
+      - name: Commit .so files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add android-companion/app/src/main/jniLibs/
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "build: update Android JNI libraries [skip ci]"
+            git push
+          fi
