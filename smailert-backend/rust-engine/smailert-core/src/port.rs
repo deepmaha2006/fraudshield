@@ -350,6 +350,8 @@ fn get_advice_patterns() -> &'static Vec<regex::Regex> {
             r"(?i)\bnever\s+asks?\b[^.!\n|]{0,120}",
             r"(?i)(?:otp|pin|cvv|password)[^.!\n|]{0,40}\b(?:share|kisi)[^.!\n|]{0,20}\b(?:na|mat|nahi)\b[^.!\n|]{0,20}",
             r"(?i)[^.!\n|]{0,60}\b(?:share|batay?[ea]?)\s+(?:na|mat|nahi)\b[^.!\n|]{0,20}",
+            r"[^।.!\n]{0,80}(?:न|ना|मत|नहीं)\s*(?:बताए|बताएं|बताना|साझा|शेयर|दें|दीजिए)[^।.!\n]{0,20}",
+            r"[^।.!\n]{0,80}(?:साझा|शेयर)\s*(?:न|ना|मत)\s*कर[^।.!\n]{0,20}",
         ];
         pats.iter().map(|p| regex::Regex::new(p).unwrap()).collect() // INFALLIBLE: each p is a static literal above
     })
@@ -2158,6 +2160,44 @@ pub async fn probe_http(start_url: serde_json::Value) -> Result<serde_json::Valu
     let mut current = start;
     let mut final_res: Option<Value> = None;
     for _ in 0..=8 {
+        // SSRF guard — mirrors JS fetchOnce: resolvePublic then assertWebPort
+        {
+            let host = current.host_str().unwrap_or("").to_string();
+            if host.is_empty() {
+                return Err("Error: invalid URL (no host)".to_string());
+            }
+            if host.parse::<std::net::IpAddr>().is_ok() {
+                if is_private_ip_str(&host) {
+                    return Err(format!(
+                        "EBLOCKED: Refused to connect: {host} resolves to non-public address {host}"
+                    ));
+                }
+            } else {
+                use hickory_resolver::TokioResolver;
+                let resolver = TokioResolver::builder_tokio()
+                    .map_err(|e| format!("Error: {e}"))?
+                    .build();
+                if let Ok(lookup) = resolver.lookup_ip(host.as_str()).await {
+                    for ip in lookup.iter() {
+                        let ip_s = ip.to_string();
+                        if is_private_ip_str(&ip_s) {
+                            return Err(format!(
+                                "EBLOCKED: Refused to connect: {host} resolves to non-public address {ip_s}"
+                            ));
+                        }
+                    }
+                }
+            }
+            let port = current
+                .port()
+                .unwrap_or(if current.scheme() == "https" { 443 } else { 80 });
+            let allowed: [u16; 7] = [80, 443, 8000, 8008, 8080, 8443, 8888];
+            if !allowed.contains(&port) {
+                return Err(format!(
+                    "EBLOCKEDPORT: Refused to connect to non-web port {port}"
+                ));
+            }
+        }
         let res = client
             .get(current.as_str())
             .send()
@@ -2926,7 +2966,10 @@ pub async fn analyze_message(
         ));
     }
     let text = v["text"].as_str().unwrap_or("").to_string();
-    let sender = v["sender"].as_str().map(|s| s.to_string());
+    let sender = v["sender"]
+        .as_str()
+        .or_else(|| v["meta"]["sender"].as_str())
+        .map(|s| s.to_string());
     let urls = extract_urls(Value::String(text.clone()))?;
     let url_arr = urls.as_array().cloned().unwrap_or_default();
     // links as {url} objects so hostsOf() in knowledge.js can extract hostnames
@@ -2941,6 +2984,10 @@ pub async fn analyze_message(
         {
             signals.push(json!({"id": format!("scam-{}", rule.get("id").and_then(|v| v.as_str()).unwrap_or("")), "category": "Message content", "label": rule.get("name").and_then(|v| v.as_str()).unwrap_or(""), "detail": "", "weight": w, "severity": "high"}));
         }
+    }
+    if classify_v["officeFromPerson"].as_bool().unwrap_or(false) {
+        let from_name = classify_v["from"]["name"].as_str().unwrap_or("unknown");
+        signals.push(json!({"id": "office-person", "category": "Known scam pattern", "label": "An office that writes from a private number", "detail": format!("Sent from {}.", from_name), "weight": 0.4, "severity": "high"}));
     }
     // merge text-level signals (urgency, credentials, remote-access, etc.)
     let ts = text_signals(Value::String(text.clone()), Some(json!({"sender": sender})))?;
