@@ -119,13 +119,16 @@ const classes = {
 const convert = result => result === 'json' ? decode : result === 'units' ? fromUnits : x => x
 // An omitted structured argument is `undefined`, not a missing value.
 const prepare = (a, structured) => Array.from({ length: Math.max(a.length, structured.length) }, (_, i) => structured[i] ? encode(a[i]) : a[i])
+// Rust errors with known code prefixes (EBLOCKED:, EBLOCKEDPORT:) get .code set on the thrown Error.
+const CODE_RE = /^(EBLOCKED(?:PORT)?): /
+const tagErr = msg => { const e = new Error(msg); const m = CODE_RE.exec(msg); if (m) e.code = m[1]; return e }
 // Functions: [structured arguments, result kind, async].
 for (const [name, [structured, result, isAsync]] of Object.entries(specs)) {
   const call = native[name]
   const out = convert(result)
   module.exports[name] = isAsync
-    ? async (...a) => out(await call(...prepare(a, structured)))
-    : (...a) => out(call(...prepare(a, structured)))
+    ? async (...a) => { try { return out(await call(...prepare(a, structured))) } catch (e) { throw tagErr(e.message) } }
+    : (...a) => { try { return out(call(...prepare(a, structured))) } catch (e) { throw tagErr(e.message) } }
 }
 // Classes: a JS class around the native one, converting arguments and results.
 const INNER = Symbol('native')
