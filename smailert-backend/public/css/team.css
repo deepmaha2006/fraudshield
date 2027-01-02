@@ -3,6 +3,7 @@
   padding: 96px 24px;
   background: var(--bg);
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .team-inner {
@@ -31,8 +32,12 @@
 @media (max-width: 600px) {
   .team-grid {
     grid-template-columns: 1fr;
-    max-width: 340px;
+    max-width: 360px;
     margin: 0 auto;
+  }
+
+  .team .team-sub {
+    margin-bottom: 40px;
   }
 }
 
