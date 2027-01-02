@@ -1,0 +1,3 @@
+[workspace]
+members = ["smailert-android"]
+resolver = "2"

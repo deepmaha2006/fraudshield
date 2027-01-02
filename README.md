@@ -1,0 +1,361 @@
+<div align="center">
+
+<img src="smailert-backend/public/favicon.svg" width="56" alt="Smailert logo" />
+
+# Smailert
+
+**Real-time phishing & scam detection — no blocklists, no keyword databases**
+
+[![CI](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml/badge.svg)](https://github.com/deepmaha2006/smailert/actions/workflows/codeql.yml)
+[![Tests](https://img.shields.io/badge/tests-passing-brightgreen)](#development)
+[![0 vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen)](https://github.com/deepmaha2006/smailert/security/dependabot)
+[![License: ISC](https://img.shields.io/badge/license-ISC-blue)](#license)
+[![Node.js ≥22](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=nodedotjs)](https://nodejs.org)
+[![Deployed on Vercel](https://img.shields.io/badge/deployed%20on-Vercel-black?logo=vercel)](https://smailert-detects.vercel.app)
+
+[**Live demo →**](https://smailert-detects.vercel.app) · [Report a vulnerability](.github/SECURITY.md) · [Open an issue](../../issues/new/choose)
+
+</div>
+
+---
+
+## What is Smailert?
+
+Smailert is a **Security Operations Centre (SOC) console** that decides whether a link, e-mail, SMS or screenshot is legitimate or fraudulent by *measuring it live* — not by checking it against a static blocklist. Every submitted URL is resolved, connected to, fetched and inspected in real time. Each observation becomes a weighted signal and a final verdict is computed from those signals.
+
+```
+Analyst submits a link, message or screenshot
+              │
+              ▼
+┌─────────────────────────────────────────────────────────┐
+│                     Detection Engine                    │
+│                                                         │
+│  Lexical ──▶ DNS/TLS ──▶ RDAP ──▶ Content ──▶ Score    │
+│                                                         │
+│  risk  = noisy-OR of weighted signals                   │
+│  trust = OV cert, DMARC, domain age → scale risk down  │
+│  floor = critical signals cannot be offset by trust     │
+│                                                         │
+│  ≥ 65 → MALICIOUS   ≥ 30 → SUSPICIOUS   < 30 → LEGIT  │
+└─────────────────────────────────────────────────────────┘
+              │
+              ▼
+    SOC Console (live feed, triage, reports, export)
+```
+
+---
+
+## Features
+
+| Category | Capability |
+|---|---|
+| **Detection** | URL structure, DNS (NXDOMAIN, fast-flux TTLs, SPF/DMARC), TLS certificate inspection, RDAP domain age, landing-page content, redirect chain tracing, OCR screenshot analysis |
+| **Message analysis** | English and Hindi urgency/credential/threat word scoring, link extraction with defanging, display-name spoofing, Reply-To diversion |
+| **SSRF protection** | Single DNS resolution → private-range check → IP pinning (`engine/netguard.js`) — prevents DNS-rebinding and SSRF on every outbound probe |
+| **Sources** | Manual URL / message / screenshot, Gmail IMAP IDLE push, Android SMS forwarder companion app |
+| **Console** | Live detection feed with radar, evidence panel, triage queue, 12-day chart, IOC export (defanged CSV/JSON) |
+| **Security** | Strict CSP, Cloudflare Turnstile, bcrypt passwords (cost 12), server-side sessions, CSRF tokens, AES-256-GCM encryption for stored credentials, rate limiting |
+| **Deployment** | Vercel serverless + Cloudflare D1, auto-migrations, daily cleanup cron, Android SMS companion |
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Runtime | Node.js 22+, Express 5 |
+| Database | Cloudflare D1 (SQLite), reached through a small Worker |
+| Auth | Server-side sessions, bcryptjs, Cloudflare Turnstile |
+| Email | Nodemailer (Gmail / SMTP), ImapFlow (IMAP IDLE push) |
+| OCR | Tesseract.js (WASM — no native install required) |
+| Frontend | Vanilla JS, Three.js, GSAP, Lenis, Oxanium + Instrument Sans — no framework, no build step |
+| Hosting | Vercel (serverless functions + CDN edge) |
+| Android | Java app without libraries: the live site, SMS and Gmail alerts (Android 8+) |
+
+---
+
+## Repository layout
+
+```
+smailert/
+├── smailert-backend/        Node.js + Express backend + frontend assets
+│   ├── api/index.js            Vercel serverless entry point
+│   ├── app.js                  Express application factory
+│   ├── server.js               Local development entry point
+│   ├── vercel.json             Vercel config: rewrites, CSP headers, cron
+│   ├── db.js                   Database abstraction + auto-migrations
+│   ├── engine/                 Detection pipeline
+│   │   ├── lexical.js          URL structure analysis
+│   │   ├── probe.js            DNS, TLS, HTTP redirect chain
+│   │   ├── rdap.js             Domain age via live RDAP
+│   │   ├── content.js          Landing-page content analysis
+│   │   ├── netguard.js         SSRF / DNS-rebinding prevention
+│   │   └── index.js            Message scoring + pipeline orchestration
+│   ├── integrations/gmail.js   IMAP IDLE watcher
+│   ├── lib/                    Shared utilities (config, sessions, D1, etc.)
+│   ├── routes/                 Express route handlers
+│   │   ├── account.js          Auth: register, login, reset, profile
+│   │   ├── integrations.js     Gmail + Android pairing, ingest
+│   │   └── soc.js              Detections, live feed, reports, cron
+│   ├── scripts/                Operator CLI tools (migrate, check, rotate keys)
+│   ├── public/                 Frontend (plain HTML + CSS + JS, no build step)
+│   │   ├── index.html          Landing page (globe, 3D phone, scanner, quiz)
+│   │   ├── dashboard.html      SOC overview + live radar feed
+│   │   ├── analyzer.html       Manual check: URL / message / screenshot
+│   │   ├── detections.html     Detection queue and triage
+│   │   ├── integrations.html   Gmail + Android management
+│   │   ├── css/                Design system
+│   │   │   ├── ft-tech.css     Landing page styles
+│   │   │   ├── ft-auth.css     Auth dialogs and support form
+│   │   │   ├── ft-console.css  Signed-in page shared styles
+│   │   │   ├── fs-console.css  SOC console layout
+│   │   │   ├── fs-base.css     Base reset and utilities
+│   │   │   └── fs-tokens.css   Design tokens (colours, type, spacing)
+│   │   └── js/                 Frontend scripts
+│   │       ├── core.js         Auth, API helpers, FS.esc / FS.defang
+│   │       ├── ft-console.js   Shared console utilities (FTC)
+│   │       ├── ft-page.js      Landing page interactions
+│   │       ├── landing.js      Landing page auth wiring
+│   │       ├── dashboard.js    Dashboard + radar + live feed
+│   │       ├── analyzer.js     Manual analysis tool
+│   │       └── report.js       Result display and evidence panels
+│   └── tests/                  Node built-in test runner (191 tests)
+├── android-companion/          Android app (Android 8+)
+├── cloudflare/                 Cloudflare Worker — HTTPS proxy in front of D1
+│   ├── src/index.js            Worker source (Bearer-token auth, SQL passthrough)
+│   └── wrangler.jsonc          Wrangler config (name, D1 binding, database ID)
+├── docs/                       Security and architecture documents
+│   ├── SECURITY.md             Vulnerability disclosure policy
+│   ├── THREAT_MODEL.md         STRIDE threat model
+│   ├── SECURE_DEPLOYMENT.md    Production deployment checklist
+│   └── INCIDENT_RESPONSE.md    Incident response runbook
+└── .github/                    CI/CD workflows, issue templates, Dependabot
+```
+
+---
+
+## Quick start (local development)
+
+### Prerequisites
+
+- Node.js 22 or later
+
+```bash
+git clone https://github.com/deepmaha2006/smailert.git
+cd smailert/smailert-backend
+npm install
+cp .env.example .env        # fill in the values (see table below)
+npm start
+```
+
+Open **http://localhost:3000**, create an account, sign in.
+The database is a local file, `smailert.db`. It is created on first start.
+
+### Generate required secrets
+
+```bash
+# DATA_ENCRYPTION_KEY — 64 hex chars (32 random bytes)
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+> **Never change `DATA_ENCRYPTION_KEY` after connecting Gmail.** Stored Gmail App Passwords are encrypted with it. If you rotate this key, reconnect Gmail.
+
+---
+
+## Environment variables
+
+Copy `.env.example`, fill in the values, then validate without printing them:
+
+```bash
+npm run check:config
+```
+
+| Variable | Required | Description |
+|---|---|---|
+| `D1_URL` | Production | Address of the Worker in `cloudflare/` |
+| `D1_SECRET` | Production | At least 32 random characters, the same value as in the Worker |
+| `DATA_ENCRYPTION_KEY` | **Yes** | 64 hex chars — encrypts stored Gmail App Passwords |
+| `PUBLIC_BASE_URL` | Production | `https://your-domain.com` — no trailing slash; used in email links and origin guard |
+| `TURNSTILE_SITE_KEY` | Production | Cloudflare Turnstile site key |
+| `TURNSTILE_SECRET_KEY` | Production | Cloudflare Turnstile secret key |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Switches on "Continue with Google" |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | Switches on "Continue with GitHub" |
+| `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | No | Switches on "Continue with Apple" (needs a paid Apple Developer membership) |
+| `EMAIL_USER` | Recommended | Gmail address for outbound alerts |
+| `EMAIL_APP_PASSWORD` | Recommended | Gmail App Password (not the account password) |
+| `CRON_SECRET` | Production | Bearer token Vercel sends automatically to `/api/cron` daily |
+| `TRUST_PROXY` | Production | `1` on Vercel and other reverse proxies |
+
+Full reference and defaults: [`smailert-backend/.env.example`](smailert-backend/.env.example)
+
+---
+
+## Detection engine
+
+```
+engine/
+├── lexical.js    URL structure — raw/decimal/hex IP hosts, "@" userinfo trick,
+│                 punycode + mixed-script homographs, brand in subdomain
+│                 (paypal.com.evil.xyz), deep subdomains, plain HTTP, .apk/.exe
+├── probe.js      DNS · TLS certificate (chain, host match, age, OV) ·
+│                 HTTP redirect chain hop-by-hop (cross-domain, HTTPS→HTTP)
+├── rdap.js       Live RDAP to the authoritative registry (IANA bootstrap) —
+│                 domain age, registry holds, unregistered domains
+├── content.js    Landing-page behaviour — password/card/OTP/Aadhaar/PAN fields,
+│                 cross-domain form posts, brand cloning, obfuscated JS, iframes
+├── netguard.js   SSRF / DNS-rebinding prevention — private range blocklist,
+│                 single resolution, IP pinning
+└── index.js      Message scoring (English + Hindi), pipeline orchestration,
+                  screenshot OCR, scoring model (noisy-OR + trust offset)
+```
+
+---
+
+## Deploying to Vercel + Cloudflare
+
+### One-time Vercel setup
+
+1. **Push** this repo to GitHub (fork or your own account)
+2. **Create the database and its Worker**: see [docs/SECURE_DEPLOYMENT.md](docs/SECURE_DEPLOYMENT.md)
+3. **Import to Vercel** → set **Root Directory** to `smailert-backend`
+4. **Add environment variables** in Vercel → Settings → Environment Variables (all required ones from the table above)
+5. **Redeploy** after adding variables — new env vars only reach new deployments
+
+The `smailert-backend/vercel.json` configures all API rewrites, the daily cron, CSP headers and security headers automatically. No manual configuration beyond the env vars is needed.
+
+### Cloudflare Turnstile
+
+Add your production domain to the widget's hostname list at [dash.cloudflare.com](https://dash.cloudflare.com) → Turnstile → your widget → Hostnames.
+
+---
+
+## Connecting Gmail (real-time inbox monitoring)
+
+1. Google Account → **Security** → enable 2-Step Verification
+2. Create an App Password: <https://myaccount.google.com/apppasswords>
+3. Console → **Integrations** → Gmail inbox → enter address + App Password
+
+The server holds an IMAP IDLE connection; Gmail pushes each new message instantly. The latest 5 messages are analysed on first connect. Malicious mail gets the Gmail label **Smailert/Threat**. The connection reconnects automatically with exponential back-off.
+
+---
+
+## Android app
+
+Download **Smailert.apk** from the [latest release](https://github.com/deepmaha2006/smailert/releases/latest), sign in, and switch on what it may check under Integrations. You choose whether it reads SMS, e-mail warnings, or both. Installing, signing and releasing: [android-companion/README.md](android-companion/README.md).
+
+## Development
+
+```bash
+cd smailert-backend
+
+npm test                    # 191 security + functional tests (temporary DB, no real mail)
+npx eslint . --max-warnings 0   # 0 errors, 0 warnings (includes security rules)
+npm run check:config        # validate config without printing secret values
+npm audit --audit-level=high    # dependency vulnerability check
+```
+
+### Running tests
+
+Tests use Node's built-in test runner with no external test framework. They spin up a real Express app with an in-memory SQLite-compatible layer — no live database or mail server needed.
+
+```bash
+# Run a single test file
+node --test tests/engine.test.js
+
+# Run with coverage
+node --experimental-test-coverage --test
+```
+
+### Linting
+
+ESLint is configured with `eslint-plugin-security`. Key rules enforced:
+- No `eval`, `new Function`, implied eval or script URLs
+- No `unsafe-inline` on CSP (`vercel.json`)
+- All user-controlled output must go through `FS.esc()` / `FS.defang()`
+
+---
+
+## Security
+
+### Hardening summary
+
+| Control | Implementation |
+|---|---|
+| **SSRF prevention** | Private-IP blocklist + single DNS resolution + connection pinning (`engine/netguard.js`) |
+| **CSP** | Strict policy in `vercel.json`; no `unsafe-inline` scripts; Turnstile iframe explicitly allowed |
+| **Authentication** | bcrypt passwords (cost 12), server-side sessions, CSRF tokens, Cloudflare Turnstile on all auth forms |
+| **Secret storage** | Gmail App Passwords encrypted at rest with AES-256-GCM (`DATA_ENCRYPTION_KEY`) |
+| **SQL injection** | Parameterised queries throughout; no string concatenation into SQL |
+| **XSS** | `FS.esc()` on all user-controlled output; IOCs always defanged (`FS.defang()`); scanned links never rendered clickable |
+| **Rate limiting** | Per-IP and per-account limits on login, registration, password reset |
+| **Dependencies** | 0 known vulnerabilities; Dependabot weekly security PRs; `npm audit` in CI |
+| **Headers** | HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy (via `vercel.json`) |
+
+### Reporting a vulnerability
+
+**Do not open a public issue.**
+Use GitHub's private [security advisory form](../../security/advisories/new).
+See [`.github/SECURITY.md`](.github/SECURITY.md) and [`docs/SECURITY.md`](docs/SECURITY.md) for the full disclosure policy.
+
+---
+
+## API reference
+
+All endpoints under `/api/` require a valid session cookie unless noted.
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `POST` | `/api/register` | Turnstile | Create account |
+| `POST` | `/api/login` | Turnstile | Sign in |
+| `POST` | `/api/logout` | Session | Sign out |
+| `POST` | `/api/password-reset/request` | Turnstile | Send reset email |
+| `POST` | `/api/password-reset/confirm` | Token | Set new password |
+| `GET` | `/api/session` | — | Current session info (401 if signed out) |
+| `GET` | `/api/app-config` | — | Public config (Turnstile site key, registration flag) |
+| `POST` | `/api/analyse` | Session | Analyse a URL, message or screenshot |
+| `GET` | `/api/detections` | Session | List detections (paginated, filtered) |
+| `GET` | `/api/live` | Session | Server-Sent Events live feed |
+| `POST` | `/api/ingest/sms` | Device token | Receive SMS from Android companion |
+| `GET` | `/api/ingest/alerts?after=ID` | Device token | New Gmail and SMS warnings for the Android app |
+| `PUT` | `/api/integrations/gmail/scope` | Session | Which Gmail tabs to check, and how far back |
+| `GET` | `/api/cron` | CRON_SECRET | Daily maintenance (Vercel Cron) |
+| `GET` | `/healthz` | — | Health check (no DB) |
+| `GET` | `/readyz` | — | Readiness check (requires DB) |
+
+---
+
+## Security and operations documents
+
+| Document | Contents |
+|---|---|
+| [`.github/SECURITY.md`](.github/SECURITY.md) | Vulnerability disclosure policy and response SLA |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Extended security policy |
+| [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | STRIDE threat model |
+| [`docs/SECURE_DEPLOYMENT.md`](docs/SECURE_DEPLOYMENT.md) | Production deployment checklist |
+| [`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md) | Incident response runbook |
+| [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) | Dependency SBOM and audit history |
+
+---
+
+## Known limitations
+
+- **Login lockout counters are in-process memory.** Each Vercel function instance counts separately; a distributed attacker can exceed the limit. Fix: move counters to D1 or Upstash Redis.
+- **Gmail monitoring runs every 15 minutes** via a GitHub Actions cron that calls `/api/cron`. The Vercel daily cron at 02:30 UTC also runs cleanup and Gmail checks. Near-real-time push requires IMAP IDLE, which needs a persistent process (Vercel Pro or a small always-on VM).
+- **Support tickets are saved but not forwarded.** Add an email notification to `routes/account.js` → `POST /api/support`.
+
+---
+
+## Contributing
+
+1. Fork → feature branch → pull request against `main`
+2. All PRs require CI to pass: `npm audit`, ESLint (0 warnings), 191 tests
+3. Keep plain HTML/CSS/JS — no React, no build step, no new libraries without discussion
+4. All user-controlled output must go through `FS.esc()` / `FS.defang()`; no inline scripts; no raw SQL string concatenation
+5. See [`.github/SECURITY.md`](.github/SECURITY.md) for vulnerability reports
+
+---
+
+## License
+
+ISC © 2026 [deepmaha2006](https://github.com/deepmaha2006)

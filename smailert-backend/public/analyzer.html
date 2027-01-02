@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<title>Check · Smailert</title>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=64e077e549">
+<link rel="stylesheet" href="css/fs-base.css?v=1cb1a466a4">
+<link rel="stylesheet" href="css/fs-console.css?v=4ea50d926c">
+<link rel="stylesheet" href="css/ft-console.css?v=df14295fd1">
+<link rel="stylesheet" href="css/ft-mobile.css?v=da8fde35d1" media="(max-width: 767px)">
+<script src="js/ft-pref.js?v=f5be76ae64"></script>
+</head>
+<body class="fs console cx" data-page="investigate">
+<nav class="console-bar" aria-label="Console">
+  <a class="wordmark" href="/">Smailert</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html" aria-current="page">Check</a>
+    <a href="/detections.html">Messages <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main>
+  <section class="cx-hero an">
+    <div class="cx-hero-in">
+      <h1 class="head">What did you receive?</h1>
+      <p>We open it on our server. Your device never touches the suspect site.</p>
+    </div>
+    <div class="cx-tabs" role="tablist" aria-label="What to check"><button class="cx-tab" role="tab" id="tab-url" aria-controls="form-url" aria-selected="true" tabindex="0" data-tab="url" type="button"><svg viewBox="0 0 90 60" aria-hidden="true"><path class="l1" d="M38 38a13 13 0 0 1 0-18l8-8a13 13 0 0 1 18 18l-4 4"/><path class="l2" d="M52 24a13 13 0 0 1 0 18l-8 8a13 13 0 0 1-18-18l4-4"/></svg><span>Link</span></button><button class="cx-tab" role="tab" id="tab-message" aria-controls="form-message" aria-selected="false" tabindex="-1" data-tab="message" type="button"><svg viewBox="0 0 90 60" aria-hidden="true"><path d="M14 8h62v34H38L26 53V42H14Z"/><path class="m1" d="M26 20h38"/><path class="m2" d="M26 30h24"/></svg><span>Message</span></button><button class="cx-tab" role="tab" id="tab-screenshot" aria-controls="form-screenshot" aria-selected="false" tabindex="-1" data-tab="screenshot" type="button"><svg viewBox="0 0 90 60" aria-hidden="true"><path d="M22 6h46v48H22Z"/><path d="M30 20h30M30 31h30M30 42h16"/><path class="s1" d="M14 12h62"/></svg><span>Screenshot</span></button></div>
+  </section>
+
+  <section class="cx-lab" id="lab">
+    <div class="cx-in">
+      <form id="form-url" data-pane="url" role="tabpanel" aria-labelledby="tab-url">
+        <label for="url-input">Link</label>
+        <div class="cx-line"><input id="url-input" type="text" inputmode="url" maxlength="2048" placeholder="https://… or hxxps://site[.]com" autocomplete="off" autocapitalize="off" spellcheck="false"><i class="beam" aria-hidden="true"></i></div>
+        <div class="cut" id="cut"></div>
+        <p id="cut-note" class="cx-hint hidden">Taken apart in your browser as you type. The live checks start when you press the button.</p>
+        <button class="pill pill-fill" id="url-submit" type="submit">Check link</button>
+      </form>
+
+      <form id="form-message" data-pane="message" class="hidden" role="tabpanel" aria-labelledby="tab-message">
+        <label for="msg-text">Message</label>
+        <div class="ed"><div class="ed-hl" id="hl" aria-hidden="true"></div><textarea id="msg-text" maxlength="10000" placeholder="Paste the text or email" spellcheck="false"></textarea><i class="beam" aria-hidden="true"></i></div>
+        <label for="msg-sender">Sender, if you know it</label>
+        <div class="cx-line"><input type="text" id="msg-sender" maxlength="120" placeholder="Phone number, name or email" autocomplete="off"></div>
+        <button class="pill pill-fill" id="msg-submit" type="submit">Check message</button>
+        <p id="msg-prescreen" class="callout hidden" role="status" aria-live="polite"></p>
+      </form>
+
+      <form id="form-screenshot" data-pane="screenshot" class="hidden" role="tabpanel" aria-labelledby="tab-screenshot">
+        <div class="dz" id="dropzone" tabindex="0" role="button" aria-label="Choose a screenshot">
+          <input type="file" id="shot-input" accept="image/png,image/jpeg,image/webp,image/bmp" tabindex="-1" aria-hidden="true">
+          <img id="shot-img" alt="Your screenshot">
+          <div class="dz-t"><svg viewBox="0 0 60 60" aria-hidden="true"><path class="up" d="M30 40V12M18 23l12-12 12 12"/><path d="M8 38v14h44V38"/></svg><b>Drop, paste or tap to choose</b></div>
+          <i class="beam" aria-hidden="true"></i>
+        </div>
+        <p class="cx-hint" id="shot-name">PNG, JPG, WebP or BMP, up to 4 MB</p>
+        <button class="pill pill-fill" id="shot-submit" type="submit" disabled>Check screenshot</button>
+      </form>
+
+      <div class="cx-samples"><span>Or try</span><button class="sample-btn" data-sample="safe" type="button">A safe link</button><button class="sample-btn" data-sample="phish" type="button">A bank scam</button><button class="sample-btn" data-sample="hindi" type="button">A Hindi scam</button></div>
+    </div>
+    <div class="cx-stage" role="status"><canvas id="stage" width="1040" height="660" aria-hidden="true"></canvas><p><b id="stage-t">What this check looks at</b><span id="clock"></span></p></div>
+  </section>
+
+  <div class="cx-wrap">
+    <div id="result" class="cx-result hidden"></div>
+    <section class="cx-hist"><h2 class="head">Your last checks</h2><ul class="dl-list" id="history"></ul></section>
+    <section class="cx-known" id="known" hidden><h2 class="head">Scams going around now</h2><div id="scams"></div><button type="button" class="btn btn-sm" id="scams-all">Show all</button><p id="known-note"></p></section>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js?v=f09703d9b8"></script>
+<script src="js/ft-rules.js?v=972fd1406b"></script>
+<script src="js/ft-stack.js?v=3b8d8f9f32"></script>
+<script src="js/ft-console.js?v=44a9c901fa"></script>
+<script src="js/report.js?v=7f173fc58e"></script>
+<script src="js/drawer.js?v=c032aaaa35"></script>
+<script src="js/wasm-prescreen.js?v=9335fc7f83"></script>
+<script src="js/analyzer.js?v=8450310e5e"></script>
+<i id="page-end" hidden></i>
+</body>
+</html>

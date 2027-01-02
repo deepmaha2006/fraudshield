@@ -1,0 +1,83 @@
+name: Build Rust front-door server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'smailert-backend/rust/app/**'
+      - '.github/workflows/build-rust-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux x64 binary
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            smailert-backend/rust/app/target
+          key: rust-app-linux-x64-${{ hashFiles('smailert-backend/rust/app/Cargo.lock') }}
+          restore-keys: rust-app-linux-x64-
+
+      - name: Cargo check
+        working-directory: smailert-backend/rust/app
+        run: cargo check 2>&1
+
+      - name: Build release binary
+        working-directory: smailert-backend/rust/app
+        run: cargo build --release
+
+      - name: Copy binary to binaries/
+        run: |
+          mkdir -p smailert-backend/rust/app/binaries
+          cp smailert-backend/rust/app/target/release/record-start \
+             smailert-backend/rust/app/binaries/smailert-server-linux-x64
+
+      - name: Commit binary if changed
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git add smailert-backend/rust/app/binaries/smailert-server-linux-x64
+          if git diff --staged --quiet; then
+            echo "Binary unchanged, nothing to commit"
+          else
+            git commit -m "build(rust-app): update Linux smailert-server binary [skip ci]"
+            git push
+          fi
+
+  test-android:
+    name: Test Android JNI library
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            android-companion/rust/target
+          key: android-rust-${{ hashFiles('android-companion/rust/Cargo.lock') }}
+          restore-keys: android-rust-
+
+      - name: Run Android Rust tests
+        working-directory: android-companion/rust
+        run: cargo test --workspace 2>&1

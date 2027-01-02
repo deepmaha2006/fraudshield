@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<title>Reports · Smailert</title>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=64e077e549">
+<link rel="stylesheet" href="css/fs-base.css?v=1cb1a466a4">
+<link rel="stylesheet" href="css/fs-console.css?v=4ea50d926c">
+<style>
+@media print {
+  .console-bar, .no-print { display: none !important; }
+  body { background: white !important; }
+  .console-main { padding: 0 !important; }
+}
+.report-kpi { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1px solid var(--line); margin-bottom: 32px; }
+.report-kpi .kpi { padding: 20px 24px; border-right: 1px solid var(--line); }
+.report-kpi .kpi:last-child { border-right: 0; }
+.chart-block { border: 1px solid var(--line); padding: 20px; margin-bottom: 24px; }
+.report-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+</style>
+<link rel="stylesheet" href="css/ft-console.css?v=df14295fd1">
+<link rel="stylesheet" href="css/ft-mobile.css?v=da8fde35d1" media="(max-width: 767px)">
+<script src="js/ft-pref.js?v=f5be76ae64"></script>
+</head>
+<body class="fs console">
+<nav class="console-bar no-print">
+  <a class="wordmark" href="/">Smailert</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html">Check</a>
+    <a href="/detections.html">Messages <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html" aria-current="page">Reports</a>
+    <a href="/practice.html">Practice</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main class="console-main" data-page="reports">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;flex-wrap:wrap;gap:12px" class="no-print">
+    <div>
+      <h1 class="head h4">Threat report</h1>
+      <p class="meta" id="period" style="margin-top:4px"></p>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <label class="mono" style="font-size:var(--m2)">
+        <span>Period:</span>
+        <select id="days" style="border:1px solid var(--line-bold);background:none;padding:8px 12px;font:inherit;color:inherit;cursor:pointer;margin-left:8px">
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </label>
+      <button class="pill" id="print-btn" type="button"><span data-label>Print / PDF</span></button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="report-kpi" id="kpis" aria-label="Report KPIs"></div>
+
+  <!-- charts row -->
+  <div class="report-row">
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Daily verdicts <span class="meta" id="legend"></span></div>
+      <div id="daily"></div>
+      <table class="visually-hidden" id="daily-table"></table>
+    </div>
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Sources</div>
+      <div id="sources"></div>
+    </div>
+  </div>
+
+  <!-- indicators and high severity -->
+  <div class="report-row">
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Top signals</div>
+      <div id="indicators"></div>
+    </div>
+    <div class="chart-block">
+      <div class="mono" style="margin-bottom:16px">Status breakdown</div>
+      <div id="statuses"></div>
+    </div>
+  </div>
+
+  <div class="chart-block">
+    <div class="mono" style="margin-bottom:16px">High-severity detections</div>
+    <div class="table-scroll"><table class="det-table" style="width:100%;border-collapse:collapse"><tbody id="high"></tbody></table></div>
+  </div>
+
+  <!-- One tip based on most common signal -->
+  <div style="border:1px solid var(--line);padding:16px 20px;margin-top:0;font-size:var(--b2);line-height:1.6;display:none" id="report-tip" class="no-print"></div>
+
+  <!-- Next step -->
+  <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)" class="no-print">
+    Next step: <a href="/practice.html" class="u-line">Practice spotting scams →</a>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js?v=f09703d9b8"></script>
+<script src="js/ft-console.js?v=44a9c901fa"></script>
+<script src="js/report.js?v=7f173fc58e"></script>
+<script src="js/drawer.js?v=c032aaaa35"></script>
+<script src="js/weekly-summary.js?v=644ff530c5"></script>
+<i id="page-end" hidden></i>
+</body>
+</html>

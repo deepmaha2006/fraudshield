@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /analyzer
+Disallow: /detections
+Disallow: /integrations
+Disallow: /weekly-summary
+Disallow: /profile
+Disallow: /reset-password
+Disallow: /verify-email

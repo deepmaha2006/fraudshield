@@ -1,0 +1,34 @@
+# Gitleaks configuration — default rules plus Smailert-specific secrets.
+title = "smailert"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "smailert-device-token"
+description = "Smailert Android device token"
+regex = '''fsd_[A-Za-z0-9_-]{30,}'''
+tags = ["token", "smailert"]
+
+[[rules]]
+id = "smailert-data-encryption-key"
+description = "DATA_ENCRYPTION_KEY value"
+regex = '''DATA_ENCRYPTION_KEY\s*=\s*[0-9a-fA-F]{64}'''
+tags = ["key", "smailert"]
+
+[[rules]]
+id = "google-app-password-assignment"
+description = "Google App Password assigned in config"
+regex = '''(?i)(EMAIL_APP_PASSWORD|SMTP_PASS)\s*=\s*[a-z]{4}\s?[a-z]{4}\s?[a-z]{4}\s?[a-z]{4}'''
+tags = ["password", "smailert"]
+
+[allowlist]
+description = "Placeholders and synthetic test values only"
+paths = [
+  '''smailert-backend/\.env\.example''',
+  '''backup-v1/''',
+]
+regexes = [
+  '''REPLACE_WITH_[A-Z0-9_]+''',
+  '''fsd_not-a-real-token''',
+]

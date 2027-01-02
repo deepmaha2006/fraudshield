@@ -1,0 +1,12 @@
+# Default owner for everything
+* @deepmaha2006
+
+# Detection engine — security-sensitive, requires careful review
+smailert-backend/engine/ @deepmaha2006
+
+# Auth routes — security-sensitive
+smailert-backend/routes/account.js @deepmaha2006
+
+# Security and deployment docs
+docs/ @deepmaha2006
+.github/workflows/ @deepmaha2006

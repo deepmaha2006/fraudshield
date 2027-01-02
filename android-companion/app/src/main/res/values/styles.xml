@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cobalt">#1A1AE6</color>
+    <color name="ink">#0F1114</color>
+    <color name="heat">#FF4B14</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/cobalt</item>
+        <item name="android:colorAccent">@color/cobalt</item>
+        <item name="android:statusBarColor">@color/ink</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:windowBackground">@color/cobalt</item>
+    </style>
+</resources>

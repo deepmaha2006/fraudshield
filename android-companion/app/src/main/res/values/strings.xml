@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smailert</string>
+    <string name="check_label">Check with Smailert</string>
+    <!-- The live site. Change it here if the address ever changes. https only, no slash at the end. -->
+    <string name="server_url" translatable="false">https://smailert-detects.vercel.app</string>
+    <string name="offline_title">No connection</string>
+    <string name="offline_text">Smailert could not reach the server. Check your internet and try again.</string>
+    <string name="retry">Try again</string>
+</resources>

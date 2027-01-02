@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<title>Messages · Smailert</title>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=64e077e549">
+<link rel="stylesheet" href="css/fs-base.css?v=1cb1a466a4">
+<link rel="stylesheet" href="css/fs-console.css?v=4ea50d926c">
+<link rel="stylesheet" href="css/ft-console.css?v=df14295fd1">
+<link rel="stylesheet" href="css/ft-mobile.css?v=da8fde35d1" media="(max-width: 767px)">
+<script src="js/ft-pref.js?v=f5be76ae64"></script>
+</head>
+<body class="fs console">
+<nav class="console-bar">
+  <a class="wordmark" href="/">Smailert</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html">Check</a>
+    <a href="/detections.html" aria-current="page">Messages <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main class="console-main dl" data-page="detections">
+  <div class="dl-top"><h1 class="head h4">Your messages</h1><button type="button" class="btn btn-sm" id="export-btn">Save list</button></div>
+
+  <div class="quick-tabs" role="group" aria-label="Show">
+    <button type="button" class="quick-tab" data-qtab="review">To look at</button>
+    <button type="button" class="quick-tab" data-qtab="scam">Scams</button>
+    <button type="button" class="quick-tab" data-qtab="all">All</button>
+  </div>
+
+  <form class="det-toolbar" id="filters" aria-label="Filters">
+    <input class="det-search" name="q" type="search" placeholder="Search words or sender" aria-label="Search" autocomplete="off">
+    <select class="det-select" name="category" aria-label="Kind of message"><option value="">Every kind</option><option value="scam">Scams</option><option value="otp">One-time codes</option><option value="transaction">Bank and payments</option><option value="bill">Bills</option><option value="delivery">Deliveries</option><option value="travel">Travel</option><option value="appointment">Appointments</option><option value="telecom">Recharge and phone plan</option><option value="offer">Offers</option><option value="security">Security notices</option><option value="news">Newsletters</option><option value="personal">Personal</option><option value="government">Government</option><option value="link">Links</option></select>
+    <select class="det-select" name="source" aria-label="Where it came from"><option value="">From anywhere</option><option value="sms">SMS</option><option value="gmail">Gmail</option><option value="screenshot">Screenshots</option><option value="manual">Checked by hand</option></select>
+    <span class="det-count" id="count"></span>
+    <input type="hidden" name="verdict"><input type="hidden" name="status"><input type="hidden" name="created_day">
+  </form>
+  <p id="day-note" hidden>One day only. <button type="button" class="btn btn-sm" id="day-off">Show every day</button></p>
+
+  <ul class="dl-list" id="rows" aria-live="polite"><li class="skel"></li><li class="skel"></li><li class="skel"></li><li class="skel"></li><li class="skel"></li></ul>
+  <div class="pager" hidden><button type="button" class="pill" id="prev">Newer</button><button type="button" class="pill" id="next">Older</button><span class="pager-info" id="page-info"></span></div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js?v=f09703d9b8"></script>
+<script src="js/ft-console.js?v=44a9c901fa"></script>
+<script src="js/report.js?v=7f173fc58e"></script>
+<script src="js/drawer.js?v=c032aaaa35"></script>
+<script src="js/detections.js?v=967c3d1a4c"></script>
+<i id="page-end" hidden></i>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<title>Overview · Smailert</title>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=64e077e549">
+<link rel="stylesheet" href="css/fs-base.css?v=1cb1a466a4">
+<link rel="stylesheet" href="css/fs-console.css?v=4ea50d926c">
+<link rel="stylesheet" href="css/ft-console.css?v=df14295fd1">
+<link rel="stylesheet" href="css/ft-mobile.css?v=da8fde35d1" media="(max-width: 767px)">
+<script src="js/ft-pref.js?v=f5be76ae64"></script>
+</head>
+<body class="fs console cx" data-page="overview">
+<nav class="console-bar" aria-label="Console">
+  <a class="wordmark" href="/">Smailert</a>
+  <div class="console-nav">
+    <a href="/dashboard.html" aria-current="page">Overview</a>
+    <a href="/analyzer.html">Check</a>
+    <a href="/detections.html">Messages <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main>
+  <section class="cx-hero">
+    <div class="cx-hero-in">
+      <div>
+        <h1 class="head">Got something strange?</h1>
+        <form id="quick-analyze" class="cx-scan" role="search" aria-label="Quick check">
+          <textarea id="quick-input" rows="2" maxlength="10000" aria-label="Link or message to check" aria-describedby="quick-kind" placeholder="Paste it here" autocomplete="off" spellcheck="false"></textarea>
+          <button class="pill pill-fill" type="submit">Check it</button>
+        </form>
+        <p id="quick-kind" aria-live="polite"></p>
+        <p class="cx-or"><a href="/analyzer.html?tab=screenshot">Check a screenshot instead</a></p>
+      </div>
+      <figure class="cx-radar">
+        <div class="radar" id="radar"><i class="arm" aria-hidden="true"></i></div>
+        <figcaption id="radar-note" aria-live="polite"></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="cx-kpis" id="metrics" aria-label="Key numbers"></section>
+
+  <div class="cx-wrap">
+    <section class="cx-setup" id="setup-checklist" aria-label="First steps">
+      <h2 class="head">Set up your shield</h2>
+      <ol>
+        <li id="cl-link"><a href="/analyzer.html">Check your first link</a></li>
+        <li id="cl-gmail"><a href="/integrations.html">Connect Gmail</a></li>
+        <li id="cl-phone"><a href="/integrations.html">Pair your phone</a></li>
+      </ol>
+    </section>
+
+    <div class="cx-grid">
+      <section class="cx-card blue c8"><header><h2 class="head">Checks per day</h2><span id="range-text"></span></header><div id="trend"></div><table class="visually-hidden" id="trend-table" aria-label="Checks per day"></table></section>
+      <section class="cx-card sun c4"><header><h2 class="head">Top signs</h2><span>7 days</span></header><div id="indicators"></div></section>
+      <section class="cx-card c7"><header><h2 class="head">Latest</h2><a href="/detections.html">See all</a></header><ul id="activity" aria-live="polite"></ul><p id="activity-sub"></p></section>
+      <section class="cx-card ink c5"><header><h2 class="head">Sources</h2></header><div id="sources"></div></section>
+    </div>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js?v=f09703d9b8"></script>
+<script src="js/ft-console.js?v=44a9c901fa"></script>
+<script src="js/report.js?v=7f173fc58e"></script>
+<script src="js/drawer.js?v=c032aaaa35"></script>
+<script src="js/dashboard.js?v=436d8a5b37"></script>
+<i id="page-end" hidden></i>
+</body>
+</html>

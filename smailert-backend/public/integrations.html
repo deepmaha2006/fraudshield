@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<title>Integrations · Smailert</title>
+<link rel="expect" href="#page-end" blocking="render">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/fs-tokens.css?v=64e077e549">
+<link rel="stylesheet" href="css/fs-base.css?v=1cb1a466a4">
+<link rel="stylesheet" href="css/fs-console.css?v=4ea50d926c">
+<style>
+.int-panel { border: 1px solid var(--line); padding: clamp(24px, 3vw, 40px); margin-bottom: 24px; }
+.int-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.int-status { display: inline-flex; align-items: center; gap: 7px; font: 500 var(--m2)/1 var(--f-mono); text-transform: uppercase; }
+.int-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--note); }
+.int-status.connected::before { background: var(--legit); }
+.int-status.waiting::before { background: var(--suspicious-d); }
+.device-row { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.pair-code { font: 600 36px/1 var(--f-mono); letter-spacing: .22em; color: var(--blue); padding: 20px 24px; border: 2px solid var(--blue); display: inline-block; }
+.qr-box { width: 160px; height: 160px; flex-shrink: 0; }
+.qr-box svg { width: 100%; height: 100%; display: block; }
+/* Gmail wizard step indicators */
+.wizard-step { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--mist); color: var(--note); font: 500 var(--m2)/1 var(--f-mono); }
+.wizard-step.active { background: var(--ink); color: var(--paper); }
+.wizard-step.done { background: var(--legit); color: #fff; }
+.wizard-sep { margin: 0 6px; color: var(--note); font-size: var(--m2); }
+</style>
+<link rel="stylesheet" href="css/ft-console.css?v=df14295fd1">
+<link rel="stylesheet" href="css/ft-mobile.css?v=da8fde35d1" media="(max-width: 767px)">
+<script src="js/ft-pref.js?v=f5be76ae64"></script>
+</head>
+<body class="fs console">
+<nav class="console-bar">
+  <a class="wordmark" href="/">Smailert</a>
+  <div class="console-nav">
+    <a href="/dashboard.html">Overview</a>
+    <a href="/analyzer.html">Check</a>
+    <a href="/detections.html">Messages <span class="nav-badge" id="nav-open-count"></span></a>
+    <a href="/integrations.html" aria-current="page">Integrations</a>
+    <a href="/weekly-summary.html">Reports</a>
+    <a href="/practice.html">Practice</a>
+  </div>
+  <div class="console-bar-right">
+    <span class="live-dot mono" id="feed-state">Live</span>
+    <button class="pill pwa-install-btn" hidden aria-label="Install Smailert app">Install app</button>
+    <button class="console-avatar" id="topbar-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">?</button>
+  </div>
+</nav>
+
+<main class="console-main" data-page="integrations">
+  <h1 class="head h4" style="margin-bottom:36px">Integrations</h1>
+
+  <!-- Gmail -->
+  <section class="int-panel" aria-labelledby="gmail-heading">
+    <div class="int-panel-head">
+      <h2 id="gmail-heading" class="head h5">Gmail</h2>
+      <span class="int-status" id="gmail-state">Not connected</span>
+    </div>
+    <div id="gmail-body">
+      <p style="font-size:var(--b2);color:var(--ink-72);margin:0">Loading…</p>
+    </div>
+  </section>
+
+  <!-- Android pairing -->
+  <section class="int-panel" aria-labelledby="android-heading">
+    <div class="int-panel-head">
+      <h2 id="android-heading" class="head h5">Android phone</h2>
+    </div>
+    <!-- The app hides this block and shows its own "This phone" switch here (android-companion, bridge.js). -->
+    <div id="android-get" style="font-size:var(--b2)">
+      <p style="margin-bottom:16px">Install the app and get an alert on your phone when a scam arrives.</p>
+      <p style="margin-bottom:20px"><a class="pill pill-fill" href="https://github.com/deepmaha2006/smailert/releases/latest/download/Smailert.apk" rel="noopener noreferrer">Download the Android app</a></p>
+      <ol style="margin:0 0 16px;padding-left:22px;line-height:1.8">
+        <li>Open the download and allow your browser to install apps, if Android asks.</li>
+        <li>Open Smailert and sign in with this account.</li>
+        <li>Go to Integrations and switch on SMS or e-mail warnings.</li>
+      </ol>
+      <p style="margin:0;color:var(--note)">You decide in the app whether it may read SMS, and whether e-mail warnings ring. <a class="u-line" href="https://github.com/deepmaha2006/smailert/blob/main/android-companion/README.md" target="_blank" rel="noopener noreferrer">Help with installing</a></p>
+    </div>
+
+    <!-- paired devices -->
+    <div style="margin-top:28px">
+      <div class="mono" style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)">Paired devices</div>
+      <div style="overflow-x:auto"><table class="pf-sessions-table int-devices"><tbody id="devices"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- event log -->
+  <details class="int-panel int-log">
+    <summary class="head h6">Activity log</summary>
+    <ul id="events" class="int-events" style="font-size:var(--b2);color:var(--ink-72)"><li class="dim">New mail and SMS appear here.</li></ul>
+  </details>
+  <!-- Next step -->
+  <div style="margin-top:8px;padding-top:16px;border-top:1px solid var(--line);font-size:var(--b2);color:var(--note)">
+    Next step: <a href="/detections.html" class="u-line">Review detections →</a>
+  </div>
+</main>
+
+<div id="drawer-root"></div>
+<script src="js/core.js?v=f09703d9b8"></script>
+<script src="js/ft-console.js?v=44a9c901fa"></script>
+<script src="js/integrations.js?v=8ab9b97b8b"></script>
+<i id="page-end" hidden></i>
+</body>
+</html>

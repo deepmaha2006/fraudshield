@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smailert — Phishing and scam detection</title>
+  <meta name="description" content="Smailert opens links from Gmail, Android SMS or pasted messages on its own server and streams a verdict — DNS, TLS, redirects, page behaviour, domain age — in seconds." />
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="css/ft-tech.css?v=bb10288f92" />
+  <link rel="stylesheet" href="css/ft-fx.css?v=55e8f1129c" />
+  <link rel="stylesheet" href="css/ft-auth.css?v=45f2cc8b83" />
+  <script src="js/ft-pref.js?v=f5be76ae64"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top" data-dark>
+    <a class="logo head" href="#top" aria-label="Smailert, top of page"
+      ><svg viewBox="21 25 66 66" aria-hidden="true"><path fill="currentColor" d="M78 25.25A4.75 4.75 0 0 1 78 34.75H37A2.25 2.25 0 0 0 34.75 37V47A2.25 2.25 0 0 0 37 49.25H54V58.75H37A11.75 11.75 0 0 1 25.25 47V37A11.75 11.75 0 0 1 37 25.25Z"/><path fill="currentColor" d="M32.4 34.5L52.4 47.5A3 3 0 0 0 55.6 47.5L75.6 34.5V30H32.4ZM43.7 34.75H64.3L54 41.4Z"/><path class="nb" fill="#F5B544" d="M54 49.25H71A11.75 11.75 0 0 1 82.75 61V70A11.75 11.75 0 0 1 71 81.75H42L29 90.1A2.4 2.4 0 0 1 25.25 88.1V77A4.75 4.75 0 0 1 30 72.25H71A2.25 2.25 0 0 0 73.25 70V61A2.25 2.25 0 0 0 71 58.75H54Z"/></svg>Smailert</a
+    >
+    <nav id="nav" aria-label="Main">
+      <a href="#try">Try it</a><a href="#checks">Checks</a><a href="#sources">Sources</a><a href="#verdicts">Verdicts</a
+      ><a href="#coverage">Coverage</a><a href="#life">Real scams</a><a href="#quiz">Quiz</a><a href="#faq">FAQ</a
+      ><a href="#support">Support</a
+      ><span class="ctl"
+        ><button id="snd" type="button" aria-pressed="false">
+          <i class="eq" aria-hidden="true"><b></b><b></b><b></b></i>Sound</button
+        ><button id="mot" type="button" aria-pressed="true"><i class="sw" aria-hidden="true"></i>Motion</button></span
+      >
+    </nav>
+    <div class="auth">
+      <div id="nav-auth">
+        <a class="btn line" href="/login.html">Sign in</a>
+      </div>
+      <div id="nav-console" class="hidden">
+        <a class="btn fill" href="/dashboard.html">Open console</a>
+      </div>
+      <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
+    </div>
+    <i class="bar" aria-hidden="true"></i>
+  </header>
+  <main id="main">
+    <section class="hx" id="top" data-dark>
+      <div class="hx-stage">
+        <div class="hx-globe" id="globe" aria-hidden="true"></div>
+        <div class="hx-copy">
+          <h1 class="head">
+            <span class="mask"><span>Check every</span></span> <span class="mask"><span>link before</span></span>
+            <span class="mask"><span>you tap it</span></span>
+          </h1>
+          <p class="hx-lead">
+            Smailert opens links from your Gmail, Android SMS or a pasted message on its own server and tells you what it
+            found.
+          </p>
+          <div class="row">
+            <a class="btn fill" href="#try">Check a message</a><a class="btn line" href="#checks">See the six checks</a>
+          </div>
+        </div>
+        <p class="hx-feed" aria-hidden="true"><b id="feed-tag">SMS</b><span id="feed"></span></p>
+        <svg class="seal" id="seal" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="ring" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" /></defs>
+          <text><textPath href="#ring" textLength="284">scroll to scan, then drag the globe,</textPath></text>
+          <path class="ar" d="M60 42v36m-12-12 12 12 12-12" />
+        </svg>
+        <div class="hx-dome" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="say">
+      <p class="fillin head" id="fillin">
+        A phishing site registered this morning is on no list yet. So we open the link, follow it and read the page while you
+        wait. Your phone never touches it.
+      </p>
+      <dl class="nums">
+        <div>
+          <dt>Live checks on every link</dt>
+          <dd class="head" data-count="6">6</dd>
+        </div>
+        <div>
+          <dt>Ways in: Gmail, Android SMS, manual</dt>
+          <dd class="head" data-count="3">3</dd>
+        </div>
+        <div>
+          <dt>Static blocklists</dt>
+          <dd class="head" data-count="0">0</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="try" id="try">
+      <div class="try-head">
+        <h2 class="head h2" data-type>Paste something suspicious</h2>
+        <p>
+          This runs Smailert's own text and link-structure rules, right here in your browser. Nothing is sent anywhere. The
+          signed-in version adds the live checks.
+        </p>
+      </div>
+      <div class="lab">
+        <div class="lab-in">
+          <div class="chips" id="chips" role="group" aria-label="Sample messages"></div>
+          <div class="ed">
+            <div class="ed-hl" id="hl" aria-hidden="true"></div>
+            <textarea id="msg" aria-label="Message or link to check" spellcheck="false" maxlength="1500"></textarea
+            ><i class="beam" aria-hidden="true"></i>
+          </div>
+          <div class="row">
+            <button class="btn fill" id="scan">Scan it</button><button class="btn line" id="clear">Clear</button
+            ><button class="btn line" id="copy">
+              <span>Copy result</span
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="m4 13 5 5L20 6" /></svg>
+            </button>
+          </div>
+          <div class="cut" id="cut" aria-live="off"></div>
+        </div>
+        <div class="lab-out" id="out" data-v="legit">
+          <svg class="gauge" viewBox="0 0 300 172" aria-hidden="true">
+            <g id="ticks"></g>
+            <path class="needle" id="needle" d="M150 156 146 62h8Z" />
+            <circle cx="150" cy="156" r="9" />
+          </svg>
+          <p class="score head" aria-live="polite"><span id="risk">0</span><small id="ver">Legit</small></p>
+          <ul id="why"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack" id="checks" data-dark>
+      <div class="st-stage">
+        <div class="st-gl" id="gl" aria-hidden="true"></div>
+        <div class="st-intro">
+          <h2 class="head h2">One message,<br />six live checks</h2>
+          <p>Scroll to take it apart. Each layer is one check, and each adds to the risk score.</p>
+        </div>
+        <ol class="st-list" id="stl">
+          <li data-r="14">
+            <h3 class="head">URL structure</h3>
+            <p>Lookalike letters, brand names buried in subdomains, raw IP hosts, the @ trick and random-looking names.</p>
+          </li>
+          <li data-r="21">
+            <h3 class="head">DNS records</h3>
+            <p>Does the name resolve? Short-lived records, missing mail policy, links pointing into private networks.</p>
+          </li>
+          <li data-r="38">
+            <h3 class="head">Redirect chain</h3>
+            <p>Every hop followed the way a browser would, down to the page you would really land on.</p>
+          </li>
+          <li data-r="47">
+            <h3 class="head">TLS certificate</h3>
+            <p>Trust chain, name mismatch, expired or self-signed, or issued only hours ago.</p>
+          </li>
+          <li data-r="68">
+            <h3 class="head">Domain registration</h3>
+            <p>Asked live from the registry: how old the domain is, who registered it, whether it is on hold.</p>
+          </li>
+          <li data-r="91">
+            <h3 class="head">Page behaviour</h3>
+            <p>Password, card, OTP or Aadhaar fields, forms posting elsewhere, a brand the domain does not own.</p>
+          </li>
+          <li data-r="91" class="st-end">
+            <h3 class="head">Do not open it</h3>
+            <p>91 out of 100. You are alerted, and if it came by email, the message is labelled as a threat.</p>
+          </li>
+        </ol>
+        <div class="st-risk" aria-hidden="true">
+          <b class="head" id="strisk">0</b><span>risk so far (sample)</span><i><u></u></i>
+        </div>
+      </div>
+    </section>
+
+    <section class="src" id="sources">
+      <h2 class="head h2" data-type>Three ways in</h2>
+      <article class="sc sc1">
+        <div>
+          <h3 class="head h3">Gmail, checked as it lands</h3>
+          <p>Each new email is scanned the moment it arrives. A bad one is labelled Smailert/Threat before you open it.</p>
+        </div>
+        <div class="art mail" aria-hidden="true">
+          <div class="win">
+            <header><i></i><i></i><i></i><span>Inbox</span></header>
+            <div class="mrow a"><b>Asha</b><span>Photos from Sunday</span><em class="g">Legit</em></div>
+            <div class="mrow b">
+              <b>My Bank Alerts</b><span>Account blocked, verify now</span><em class="r">Smailert/Threat</em>
+            </div>
+            <div class="mrow c"><b>Metro Card</b><span>Your monthly receipt</span><em class="g">Legit</em></div>
+            <div class="mrow d"><b>HR Desk</b><span>Offer letter, pay deposit</span><em class="y">Review</em></div>
+            <i class="sweep"></i>
+          </div>
+          <div class="env">
+            <svg viewBox="0 0 160 110">
+              <path class="ef" d="M4 4h152v102H4z" />
+              <path d="m4 8 76 56L156 8M4 104l54-50m98 50-54-50" />
+            </svg>
+          </div>
+        </div>
+      </article>
+      <article class="sc sc2" data-dark>
+        <div>
+          <h3 class="head h3">Android SMS, forwarded and flagged</h3>
+          <p>
+            The companion app forwards incoming texts for checking and warns you about scams. It works beside your normal SMS
+            app.
+          </p>
+        </div>
+        <div class="art sms" aria-hidden="true">
+          <div class="phone">
+            <i class="notch"></i>
+            <p class="bub b1">Hi, reached home. Call you at 8.</p>
+            <p class="bub b2">Your parcel is held. Pay ₹25: hxxp://parcel-fee[.]example</p>
+            <p class="bub b3"><i></i><i></i><i></i></p>
+            <div class="warn">
+              <svg viewBox="0 0 32 32"><path d="M16 2 28 7v9c0 8-6 12-12 14C10 28 4 24 4 16V7Z" /></svg
+              ><span><b>Scam text</b>New domain asking for a card</span>
+            </div>
+          </div>
+          <i class="wave w1"></i><i class="wave w2"></i><i class="wave w3"></i>
+        </div>
+      </article>
+      <article class="sc sc3">
+        <div>
+          <h3 class="head h3">Paste a link, drop a screenshot</h3>
+          <p>Send in a link, a message or a picture of one. Text in the picture is read in English and Hindi.</p>
+        </div>
+        <div class="art ocr" aria-hidden="true">
+          <div class="shot">
+            <p><mark>Electricity</mark> <mark>will be</mark> <mark class="x">cut tonight</mark></p>
+            <p lang="hi"><mark>बिजली</mark> <mark>आज रात</mark> <mark class="x">कट जाएगी</mark></p>
+            <p><mark class="x">Install</mark> <mark>the support</mark> <mark class="x">app</mark></p>
+            <i class="scanl"></i>
+          </div>
+          <pre class="read"><span>cut tonight</span><span lang="hi">कट जाएगी</span><span>install app</span></pre>
+        </div>
+      </article>
+    </section>
+
+    <div class="run head" aria-hidden="true">
+      <div id="run1"></div>
+      <div id="run2"></div>
+    </div>
+
+    <section class="ver" id="verdicts">
+      <div class="ver-head">
+        <h2 class="head h2" data-type>Every score lands in one of three bins</h2>
+        <p>Click to drop more messages in. Move through them to push them around.</p>
+      </div>
+      <canvas
+        id="sorter"
+        role="img"
+        aria-label="Sample messages falling and being sorted into legit, suspicious and malicious"
+      ></canvas>
+      <ul class="bins">
+        <li class="g">
+          <h3 class="head">Legit <span>0 to 29</span></h3>
+          <p>Logged with its evidence. Nothing needed from you.</p>
+          <b class="head" id="n0">0</b>
+        </li>
+        <li class="y">
+          <h3 class="head">Suspicious <span>30 to 64</span></h3>
+          <p>An incident is opened for you to review.</p>
+          <b class="head" id="n1">0</b>
+        </li>
+        <li class="r">
+          <h3 class="head">Malicious <span>65 to 100</span></h3>
+          <p>You are alerted and the email is labelled.</p>
+          <b class="head" id="n2">0</b>
+        </li>
+      </ul>
+    </section>
+
+    <canvas class="px" data-a="#ffffff" data-b="#FF4B14" aria-hidden="true"></canvas>
+    <section class="xr" id="xray">
+      <div class="xr-head">
+        <h2 class="head h2" data-type>See through the message</h2>
+        <div class="tabs" role="group" aria-label="Sample message">
+          <button aria-pressed="true">KYC text</button><button aria-pressed="false">Parcel text</button
+          ><button aria-pressed="false">Power cut email</button>
+        </div>
+      </div>
+      <div class="lens" id="lens">
+        <div class="lay plain" id="xp"></div>
+        <div class="lay ray" id="xq" aria-hidden="true"></div>
+        <i class="rim" aria-hidden="true"></i>
+      </div>
+      <ul class="clues" id="clues"></ul>
+    </section>
+
+    <section class="cmp-s" id="compare">
+      <div class="ver-head">
+        <h2 class="head h2" data-type>Two pages, one is a copy</h2>
+        <p>Drag the divider. The real sign-in is on the left, the scam copy on the right. Both are invented.</p>
+      </div>
+      <div class="cmp" id="cmp">
+        <div class="pg real">
+          <p class="addr">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg
+            >mybank.example/login
+          </p>
+          <div class="form">
+            <strong class="head">My Bank</strong>
+            <p>Sign in to your account</p>
+            <span class="fld">Customer ID</span><span class="fld">Password</span><span class="sub">Sign in</span>
+            <p class="tip ok">We never ask for your card number or OTP on this page.</p>
+          </div>
+        </div>
+        <div class="pg fake">
+          <p class="addr">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 9.6-2M5 11h14v9H5z" /></svg
+            ><span>mybank.example.<mark>kyc-now.example</mark></span>
+          </p>
+          <div class="form">
+            <strong class="head glitch" data-t="My Bank">My Bank</strong>
+            <p class="hurry">Account closes in <b id="cd">04:59</b></p>
+            <span class="fld bad">Card number</span><span class="fld bad half">CVV</span><span class="fld bad half">OTP</span
+            ><span class="sub">Verify now</span>
+            <p class="tip">Your card number, CVV and OTP go to a stranger's server.</p>
+          </div>
+        </div>
+        <i class="hdl" aria-hidden="true"></i
+        ><input type="range" id="cmpr" min="4" max="96" value="50" aria-label="Move between the real page and the copy" />
+      </div>
+    </section>
+
+    <section class="cov" id="coverage">
+      <h2 class="head h2" data-type>What we look for</h2>
+      <div class="tabs filt" id="filt" role="group" aria-label="Filter by type"></div>
+      <div class="cgrid" id="cgrid"></div>
+    </section>
+
+    <section class="life" id="life">
+      <div class="life-head">
+        <h2 class="head h2" data-type>Scams from an ordinary week</h2>
+        <div class="row">
+          <button class="btn line" id="lp" aria-label="Previous scam">Back</button
+          ><button class="btn line" id="ln" aria-label="Next scam">Next</button>
+        </div>
+      </div>
+      <p class="life-note">Invented examples, scored live by the same rules as the scanner above. Tap one to load it there.</p>
+      <div class="rail" id="rail" tabindex="0" aria-label="Everyday scam examples"></div>
+    </section>
+
+    <section class="quiz" id="quiz">
+      <div>
+        <h2 class="head h2" data-type>Scam or safe?</h2>
+        <p id="qsay" role="status">Swipe left for scam, right for safe.</p>
+        <div class="row">
+          <button class="btn fill" id="qno" type="button">Scam</button
+          ><button class="btn line" id="qyes" type="button">Safe</button>
+        </div>
+        <p class="qmeta">
+          <span id="qn"></span><i><u id="qbar"></u></i>
+        </p>
+      </div>
+      <div class="deck" id="deck" tabindex="0" aria-label="Message cards. Left arrow for scam, right arrow for safe."></div>
+    </section>
+    <canvas class="px" data-a="#FFC247" data-b="#0F1114" aria-hidden="true"></canvas>
+
+    <section class="con" id="console" data-dark>
+      <div class="con-head">
+        <h2 class="head h2" data-type>Follow the evidence</h2>
+        <p>Sample rows with sample timings. In your console, every result keeps the trail behind it.</p>
+      </div>
+      <div class="con-body">
+        <ul id="rows"></ul>
+        <div class="trace" id="trace" aria-live="off">
+          <h3 class="head" id="tt"></h3>
+          <div id="bars"></div>
+          <p id="tn"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="board" id="board" data-dark>
+      <div class="ver-head">
+        <h2 class="head h2" data-type>Your messages, on one board</h2>
+        <div>
+          <p>An illustration with sample numbers.</p>
+          <div class="seg" id="span" role="group" aria-label="Period">
+            <button type="button">Week</button><button type="button">Month</button>
+          </div>
+        </div>
+      </div>
+      <div class="bento">
+        <article class="tile t1">
+          <h3>Messages checked</h3>
+          <p class="odo head" id="odo" role="img"></p>
+          <svg id="area" viewBox="0 0 600 220" aria-hidden="true"></svg>
+        </article>
+        <article class="tile t2">
+          <h3>Verdicts</h3>
+          <svg id="donut" viewBox="0 0 120 120" aria-hidden="true"></svg>
+          <ul id="legend"></ul>
+        </article>
+        <article class="tile t3">
+          <h3>Now sweeping</h3>
+          <div class="radar" aria-hidden="true">
+            <i class="arm"></i><b style="--x: 68%; --y: 30%; --t: 0.55s"></b><b style="--x: 36%; --y: 64%; --t: 2.55s"></b
+            ><b class="r" style="--x: 62%; --y: 72%; --t: 1.6s"></b><b style="--x: 26%; --y: 34%; --t: 3.4s"></b>
+          </div>
+        </article>
+        <article class="tile t4">
+          <h3>Busy hours</h3>
+          <div class="heat" id="heat" role="img" aria-label="Sample heatmap: messages peak in the evening"></div>
+        </article>
+        <article class="tile t5">
+          <h3>Where one short link really goes</h3>
+          <canvas id="net" role="img" aria-label="Tap, short link, tracker, ad page, new domain, fake bank"></canvas>
+          <p>Drag the points.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <div>
+        <h2 class="head h2" data-type>Straight answers</h2>
+        <pre id="ascii" aria-hidden="true"></pre>
+      </div>
+      <div>
+        <details open>
+          <summary>Does Smailert open the link on my device?</summary>
+          <p>No. The link is opened on Smailert's own server. Your device never connects to the suspect site.</p>
+        </details>
+        <details>
+          <summary>What do you store?</summary>
+          <p>
+            The URL, sender details, the verdict and the evidence behind it, so you can review them in the console. The content
+            of your messages is not stored.
+          </p>
+        </details>
+        <details>
+          <summary>Why no blocklist?</summary>
+          <p>A phishing site registered this morning is on no list yet. Live checks can catch it in its first hours.</p>
+        </details>
+        <details>
+          <summary>What if a result is wrong?</summary>
+          <p>Mark it as a false positive in the console. It is flagged for review and leaves your open incident count.</p>
+        </details>
+        <details>
+          <summary>Does it work with other SMS apps?</summary>
+          <p>
+            Yes. The Android companion app needs permission to read incoming texts. It does not replace your default SMS app.
+          </p>
+        </details>
+      </div>
+    </section>
+
+    <!-- support ─────────────────────────────────────────────────── -->
+    <section class="sup" id="support">
+      <div class="sup-in">
+        <div class="sup-intro">
+          <h2 class="head h2">Got a question?</h2>
+          <p>Received something you are unsure about? Use the investigator in the console — never open the link yourself. For product questions or a false verdict, open a ticket below.</p>
+        </div>
+        <form id="support-form" style="display:flex;flex-direction:column;gap:24px">
+          <label class="field-l">
+            <input type="text" name="name" required maxlength="120" placeholder=" " autocomplete="name" />
+            <span>Name</span>
+          </label>
+          <label class="field-l">
+            <input type="email" name="email" required placeholder=" " autocomplete="email" />
+            <span>Email</span>
+          </label>
+          <label class="field-l">
+            <input type="tel" name="phone" maxlength="20" placeholder=" " autocomplete="tel" />
+            <span>Phone (optional)</span>
+          </label>
+          <label class="field-l">
+            <textarea name="problem" required maxlength="5000" placeholder=" " style="min-height:120px;resize:vertical"></textarea>
+            <span>How can we help?</span>
+          </label>
+          <div id="turnstile-support"></div>
+          <button class="btn fill" type="submit">Submit ticket</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="cta" data-dark>
+      <canvas id="blobs" aria-hidden="true"></canvas>
+      <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <svg class="shield" viewBox="0 0 200 230" aria-hidden="true">
+        <path class="s1" d="M100 8 186 42v66c0 62-44 96-86 114C58 204 14 170 14 108V42Z" />
+        <path class="s2" d="M100 32 164 58v50c0 46-32 72-64 88-32-16-64-42-64-88V58Z" />
+        <path class="s3" d="m66 112 24 24 46-50" />
+      </svg>
+      <h2 class="head h2">Got a strange link?</h2>
+      <p>Create a free account and check it before you tap.</p>
+      <div class="row">
+        <a class="btn fill" id="hero-cta" href="/signup.html">Create account</a
+        ><a class="btn line" href="#support">Ask support</a>
+      </div>
+    </section>
+  </main>
+  <footer class="ft">
+    <div class="ft-in">
+      <p class="head">Check first.<br />Tap later.</p>
+      <nav aria-label="Footer">
+        <a href="#checks">Checks</a><a href="#coverage">Coverage</a><a href="#console">Console</a
+        ><a href="/privacy.html">Privacy</a
+        ><a href="/terms.html">Terms</a
+        ><a href="https://github.com/deepmaha2006/smailert">GitHub</a>
+      </nav>
+    </div>
+    <canvas id="mark" role="img" aria-label="Smailert"></canvas>
+    <p class="small">© <span id="year">2026</span> Smailert — phishing and scam detection. Every message and link on this page is a made-up sample.</p>
+    <p class="small" style="margin-top:4px">Operated by Smailert · India · <a href="mailto:stutiagrawal255@gmail.com" style="text-decoration:underline">stutiagrawal255@gmail.com</a> · <a href="/privacy.html" style="text-decoration:underline">Privacy Policy</a> · <a href="/terms.html" style="text-decoration:underline">Terms of Service</a></p>
+  </footer>
+  <i class="aim" id="aim" aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+  <script src="js/ft-rules.js?v=972fd1406b"></script>
+  <script src="js/ft-art.js?v=48d539c127"></script>
+  <script src="js/vendor/gsap.min.js?v=3d1bea374a"></script>
+  <script src="js/vendor/ScrollTrigger.min.js?v=b5bb360661"></script>
+  <script src="js/vendor/lenis.min.js?v=be2b1f28bf"></script>
+  <script src="js/vendor/three.min.js?v=8798fca573"></script>
+  <script src="js/fs-world.js?v=682b7d51a5"></script>
+  <script src="js/fs-globe.js?v=0003d8c04e"></script>
+  <script src="js/fs-scenes.js?v=f93c823c5e"></script>
+  <script src="js/ft-stack.js?v=3b8d8f9f32"></script>
+  <script src="js/ft-sorter.js?v=4ba5f13dfd"></script>
+  <script src="js/ft-page.js?v=d01ef028c5"></script>
+  <script src="js/ft-shader.js?v=b398e4ce5b"></script>
+  <script src="js/ft-fx.js?v=e23381a890"></script>
+  <script src="js/core.js?v=f09703d9b8"></script>
+  <script src="js/turnstile.js?v=0256c5732b"></script>
+  <script src="js/landing.js?v=1944716b86"></script>
+</body>
+</html>

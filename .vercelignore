@@ -1,0 +1,13 @@
+# Rust build artifacts and source (not needed for Vercel/Node.js deployment)
+smailert-backend/rust/
+android-companion/
+.github/
+node_modules/
+smailert-backend/node_modules/
+*.log
+.env
+.env.*
+backups/
+data/
+smailert-backend/data/
+smailert-backend/uploads/

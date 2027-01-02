@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms of Service · Smailert</title>
+  <meta name="description" content="Smailert Terms of Service — the rules governing use of the Smailert phishing and fraud-detection service.">
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+  <link rel="stylesheet" href="css/ft-tech.css?v=bb10288f92">
+  <style>
+    :root { scroll-padding-top: 80px; }
+
+    .top { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 24px;
+      padding: 0 var(--pad); height: 64px; background: var(--ink); color: #fff; }
+    .top .logo { display: flex; align-items: center; gap: 10px; font-family: var(--fh); font-weight: 700;
+      font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #fff; text-decoration: none; }
+    .top .logo svg { width: 32px; height: 32px; }
+    .top-nav { display: flex; gap: 20px; margin-left: auto; }
+    .top-nav a { font-size: 13px; color: rgba(255,255,255,.65); text-decoration: none; }
+    .top-nav a:hover { color: #fff; }
+
+    .lp-hero { background: var(--ink); color: #fff; padding: clamp(40px,6vw,80px) var(--pad) clamp(32px,4vw,56px); }
+    .lp-hero .badge { display: inline-block; background: rgba(245,181,68,.18); color: #F5B544;
+      border: 1px solid rgba(245,181,68,.3); font-size: 11px; font-family: var(--fm);
+      letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border-radius: 4px; margin-bottom: 20px; }
+    .lp-hero h1 { font-family: var(--fh); font-weight: 700; font-size: clamp(28px,4vw,48px);
+      text-transform: uppercase; letter-spacing: -.01em; margin-bottom: 12px; }
+    .lp-hero .meta { font-size: 13px; color: rgba(255,255,255,.55); display: flex; flex-wrap: wrap; gap: 16px; }
+    .lp-hero .meta span { display: flex; align-items: center; gap: 6px; }
+    .lp-hero .meta .dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.3); }
+
+    .lp-body { display: grid; grid-template-columns: 220px 1fr; gap: 0; max-width: 1100px;
+      margin: 0 auto; padding: 48px var(--pad) 120px; align-items: start; }
+    @media (max-width: 860px) { .lp-body { grid-template-columns: 1fr; } }
+
+    .lp-toc { position: sticky; top: 80px; padding-right: 32px; }
+    .lp-toc-title { font-size: 10px; font-family: var(--fm); letter-spacing: .1em; text-transform: uppercase;
+      color: var(--note); margin-bottom: 12px; }
+    .lp-toc a { display: block; font-size: 12px; color: var(--note); text-decoration: none;
+      padding: 5px 0; border-left: 2px solid transparent; padding-left: 12px; line-height: 1.4;
+      transition: color .15s, border-color .15s; }
+    .lp-toc a:hover, .lp-toc a.active { color: var(--ink); border-left-color: #F5B544; }
+    @media (max-width: 860px) { .lp-toc { position: static; padding: 0 0 32px; display: none; } }
+
+    .lp-main { min-width: 0; }
+    .lp-main section { margin-bottom: 48px; scroll-margin-top: 80px; }
+    .lp-main h2 { font-family: var(--fh); font-weight: 700; font-size: 13px; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--note); margin-bottom: 16px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+    .lp-main h2 .num { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff;
+      font-size: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .lp-main p { font-size: 14px; line-height: 1.75; color: var(--note); margin-bottom: 12px; }
+    .lp-main ul, .lp-main ol { font-size: 14px; line-height: 1.75; color: var(--note);
+      padding-left: 20px; margin-bottom: 12px; list-style: initial; }
+    .lp-main li { margin-bottom: 6px; }
+    .lp-main a { color: var(--blue); text-decoration: underline; }
+    .lp-main strong { color: var(--ink); font-weight: 600; }
+    .lp-main code { font-family: var(--fm); font-size: 12px; background: rgba(15,17,20,.06);
+      padding: 2px 5px; border-radius: 3px; }
+
+    .callout { border-left: 3px solid #F5B544; background: rgba(245,181,68,.06); padding: 14px 16px;
+      border-radius: 0 6px 6px 0; margin-bottom: 16px; }
+    .callout.warn { border-color: var(--heat); background: rgba(255,75,20,.04); }
+    .callout p { margin: 0; font-size: 13px; }
+    .callout strong { color: var(--ink); }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+    .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top;
+      color: var(--note); line-height: 1.5; }
+    .data-table td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+    .lp-footer { background: var(--ink); color: rgba(255,255,255,.45); padding: clamp(32px,4vw,56px) var(--pad); }
+    .lp-footer-in { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; }
+    .lp-footer-brand { font-family: var(--fh); font-weight: 700; font-size: 15px; text-transform: uppercase;
+      color: rgba(255,255,255,.8); letter-spacing: .04em; }
+    .lp-footer-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; }
+    .lp-footer-links a { color: rgba(255,255,255,.45); text-decoration: none; }
+    .lp-footer-links a:hover { color: #fff; }
+    .lp-footer small { width: 100%; font-size: 11px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/" aria-label="Smailert home">
+      <svg viewBox="21 25 66 66" aria-hidden="true"><path fill="currentColor" d="M78 25.25A4.75 4.75 0 0 1 78 34.75H37A2.25 2.25 0 0 0 34.75 37V47A2.25 2.25 0 0 0 37 49.25H54V58.75H37A11.75 11.75 0 0 1 25.25 47V37A11.75 11.75 0 0 1 37 25.25Z"/><path fill="currentColor" d="M32.4 34.5L52.4 47.5A3 3 0 0 0 55.6 47.5L75.6 34.5V30H32.4ZM43.7 34.75H64.3L54 41.4Z"/><path class="nb" fill="#F5B544" d="M54 49.25H71A11.75 11.75 0 0 1 82.75 61V70A11.75 11.75 0 0 1 71 81.75H42L29 90.1A2.4 2.4 0 0 1 25.25 88.1V77A4.75 4.75 0 0 1 30 72.25H71A2.25 2.25 0 0 0 73.25 70V61A2.25 2.25 0 0 0 71 58.75H54Z"/></svg>
+      Smailert
+    </a>
+    <nav class="top-nav" aria-label="Legal pages">
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/">Back to Home</a>
+    </nav>
+  </header>
+
+  <div class="lp-hero">
+    <div class="badge">Legal</div>
+    <h1>Terms of Service</h1>
+    <p class="meta">
+      <span>Last updated: <time id="date">28 December 2026</time></span>
+      <span class="dot"></span>
+      <span>Governed by Indian law</span>
+    </p>
+  </div>
+
+  <div class="lp-body">
+    <nav class="lp-toc" aria-label="On this page">
+      <div class="lp-toc-title">On this page</div>
+      <a href="#acceptance">1. Acceptance</a>
+      <a href="#service">2. Service Description</a>
+      <a href="#eligibility">3. Eligibility</a>
+      <a href="#acceptable-use">4. Acceptable Use</a>
+      <a href="#gmail-sms">5. Gmail &amp; SMS</a>
+      <a href="#advisory">6. Advisory Nature</a>
+      <a href="#disclaimers">7. Disclaimers</a>
+      <a href="#liability">8. Liability</a>
+      <a href="#indemnification">9. Indemnification</a>
+      <a href="#termination">10. Termination</a>
+      <a href="#changes">11. Changes</a>
+      <a href="#governing-law">12. Governing Law</a>
+      <a href="#contact">13. Contact</a>
+    </nav>
+
+    <main class="lp-main">
+
+      <section id="acceptance">
+        <h2><span class="num">1</span> Acceptance of Terms</h2>
+        <p>
+          By creating an account or using the Smailert service ("<strong>Service</strong>"),
+          you agree to these Terms of Service ("<strong>Terms</strong>").
+          If you do not agree, do not use the Service.
+        </p>
+        <p>
+          The Service is provided by
+          <strong>[TODO: legal name, e.g. Smailert / your name / company name]</strong>,
+          located at <strong>[TODO: registered address, City, State, PIN, India]</strong>
+          ("<strong>we</strong>", "<strong>us</strong>", "<strong>our</strong>").
+        </p>
+        <p>
+          These Terms are a legally binding agreement under the
+          <strong>Information Technology Act 2000</strong> and applicable Indian law.
+        </p>
+      </section>
+
+      <section id="service">
+        <h2><span class="num">2</span> Service Description</h2>
+        <p>
+          Smailert analyses URLs, SMS messages, and e-mails for phishing and fraud indicators.
+          Analysis is performed using automated probes (DNS, TLS certificate, HTTP redirects),
+          heuristic rules, and a database of known scam domains and patterns.
+        </p>
+        <p>
+          The Service is available at <strong>smailert-detects.vercel.app</strong> and through
+          the Smailert Android app published on GitHub Releases.
+          The Service is provided free of charge.
+        </p>
+      </section>
+
+      <section id="eligibility">
+        <h2><span class="num">3</span> Eligibility</h2>
+        <p>
+          You must be at least <strong>18 years old</strong> to use the Service.
+          By registering, you represent that you meet this age requirement.
+          We do not knowingly allow accounts for persons under 18.
+        </p>
+        <p>
+          You must have the legal capacity to enter into a binding contract under Indian law.
+        </p>
+      </section>
+
+      <section id="acceptable-use">
+        <h2><span class="num">4</span> Acceptable Use</h2>
+        <p>You may use the Service only for lawful purposes. You agree <strong>not</strong> to:</p>
+        <ul>
+          <li>Submit URLs or messages for the purpose of probing, scanning, or attacking infrastructure you do not own or have permission to test.</li>
+          <li>Use the Service to process personal data of third parties without their knowledge or consent.</li>
+          <li>Attempt to circumvent, overload, reverse-engineer, or disrupt the Service or its infrastructure.</li>
+          <li>Automate requests in a way that places unreasonable load on the Service (scraping, bulk scanning bots).</li>
+          <li>Use the Service for any purpose prohibited by the IT Act 2000 or any other applicable Indian law.</li>
+          <li>Impersonate any person or organisation or misrepresent your affiliation with any entity.</li>
+          <li>Attempt to gain unauthorised access to other users' accounts or data.</li>
+        </ul>
+        <p>
+          Violation of these rules may result in immediate account suspension or termination and,
+          where applicable, referral to law-enforcement authorities.
+        </p>
+      </section>
+
+      <section id="gmail-sms">
+        <h2><span class="num">5</span> Gmail &amp; SMS Integration</h2>
+        <div class="callout">
+          <p>
+            <strong>Gmail App Password:</strong> If you connect your Gmail account, you provide a
+            Gmail App Password that is stored encrypted (AES-256-GCM) on our servers.
+            We use it solely to read your inbox for fraud-detection purposes.
+          </p>
+        </div>
+        <ul>
+          <li>We scan only the sender, subject line, and embedded links of your e-mails. We do not read or store full e-mail body content beyond what is needed to produce a detection report.</li>
+          <li>We do not share, sell, or use your e-mail content to train machine-learning models.</li>
+          <li>You may revoke Gmail access at any time from Settings → Gmail → Disconnect. We will delete your stored App Password immediately.</li>
+          <li>Use of the Gmail integration must comply with the <strong>Google API Services User Data Policy</strong>.</li>
+        </ul>
+        <p>
+          <strong>SMS:</strong> SMS text forwarded from the Smailert Android app is treated as
+          hostile input. It is escaped and analysed but not stored beyond the detection record
+          retention period (default 180 days).
+        </p>
+      </section>
+
+      <section id="advisory">
+        <h2><span class="num">6</span> Advisory Nature of Results</h2>
+        <div class="callout warn">
+          <p>
+            <strong>Smailert verdicts are advisory only.</strong>
+            They are not a guarantee that a URL or message is safe or malicious.
+            New scam domains, obfuscated links, and social-engineering messages may evade detection.
+            Always apply your own judgement before clicking a link or sharing sensitive information.
+          </p>
+        </div>
+        <p>
+          The Service does not provide legal, financial, or cybersecurity advice.
+          It is a tool to help you make informed decisions — not a substitute for professional guidance.
+        </p>
+      </section>
+
+      <section id="disclaimers">
+        <h2><span class="num">7</span> Disclaimers</h2>
+        <p>
+          THE SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTY OF ANY KIND,
+          EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+          FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT.
+        </p>
+        <p>
+          We do not warrant that the Service will be uninterrupted, error-free, or free of harmful
+          components. The Service depends on third-party infrastructure (Vercel, Cloudflare, Google)
+          whose availability we cannot guarantee.
+        </p>
+        <p>
+          Nothing in these Terms excludes or limits any liability that cannot be excluded or limited
+          under applicable Indian law, including the Consumer Protection Act 2019.
+        </p>
+      </section>
+
+      <section id="liability">
+        <h2><span class="num">8</span> Limitation of Liability</h2>
+        <p>
+          To the maximum extent permitted by applicable Indian law, we shall not be liable for
+          any indirect, incidental, special, consequential, or punitive damages, including loss
+          of data, loss of profits, or financial loss arising from your use of the Service.
+        </p>
+        <p>
+          Our total liability for any claim arising out of or related to these Terms or the Service
+          shall not exceed the amount you paid us in the 12 months preceding the claim.
+          As the Service is free, this limit is <strong>₹0</strong> (zero rupees).
+          This limitation does not apply to liability for death or personal injury caused by our
+          negligence, or any liability that cannot be excluded under Indian law.
+        </p>
+        <p>
+          <strong>[TODO: Consult a legal professional about jurisdiction-appropriate liability language
+          for your specific deployment context.]</strong>
+        </p>
+      </section>
+
+      <section id="indemnification">
+        <h2><span class="num">9</span> Indemnification</h2>
+        <p>
+          You agree to indemnify, defend, and hold harmless Smailert and its operators from
+          any claims, damages, liabilities, costs, or expenses (including reasonable legal fees)
+          arising from: (a) your use of the Service in violation of these Terms; (b) your violation
+          of any applicable law; or (c) any content or data you submit through the Service.
+        </p>
+      </section>
+
+      <section id="termination">
+        <h2><span class="num">10</span> Termination</h2>
+        <p>
+          We may suspend or terminate your account immediately, without notice, if you breach
+          these Terms or if we reasonably believe your use of the Service poses a security risk
+          or violates applicable law.
+        </p>
+        <p>
+          You may delete your account at any time from <a href="/profile.html">Settings → Delete Account</a>.
+          Deletion is immediate; all your data is permanently erased.
+        </p>
+        <p>
+          Sections 7 (Disclaimers), 8 (Limitation of Liability), 9 (Indemnification), and
+          12 (Governing Law) survive termination.
+        </p>
+      </section>
+
+      <section id="changes">
+        <h2><span class="num">11</span> Changes to These Terms</h2>
+        <p>
+          We may update these Terms from time to time.
+          We will update the "Last updated" date at the top of this page.
+          For <strong>material changes</strong> we will notify you by e-mail at least 7 days
+          before the new Terms take effect.
+          Continued use of the Service after the effective date constitutes acceptance of
+          the updated Terms.
+        </p>
+      </section>
+
+      <section id="governing-law">
+        <h2><span class="num">12</span> Governing Law &amp; Dispute Resolution</h2>
+        <p>
+          These Terms are governed by and construed in accordance with the laws of
+          <strong>India</strong>, including the Information Technology Act 2000 and the
+          Consumer Protection Act 2019.
+        </p>
+        <p>
+          Any dispute arising out of or relating to these Terms or the Service shall be
+          subject to the exclusive jurisdiction of the courts in
+          <strong>[TODO: City, State, India]</strong>.
+        </p>
+        <p>
+          Before initiating legal proceedings, you agree to attempt resolution through our
+          Grievance Officer (see our <a href="/privacy.html#grievance">Privacy Policy Section 9</a>).
+        </p>
+      </section>
+
+      <section id="contact">
+        <h2><span class="num">13</span> Contact</h2>
+        <p>For questions about these Terms:</p>
+        <table class="data-table">
+          <tbody>
+            <tr>
+              <td>E-mail</td>
+              <td><a href="mailto:stutiagrawal255@gmail.com">stutiagrawal255@gmail.com</a></td>
+            </tr>
+            <tr>
+              <td>Postal address</td>
+              <td>[TODO: registered address, City, State, PIN, India]</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <p>
+            <strong>Before this service is opened to external users,</strong> the
+            <strong>[TODO]</strong> placeholders above must be replaced with real details,
+            and these Terms must be reviewed by a qualified legal professional.
+          </p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="lp-footer">
+    <div class="lp-footer-in">
+      <div class="lp-footer-brand">Smailert</div>
+      <nav class="lp-footer-links" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html" aria-current="page">Terms of Service</a>
+        <a href="https://github.com/deepmaha2006/smailert">GitHub</a>
+      </nav>
+      <small>© <span id="year">2026</span> Smailert. Governed by the laws of India.</small>
+    </div>
+  </footer>
+
+  <script src="js/ft-legal.js?v=a57ea246dc"></script>
+</body>
+</html>

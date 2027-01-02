@@ -1,0 +1,78 @@
+# ---- secrets (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+
+# ---- data, user content, backups ----
+*.db
+*.db-wal
+*.db-shm
+*.db.pre-restore-*
+*.sqlite*
+backups/
+data/
+smailert-backend/data/
+smailert-backend/uploads/
+smailert-backend/public/uploads/
+backup-v1/
+checkpoints/
+
+# ---- logs & reports ----
+logs/
+*.log
+npm-debug.log*
+sbom.cdx.json
+
+# ---- dependencies & builds ----
+node_modules/
+coverage/
+.wrangler/
+.dev.vars*
+android-companion/.gradle/
+android-companion/build/
+android-companion/app/build/
+android-companion/local.properties
+android-companion/*.iml
+android-companion/.idea/
+*.apk
+*.aab
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+.vercel
+
+# ---- Claude Code internal tooling (not project code) ----
+.claude/
+
+# ---- temporary / patch files ----
+*.patch
+
+# ---- Rust build artifacts ----
+smailert-backend/rust/*/target/
+android-companion/rust/*/target/
+android-companion/rust/target/
+
+# ---- rust-anything migration scaffolding (superseded by smailert-backend/rust/app/) ----
+smailert-backend/rust-engine/
+smailert-backend/rust/app-cases/
+smailert-backend/rust/scripts-rs/
+smailert-backend/rust/db-rs/
+smailert-backend/rust/integrations-rs/
+smailert-backend/rust/research/
+smailert-backend/rust/audit.jsonl
+smailert-backend/rust/http-inputs.jsonl
+smailert-backend/rust/DECISIONS.md
+smailert-backend/rust/GLOSSARY.md
+smailert-backend/rust/MAP.md
+
+# ---- local .node binaries ----
+*.node

@@ -1,0 +1,5 @@
+# WebAssembly output files are built and committed by CI (build-wasm.yml).
+# Do not commit these manually.
+*.wasm
+*.js
+*.ts
