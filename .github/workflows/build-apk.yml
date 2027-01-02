@@ -72,7 +72,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/android-v')
         uses: softprops/action-gh-release@v2
         with:
-          name: Smailert for Android ${{ github.ref_name }}
+          name: Smailert v1.0
           make_latest: true
           body: |
             Download **Smailert.apk**, open it and sign in. Under Integrations you decide what it may check: SMS, e-mail, or both.
