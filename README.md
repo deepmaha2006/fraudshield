@@ -346,10 +346,19 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 
 ---
 
+## Team
+
+| Name | GitHub | Part |
+|---|---|---|
+| **Deepesh Kumar Mahawar** | [@deepmaha2006](https://github.com/deepmaha2006) | Backend, detection engine, Rust server, security |
+| **Stuti Agrawal** | [@stutiagrawal255-prog](https://github.com/stutiagrawal255-prog) | Frontend, design system, database management |
+
+---
+
 ## Contributing
 
 1. Fork → feature branch → pull request against `main`
-2. All PRs require CI to pass: `npm audit`, ESLint (0 warnings), 191 tests
+2. All PRs require CI to pass: `npm audit`, ESLint (0 warnings), tests pass
 3. Keep plain HTML/CSS/JS — no React, no build step, no new libraries without discussion
 4. All user-controlled output must go through `FS.esc()` / `FS.defang()`; no inline scripts; no raw SQL string concatenation
 5. See [`.github/SECURITY.md`](.github/SECURITY.md) for vulnerability reports
@@ -358,4 +367,4 @@ All endpoints under `/api/` require a valid session cookie unless noted.
 
 ## License
 
-ISC © 2026 [deepmaha2006](https://github.com/deepmaha2006)
+ISC © 2026 [deepmaha2006](https://github.com/deepmaha2006) · [stutiagrawal255-prog](https://github.com/stutiagrawal255-prog)
