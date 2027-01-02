@@ -1,0 +1,221 @@
+/* ── team section ─────────────────────────────────────────────────────────── */
+.team {
+  padding: 96px 24px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.team-inner {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.team h2 {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.team .team-sub {
+  text-align: center;
+  color: var(--fg2);
+  margin-bottom: 64px;
+  font-size: 1.05rem;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 32px;
+}
+
+@media (max-width: 600px) {
+  .team-grid {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+}
+
+/* card */
+.tm-card {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface, #0f1117);
+  border: 1px solid var(--border, rgba(255,255,255,.08));
+  opacity: 0;
+  transform: translateY(40px);
+  transition: box-shadow .3s;
+}
+
+.tm-card.visible {
+  animation: tm-rise .7s cubic-bezier(.22,1,.36,1) forwards;
+}
+
+.tm-card:nth-child(2).visible {
+  animation-delay: .15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-card { opacity: 1; transform: none; animation: none !important; }
+}
+
+@keyframes tm-rise {
+  from { opacity: 0; transform: translateY(40px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* photo area */
+.tm-photo-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+}
+
+.tm-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+/* initials fallback */
+.tm-initial {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-head, 'Oxanium', sans-serif);
+  font-size: 4rem;
+  font-weight: 700;
+  color: var(--accent, #f5b544);
+  background: linear-gradient(160deg, #0d1117 0%, #1a1f2e 100%);
+  letter-spacing: .05em;
+}
+
+/* scan line animation */
+.tm-scan {
+  position: absolute;
+  left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, var(--accent, #f5b544) 40%, #ff4444 60%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 12px 2px rgba(245,181,68,.5);
+}
+
+.tm-card.visible .tm-scan {
+  animation: tm-scan-run 1.6s ease-in-out .5s forwards;
+}
+
+.tm-card:nth-child(2).visible .tm-scan {
+  animation-delay: .65s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-scan { display: none; }
+}
+
+@keyframes tm-scan-run {
+  0%   { opacity: 0; top: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { opacity: 0; top: 100%; }
+}
+
+/* detail area */
+.tm-info {
+  padding: 20px 20px 22px;
+}
+
+.tm-name {
+  font-family: var(--font-head, 'Oxanium', sans-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--fg, #e8eaf0);
+  margin: 0 0 4px;
+  letter-spacing: .02em;
+}
+
+.tm-role {
+  font-size: .85rem;
+  color: var(--accent, #f5b544);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin: 0 0 10px;
+}
+
+.tm-desc {
+  font-size: .875rem;
+  color: var(--fg2, rgba(232,234,240,.6));
+  line-height: 1.6;
+  margin: 0 0 16px;
+}
+
+/* animated description overlay */
+.tm-card[data-anim="backend"] .tm-desc-anim {
+  display: inline;
+}
+
+.tm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-radius: 20px;
+  padding: 5px 12px;
+  border: 1px solid;
+}
+
+.tm-badge.backend {
+  color: #ff6b6b;
+  border-color: rgba(255,107,107,.3);
+  background: rgba(255,107,107,.07);
+}
+
+.tm-badge.frontend {
+  color: #5bc8f5;
+  border-color: rgba(91,200,245,.3);
+  background: rgba(91,200,245,.07);
+}
+
+.tm-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--fg2, rgba(232,234,240,.6));
+  text-decoration: none;
+  border: 1px solid var(--border, rgba(255,255,255,.1));
+  border-radius: 8px;
+  padding: 6px 12px;
+  transition: color .2s, border-color .2s, background .2s;
+}
+
+.tm-github:hover,
+.tm-github:focus-visible {
+  color: var(--fg, #e8eaf0);
+  border-color: rgba(255,255,255,.25);
+  background: rgba(255,255,255,.05);
+}
+
+.tm-github svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+/* card hover lift */
+.tm-card:hover {
+  box-shadow: 0 12px 40px rgba(0,0,0,.35);
+}
