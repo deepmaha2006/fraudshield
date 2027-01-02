@@ -16,11 +16,11 @@
     "feeds": "node scripts/update-feeds.js"
   },
   "keywords": ["phishing", "scam-detection", "sms", "gmail", "security"],
-  "author": "Deepesh Kumar Mahawar <deepeshmahawar2006@gmail.com> (https://github.com/deepmaha2006)",
+  "author": "Deepesh Kumar Mahawar <smailert.detect.alert@gmail.com> (https://github.com/deepmaha2006)",
   "contributors": [
     {
       "name": "Stuti Agrawal",
-      "email": "stutiagrawal255@gmail.com",
+      "email": "smailert.detect.alert@gmail.com",
       "url": "https://github.com/stutiagrawal255-prog"
     }
   ],
