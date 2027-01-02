@@ -5,7 +5,8 @@ Files:
   stuti.jpg     Stuti Agrawal — frontend and database
 
 Requirements:
-  - 800 x 1000 pixels, face in the upper half
+  - Upright 4:5, at least 600 x 750 pixels, face in the upper half
+  - A full rectangular picture: no round crop, no white corners
   - JPEG, under 200 KB
   - No EXIF data (strip before committing — phone photos may contain location)
 

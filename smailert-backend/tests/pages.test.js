@@ -63,3 +63,17 @@ test('the ?v= numbers match the files (npm run stamp)', () => {
     assert.deepEqual(rule.has, [{ type: 'query', key: 'v' }], 'only files with a number may be kept');
     assert.match(rule.headers[0].value, /immutable/);
 });
+
+test('the team section: no inline handlers, own class names, photos without camera data', () => {
+    const css = fs.readFileSync(path.join(dir, 'css', 'team.css'), 'utf8'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+    const part = html.split('id="team"')[1].split('</section>')[0];
+    assert.ok(!/\son\w+=/.test(part), 'the security policy blocks inline handlers');
+    assert.ok(part.indexOf('Deepesh Kumar Mahawar') < part.indexOf('Stuti Agrawal'));
+    // .lens, .pass and others are used by other sections of this page
+    for (const [, name] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-z][\w-]*)/g)) assert.match(name, /^(team|tm|ta|btn|line)(-|$)/, `.${name} can change other sections`);
+    for (const photo of ['deepesh', 'stuti']) {
+        const jpg = fs.readFileSync(path.join(dir, 'team', `${photo}.jpg`));
+        assert.ok(jpg.length <= 200 * 1024, `${photo}.jpg is over 200 KB`);
+        assert.ok(!jpg.includes('Exif\0'), `${photo}.jpg carries camera data, which can hold a location`);
+    }
+});
