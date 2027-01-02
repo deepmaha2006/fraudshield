@@ -15,8 +15,15 @@
     "check:scams": "node scripts/check-scams.js",
     "feeds": "node scripts/update-feeds.js"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["phishing", "scam-detection", "sms", "gmail", "security"],
+  "author": "Deepesh Kumar Mahawar <deepeshmahawar2006@gmail.com> (https://github.com/deepmaha2006)",
+  "contributors": [
+    {
+      "name": "Stuti Agrawal",
+      "email": "stutiagrawal255@gmail.com",
+      "url": "https://github.com/stutiagrawal255-prog"
+    }
+  ],
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {

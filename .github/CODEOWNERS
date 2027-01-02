@@ -1,4 +1,4 @@
-# Default owner for everything
+# Default owner — Deepesh Kumar Mahawar (backend, security)
 * @deepmaha2006
 
 # Detection engine — security-sensitive, requires careful review
@@ -10,3 +10,11 @@ smailert-backend/routes/account.js @deepmaha2006
 # Security and deployment docs
 docs/ @deepmaha2006
 .github/workflows/ @deepmaha2006
+
+# Frontend and design system — Stuti Agrawal
+smailert-backend/public/ @stutiagrawal255-prog
+smailert-backend/public/css/ @stutiagrawal255-prog
+smailert-backend/public/js/ @stutiagrawal255-prog
+
+# Database schema — Stuti Agrawal
+smailert-backend/lib/schema.js @stutiagrawal255-prog
